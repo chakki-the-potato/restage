@@ -15,12 +15,14 @@ public struct OpenWindow {
 
 @MainActor
 public enum OpenWindows {
+    private static let messagingTimeout: Float = 1.0
+
     public static func current() -> [OpenWindow] {
         let map = SpaceInventory.map()
         var result: [OpenWindow] = []
 
         for app in regularApps() {
-            let windows = (try? AXWindow.windows(ofPID: app.pid)) ?? []
+            let windows = (try? AXWindow.windows(ofPID: app.pid, timeout: messagingTimeout)) ?? []
             for window in windows where window.role == AXAttributes.windowRole {
                 let title = window.title ?? ""
                 guard !title.isEmpty || window.currentFrame != nil else { continue }

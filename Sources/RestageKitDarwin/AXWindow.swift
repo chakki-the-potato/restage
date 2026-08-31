@@ -16,14 +16,18 @@ public struct AXWindow: WindowHandle {
         self.pid = pid
     }
 
-    public static func windows(ofPID pid: Int32) throws -> [AXWindow] {
+    public static func windows(ofPID pid: Int32, timeout: Float? = nil) throws -> [AXWindow] {
         let app = AXUIElementCreateApplication(pid)
+        if let timeout { AXUIElementSetMessagingTimeout(app, timeout) }
         var raw: CFTypeRef?
         let status = AXUIElementCopyAttributeValue(app, AXAttributes.windows as CFString, &raw)
 
         if status == .apiDisabled { throw EngineError.axDisabled }
         guard status == .success, let list = raw as? [AXUIElement] else { return [] }
-        return list.map { AXWindow(element: $0, pid: pid) }
+        return list.map { element in
+            if let timeout { AXUIElementSetMessagingTimeout(element, timeout) }
+            return AXWindow(element: element, pid: pid)
+        }
     }
 
     @discardableResult
