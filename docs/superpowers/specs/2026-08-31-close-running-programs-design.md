@@ -126,14 +126,17 @@ Finder는 목록에 포함한다. 창은 닫되 앱은 종료하지 않는다 (4
 
 ```swift
 // RestageKitDarwin
-public struct OpenWindow: Sendable, Equatable {
+@MainActor
+public struct OpenWindow {
     public let app: String          // 표시 이름
     public let bundleID: String
     public let pid: Int32
-    public let windowNumber: Int?
     public let title: String
     public let isMinimized: Bool
     public let isOnCurrentSpace: Bool
+
+    let number: Int?
+    let window: AXWindow            // 닫을 때 쓴다
 }
 
 // RestageKit — 순수 로직
@@ -169,6 +172,8 @@ public enum CloseSelection {
 `rows(for:)`는 입력 순서를 유지하되 같은 앱의 창끼리 붙여서 내보낸다. 앱의 순서는 그 앱의 첫 창이 나온 순서다. `startsApp`이 참인 행 위에 앱 이름 머리글을 그린다.
 
 `plan(selected:among:)`의 `closing`에는 전부 선택된 앱(= `quitting`에 들어간 앱)의 창은 포함하지 않는다. 종료 요청이 그 창들을 함께 처리하기 때문이다. Finder는 `quitting`에서 빠지므로 창이 전부 선택돼도 `closing`으로 간다.
+
+`OpenWindow`는 닫을 때 쓸 `AXWindow`를 그대로 들고 있어야 해서 `Sendable`이 아니고 `@MainActor`다. `AXWindow`가 이미 같은 규칙을 쓴다. 창이 아직 열려 있는지 판정하는 `OpenWindows.isOpen(_:)`도 같은 파일이 소유한다. 목록에 넣을지 말지를 정한 곳이 그 판정의 의미를 아는 곳이기 때문이다. 창 번호가 있으면 번호로, 없으면 제목으로 맞춰보고, 둘 다 안 되면 "열려 있음"으로 답한다. 닫히지 않은 것을 닫혔다고 보고하는 쪽이 그 반대보다 나쁘다.
 
 `WindowCloser`는 `Plan`을 받아 실행하고 남은 창 목록을 돌려준다.
 

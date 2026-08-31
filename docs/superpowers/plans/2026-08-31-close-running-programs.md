@@ -317,7 +317,7 @@ git commit -m "feat: 닫을 창을 고르는 순수 로직을 추가한다"
 
 AX 브리지라 유닛 테스트를 붙이지 않는다. Task 8의 수동 검증에서 확인한다.
 
-- [ ] **Step 1: 상수를 추가한다**
+- [x] **Step 1: 상수를 추가한다**
 
 `Sources/RestageKitDarwin/AXAttributes.swift` 에서 `fullScreenButton` 줄 바로 아래에 한 줄을 넣는다.
 
@@ -326,7 +326,7 @@ AX 브리지라 유닛 테스트를 붙이지 않는다. Task 8의 수동 검증
     static let closeButton = "AXCloseButton"
 ```
 
-- [ ] **Step 2: 닫기 버튼을 누르는 동작을 추가한다**
+- [x] **Step 2: 닫기 버튼을 누르는 동작을 추가한다**
 
 `Sources/RestageKitDarwin/AXWindow.swift`. `AXWindow`는 생성 시점의 메시징 타임아웃을 들고 있는다 — 버튼을 누를 때 그 값을 다시 쓰기 위해서다.
 
@@ -383,12 +383,12 @@ AX 브리지라 유닛 테스트를 붙이지 않는다. Task 8의 수동 검증
     }
 ```
 
-- [ ] **Step 3: 빌드를 확인한다**
+- [x] **Step 3: 빌드를 확인한다**
 
 Run: `swift build`
 Expected: 오류 없이 빌드 성공
 
-- [ ] **Step 4: 커밋**
+- [x] **Step 4: 커밋**
 
 ```bash
 git add Sources/RestageKitDarwin/AXAttributes.swift Sources/RestageKitDarwin/AXWindow.swift
@@ -404,7 +404,7 @@ git commit -m "feat: 접근성 API로 창을 닫는 동작을 추가한다"
 
 `OpenWindow`는 닫을 때 쓸 `AXWindow`를 그대로 들고 있어야 하므로 `Sendable`이 아니고 `@MainActor`다. `AXWindow`가 이미 `@MainActor public struct`라 같은 규칙을 따른다.
 
-- [ ] **Step 1: 파일을 만든다**
+- [x] **Step 1: 파일을 만든다**
 
 `Sources/RestageKitDarwin/OpenWindows.swift`
 
@@ -489,12 +489,12 @@ public enum OpenWindows {
 
 `isOpen(_:)`은 창이 아직 열려 있는지 판정하는 내부 API다. `number`가 있으면 창 번호로, 없으면 제목으로 판정하고, 둘 다 없으면 "아직 열려 있다"로 본다 — 닫힘을 잘못 보고하는 쪽보다 안전하다. Task 4의 `WindowCloser`가 닫기 시도 후 이 함수로 폴링한다.
 
-- [ ] **Step 2: 빌드를 확인한다**
+- [x] **Step 2: 빌드를 확인한다**
 
 Run: `swift build`
 Expected: 오류 없이 빌드 성공
 
-- [ ] **Step 3: 커밋**
+- [x] **Step 3: 커밋**
 
 ```bash
 git add Sources/RestageKitDarwin/OpenWindows.swift
