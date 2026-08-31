@@ -608,6 +608,7 @@ git commit -m "feat: 고른 창을 닫고 비게 된 앱을 종료한다"
 "close.select_all" = "Select All";
 "close.select_none" = "Deselect All";
 "close.minimized" = "Minimized";
+"close.will_quit" = "Quits";
 "close.none.title" = "No open windows";
 "close.none.body" = "There is nothing to close right now.";
 "close.remaining.title" = "Some windows may still be open";
@@ -631,6 +632,7 @@ git commit -m "feat: 고른 창을 닫고 비게 된 앱을 종료한다"
 "close.select_all" = "전체 선택";
 "close.select_none" = "전체 해제";
 "close.minimized" = "최소화됨";
+"close.will_quit" = "종료됨";
 "close.none.title" = "열린 창이 없습니다";
 "close.none.body" = "지금 닫을 창이 없습니다.";
 "close.remaining.title" = "아직 열려 있을 수 있는 창";
@@ -703,12 +705,19 @@ final class CloseWindowsModel: ObservableObject {
 
     let rows: [CloseSelection.Row]
 
-    init(rows: [CloseSelection.Row]) {
+    private let candidates: [CloseSelection.Candidate]
+
+    init(rows: [CloseSelection.Row], candidates: [CloseSelection.Candidate]) {
         self.rows = rows
+        self.candidates = candidates
         self.selected = Set(rows.map(\.index))
     }
 
     var everything: Set<Int> { Set(rows.map(\.index)) }
+
+    var quitting: Set<String> {
+        Set(CloseSelection.plan(selected: selected, among: candidates).quitting)
+    }
 
     func toggle(_ index: Int) {
         if selected.contains(index) { selected.remove(index) } else { selected.insert(index) }
@@ -727,12 +736,13 @@ struct CloseWindowsView: View {
     static let height: CGFloat = 320
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let quitting = model.quitting
+        return VStack(alignment: .leading, spacing: 0) {
             header
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(model.rows) { row in line(row) }
+                    ForEach(model.rows) { row in line(row, quitting: quitting) }
                 }
                 .padding(.vertical, 4)
             }
@@ -757,7 +767,7 @@ struct CloseWindowsView: View {
         .padding(.vertical, 6)
     }
 
-    private func line(_ row: CloseSelection.Row) -> some View {
+    private func line(_ row: CloseSelection.Row, quitting: Set<String>) -> some View {
         let isChosen = model.selected.contains(row.index)
         return HStack(spacing: 8) {
             Toggle("", isOn: Binding(
@@ -776,9 +786,16 @@ struct CloseWindowsView: View {
                 Text(detail)
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
 
             Spacer(minLength: 4)
+
+            if quitting.contains(row.bundleID) {
+                Text(L10n.string("close.will_quit"))
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(PanelPalette.warning)
+            }
         }
         .opacity(isChosen ? 1 : 0.45)
         .padding(.horizontal, 10)
@@ -823,6 +840,8 @@ git commit -m "feat: 닫을 창을 고르는 목록 뷰를 추가한다"
 **Files:**
 - Create: `Sources/restage/CloseWindowsDialog.swift`
 - Modify: `Sources/restage/WorkspacePanel.swift`
+- Modify: `Sources/restage/Prompt.swift`
+- Modify: `Sources/restage/PanelStore.swift`
 
 - [ ] **Step 1: 다이얼로그를 만든다**
 
@@ -855,7 +874,7 @@ enum CloseWindowsDialog {
             CloseSelection.Candidate(app: $0.app, bundleID: $0.bundleID, title: $0.title)
         }
         let rows = CloseSelection.rows(for: candidates)
-        let model = CloseWindowsModel(rows: rows)
+        let model = CloseWindowsModel(rows: rows, candidates: candidates)
         let view = CloseWindowsView(model: model, details: details(of: windows))
         let hosting = NSHostingView(rootView: view)
         hosting.frame = NSRect(
@@ -867,7 +886,8 @@ enum CloseWindowsDialog {
             body: L10n.string("close.body"),
             accessory: hosting,
             confirmTitle: L10n.string("close.confirm"),
-            alternateTitle: L10n.string("close.all")
+            alternateTitle: L10n.string("close.all"),
+            destructive: true
         ) {
         case .confirmed: chosen = model.selected
         case .alternate: chosen = model.everything
@@ -911,9 +931,80 @@ enum CloseWindowsDialog {
 }
 ```
 
-- [ ] **Step 2: 패널 하단을 좌우 배치로 바꾼다**
+- [ ] **Step 2: Prompt.swift에 destructive 옵션을 추가한다**
 
-`Sources/restage/WorkspacePanel.swift` 의 `languageRow`를 통째로 아래 세 조각으로 바꾼다. 지금 코드는 이렇다.
+`닫기`는 파괴적 동작인데 `Prompt.confirm`은 첫 버튼을 기본 버튼(Return에 반응)으로 둔 채였다. 이 다이얼로그는 목록이 전부 체크된 채로 뜨므로, Return 한 번으로 전체가 닫힐 위험이 있다. `Prompt.confirmDestructive`가 이미 쓰는 방식을 `confirm`에도 적용한다. 기본값은 `false`라 기존 호출자(`DraftDialog`)는 그대로 컴파일된다.
+
+`Sources/restage/Prompt.swift` 의 `confirm` 함수. 지금 코드는 이렇다.
+
+```swift
+    static func confirm(
+        title: String, body: String, accessory: NSView, confirmTitle: String,
+        alternateTitle: String? = nil
+    ) -> Choice {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = body
+        alert.addButton(withTitle: confirmTitle)
+        if let alternateTitle { alert.addButton(withTitle: alternateTitle) }
+        alert.addButton(withTitle: L10n.string("common.cancel"))
+        alert.accessoryView = accessory
+
+        switch alert.runModal() {
+```
+
+이렇게 바꾼다.
+
+```swift
+    static func confirm(
+        title: String, body: String, accessory: NSView, confirmTitle: String,
+        alternateTitle: String? = nil, destructive: Bool = false
+    ) -> Choice {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = body
+        let confirm = alert.addButton(withTitle: confirmTitle)
+        if let alternateTitle { alert.addButton(withTitle: alternateTitle) }
+        alert.addButton(withTitle: L10n.string("common.cancel"))
+        alert.accessoryView = accessory
+        if destructive {
+            confirm.hasDestructiveAction = true
+            alert.window.defaultButtonCell = nil
+        }
+
+        switch alert.runModal() {
+```
+
+`CloseWindowsDialog.run()`은 이미 Step 1에서 `destructive: true`를 넘긴다.
+
+- [ ] **Step 3: PanelStore.swift에 실행 중 플래그를 추가한다**
+
+패널을 닫고 `CloseWindowsDialog.run()`을 기다리는 동안 `WindowCloser.run`이 폴링하며 메인 런루프를 놓아준다. 그 틈에 메뉴바 아이콘으로 패널을 다시 열고 버튼을 한 번 더 누르면 두 번째 실행이 겹칠 수 있다. `PanelStore.run(_:)`이 `runningName`으로 같은 문제를 막는 것과 같은 방식으로 막는다.
+
+`Sources/restage/PanelStore.swift` 의 `cycleWarning` 선언 바로 아래에 한 줄을 추가한다.
+
+```swift
+    @Published private(set) var cycleWarning: String?
+    @Published var isClosingWindows = false
+```
+
+다른 `@Published` 필드와 달리 `private(set)`을 붙이지 않는다. `WorkspacePanel`이 이 값을 직접 켜고 끄기 때문이다.
+
+- [ ] **Step 4: 패널 하단을 좌우 배치로 바꾼다**
+
+`Sources/restage/WorkspacePanel.swift` 의 `isBusy`가 닫기 실행 중도 바쁜 것으로 보게 한다. 지금 코드는 이렇다.
+
+```swift
+    private var isBusy: Bool { store.runningName != nil }
+```
+
+이렇게 바꾼다.
+
+```swift
+    private var isBusy: Bool { store.runningName != nil || store.isClosingWindows }
+```
+
+`languageRow`는 통째로 아래 세 조각으로 바꾼다. 지금 코드는 이렇다.
 
 ```swift
     private var languageRow: some View {
@@ -959,15 +1050,18 @@ enum CloseWindowsDialog {
 
     private func closeWindows() {
         dismiss()
+        store.isClosingWindows = true
         Task { @MainActor in
             await CloseWindowsDialog.run()
-            store.reload()
+            store.isClosingWindows = false
             reopen()
         }
     }
 ```
 
-- [ ] **Step 3: content가 새 이름을 쓰게 한다**
+`store.reload()`는 부르지 않는다. 창을 닫아도 디스크의 워크스페이스 설정은 바뀌지 않는데, `reload()`는 레지스트리를 다시 읽고 전역 단축키를 전부 재등록한다. 창 닫기의 부수효과로 단축키를 다시 등록할 이유가 없다. `closeWindowsButton`은 이미 `isBusy`로 비활성화되고 `isClosingWindows`가 `@Published`라, 실행 중 패널이 다시 열려도 버튼은 비활성 상태로 그려진다 — `closeWindows()` 안에 별도의 재진입 방지 `guard`를 추가하지 않는다.
+
+- [ ] **Step 5: content가 새 이름을 쓰게 한다**
 
 같은 파일의 `content` 안, `ForEach`/`createButton` 아래 줄을 바꾼다.
 
@@ -987,19 +1081,19 @@ enum CloseWindowsDialog {
         .padding(12)
 ```
 
-- [ ] **Step 4: 빌드와 전체 테스트를 돌린다**
+- [ ] **Step 6: 빌드와 전체 테스트를 돌린다**
 
 Run: `swift build && swift test`
 Expected: 빌드 성공, 모든 테스트 PASS
 
-- [ ] **Step 5: CI가 도는 검사를 미리 돌린다**
+- [ ] **Step 7: CI가 도는 검사를 미리 돌린다**
 
 `.github/workflows/ci.yml`이 이 스크립트를 돌린다. 화면에 보이는 문구가 Swift 소스에 박히면 실패한다. 이 계획의 사용자 문구는 전부 `L10n.string`을 거치므로 통과해야 한다.
 
 Run: `scripts/check-hardcoded-strings.sh`
 Expected: 종료 코드 0, 위반 목록 없음
 
-- [ ] **Step 6: 커밋**
+- [ ] **Step 8: 커밋**
 
 ```bash
 git add Sources/restage/CloseWindowsDialog.swift Sources/restage/WorkspacePanel.swift
@@ -1087,9 +1181,17 @@ Finder 창을 두 개 열고 둘 다 체크한 채로 닫는다. 창은 닫히�
 
 모든 앱을 닫은 상태에서 버튼을 누른다. "열린 창이 없습니다" 알림이 뜨는지 확인한다.
 
-- [ ] **Step 12: 결과를 기록하고 커밋한다**
+- [ ] **Step 12: 알림이 앞에 뜨는지 확인한다**
 
-Step 3~11에서 어긋난 동작이 있으면 고치고 그 커밋을 남긴다. 전부 맞으면 커밋할 것이 없다.
+실행이 끝나면 macOS가 그 시점에 맨 앞에 있던 앱을 활성화한다. 닫히지 않은 창이 있어 "닫히지 않은 창이 있습니다" 알림이 뜨는 경우, 그 알림이 다른 앱의 창 뒤에 가려지지 않고 실제로 화면 맨 앞에 뜨는지 확인한다.
+
+- [ ] **Step 13: Escape로 다이얼로그가 취소되는지 확인한다**
+
+`NSAlert`는 버튼 제목이 "Cancel"일 때 Escape 키를 그 버튼에 자동으로 묶는다. 한국어에서는 버튼 제목이 "취소"라 이 자동 바인딩이 적용되지 않을 수 있다. 두 언어 모두에서 다이얼로그가 뜬 상태로 Escape를 눌러 취소되는지 확인한다.
+
+- [ ] **Step 14: 결과를 기록하고 커밋한다**
+
+Step 3~13에서 어긋난 동작이 있으면 고치고 그 커밋을 남긴다. 전부 맞으면 커밋할 것이 없다.
 
 ```bash
 git status --short
