@@ -11,6 +11,7 @@ enum AXAttributes {
     static let minimized = "AXMinimized"
     static let fullScreen = "AXFullScreen"
     static let fullScreenButton = "AXFullScreenButton"
+    static let closeButton = "AXCloseButton"
     static let windowRole = "AXWindow"
     static let pressAction = "AXPress"
 }

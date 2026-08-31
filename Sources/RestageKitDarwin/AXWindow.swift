@@ -118,6 +118,14 @@ public struct AXWindow: WindowHandle {
         return AXUIElementPerformAction(button, AXAttributes.pressAction as CFString) == .success
     }
 
+    @discardableResult
+    func close() -> Bool {
+        guard let raw = rawAttribute(AXAttributes.closeButton),
+              CFGetTypeID(raw) == AXUIElementGetTypeID() else { return false }
+        let button = unsafeDowncast(raw, to: AXUIElement.self)
+        return AXUIElementPerformAction(button, AXAttributes.pressAction as CFString) == .success
+    }
+
     private func rawAttribute(_ attribute: String) -> CFTypeRef? {
         var raw: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, attribute as CFString, &raw) == .success
