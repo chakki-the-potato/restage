@@ -54,15 +54,19 @@ enum Prompt {
 
     static func confirm(
         title: String, body: String, accessory: NSView, confirmTitle: String,
-        alternateTitle: String? = nil
+        alternateTitle: String? = nil, destructive: Bool = false
     ) -> Choice {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = body
-        alert.addButton(withTitle: confirmTitle)
+        let confirm = alert.addButton(withTitle: confirmTitle)
         if let alternateTitle { alert.addButton(withTitle: alternateTitle) }
         alert.addButton(withTitle: L10n.string("common.cancel"))
         alert.accessoryView = accessory
+        if destructive {
+            confirm.hasDestructiveAction = true
+            alert.window.defaultButtonCell = nil
+        }
 
         switch alert.runModal() {
         case .alertFirstButtonReturn: return .confirmed

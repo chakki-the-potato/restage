@@ -34,7 +34,8 @@ enum CloseWindowsDialog {
             body: L10n.string("close.body"),
             accessory: hosting,
             confirmTitle: L10n.string("close.confirm"),
-            alternateTitle: L10n.string("close.all")
+            alternateTitle: L10n.string("close.all"),
+            destructive: true
         ) {
         case .confirmed: chosen = model.selected
         case .alternate: chosen = model.everything
