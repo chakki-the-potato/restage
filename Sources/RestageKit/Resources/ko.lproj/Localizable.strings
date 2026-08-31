@@ -308,7 +308,7 @@
 "close.button" = "열린 창 닫기";
 "close.help" = "지금 열려 있는 창을 닫습니다";
 "close.title" = "열린 창 닫기";
-"close.body" = "열어 둘 창은 체크를 해제하세요.\n창이 전부 체크된 앱은 종료됩니다.";
+"close.body" = "열어 둘 창은 체크를 해제하세요.\n창이 전부 체크된 앱은 종료됩니다.\n전부 닫기는 체크와 무관하게 목록 전체를 닫습니다.";
 "close.confirm" = "닫기";
 "close.all" = "전부 닫기";
 "close.selected" = "%d개 선택됨";
@@ -317,7 +317,7 @@
 "close.minimized" = "최소화됨";
 "close.none.title" = "열린 창이 없습니다";
 "close.none.body" = "지금 닫을 창이 없습니다.";
-"close.remaining.title" = "닫히지 않은 창이 있습니다";
-"close.remaining.body" = "다음은 닫히지 않았습니다. 앱이 저장 여부를 묻고 있을 수 있습니다.\n\n%@";
+"close.remaining.title" = "아직 열려 있을 수 있는 창";
+"close.remaining.body" = "다음은 닫힌 것을 확인하지 못했습니다. 앱이 저장 여부를 묻고 있거나, 아직 종료 중일 수 있습니다.\n\n%@";
 
 "cli.usage" = "restage — 워크스페이스 복원 도구\n\n사용법:\n  restage new <name>\n  restage open <name|path>\n  restage list\n  restage menubar\n  restage probe [--slot <slot>] [--app <name>] [--fullscreen] [--cold]\n\nnew:\n  지금 열린 창 배치를 읽어 워크스페이스를 만듭니다\n  보여주는 목록을 고친 뒤 Enter를 누르면 저장됩니다\n\nopen 옵션:\n  <name|path>     워크스페이스 이름 또는 config 파일 경로\n                  이름은 ~/.config/restage/<이름>.yaml 에서 찾습니다\n\nmenubar:\n  메뉴바에 아이콘을 띄우고 워크스페이스를 클릭해 실행합니다\n  종료하려면 메뉴에서 종료를 누르세요\n\nprobe 옵션:\n  --slot <slot>   배치할 위치. 기본값 left-half\n  --app <name>    단일 앱만 검증. 기본값은 실행 중인 앱 전부\n  --fullscreen    배치 후 전체화면 전환까지 검증\n  --cold          콜드 스타트까지 검증. 대상 앱을 강제 종료하므로 --app이 필요하고\n                  실행 전에 확인을 받는다";
