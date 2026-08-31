@@ -116,15 +116,16 @@ public struct AXWindow: WindowHandle {
 
     @discardableResult
     func pressFullScreenButton() -> Bool {
-        guard let raw = rawAttribute(AXAttributes.fullScreenButton),
-              CFGetTypeID(raw) == AXUIElementGetTypeID() else { return false }
-        let button = unsafeDowncast(raw, to: AXUIElement.self)
-        return AXUIElementPerformAction(button, AXAttributes.pressAction as CFString) == .success
+        press(AXAttributes.fullScreenButton)
     }
 
     @discardableResult
-    func close() -> Bool {
-        guard let raw = rawAttribute(AXAttributes.closeButton),
+    func pressCloseButton() -> Bool {
+        press(AXAttributes.closeButton)
+    }
+
+    private func press(_ attribute: String) -> Bool {
+        guard let raw = rawAttribute(attribute),
               CFGetTypeID(raw) == AXUIElementGetTypeID() else { return false }
         let button = unsafeDowncast(raw, to: AXUIElement.self)
         return AXUIElementPerformAction(button, AXAttributes.pressAction as CFString) == .success
