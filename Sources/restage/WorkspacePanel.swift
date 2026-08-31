@@ -138,7 +138,7 @@ struct WorkspacePanel: View {
                 ForEach(store.items) { item in card(item) }
                 createButton
             }
-            languageRow
+            bottomRow
         }
         .padding(12)
     }
@@ -239,13 +239,41 @@ struct WorkspacePanel: View {
                 .strokeBorder(PanelPalette.warning.opacity(0.28), lineWidth: 1))
     }
 
-    private var languageRow: some View {
+    private var bottomRow: some View {
         HStack {
+            closeWindowsButton
             Spacer()
             LanguagePill(setting: language)
                 .disabled(isBusy)
         }
         .padding(.top, 2)
+    }
+
+    private var closeWindowsButton: some View {
+        Button(action: closeWindows) {
+            HStack(spacing: 5) {
+                Image(systemName: "xmark.circle")
+                    .font(.system(size: 11))
+                Text(L10n.string("close.button"))
+                    .font(.system(size: 11))
+            }
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isBusy)
+        .help(L10n.string("close.help"))
+    }
+
+    private func closeWindows() {
+        dismiss()
+        Task { @MainActor in
+            await CloseWindowsDialog.run()
+            store.reload()
+            reopen()
+        }
     }
 
     private func notice(_ text: String) -> some View {
