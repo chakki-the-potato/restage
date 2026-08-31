@@ -38,6 +38,15 @@ public enum OpenWindows {
         return result
     }
 
+    static func isOpen(_ target: OpenWindow) -> Bool {
+        let windows = (try? AXWindow.windows(ofPID: target.pid, timeout: messagingTimeout)) ?? []
+        if let number = target.number {
+            return windows.contains { $0.windowNumber == number }
+        }
+        guard !target.title.isEmpty else { return true }
+        return windows.contains { $0.title == target.title }
+    }
+
     private struct AppInfo {
         let name: String
         let bundleID: String
