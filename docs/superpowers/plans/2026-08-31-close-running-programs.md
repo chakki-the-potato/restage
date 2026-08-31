@@ -514,6 +514,8 @@ git commit -m "feat: 접근성 API로 열린 창을 열거한다"
 
 앱 전체 선택은 `NSRunningApplication.terminate()`로 일반 종료를 요청한다. 시간이 지나도 살아 있으면 강제 종료하지 않고 남은 것으로 기록한다. 기존 `AppLauncher.terminate`는 `forceTerminate`로 넘어가므로 여기서 쓰지 않는다.
 
+종료 요청은 앱을 하나씩 순서대로 처리하지 않고, 창이 전부 선택된 앱 전체에 한 번에 보낸다. `OtherAppsHider.hide()`가 모든 대상에 `hide()`를 먼저 보내고 `settle`을 한 번만 부르는 방식과 같다. 대기 한도는 둘로 나뉜다. 종료는 3초(`WindowWaiter`가 쓰는 값과 같다), 창 닫기는 1.5초다. 종료는 프로세스 하나를 통째로 정리하는 무거운 동작이라 더 길게 잡았고, 창 닫기는 닫힐 창이면 거의 즉시 닫히고 저장 대화상자가 뜬 창은 아무리 기다려도 안 닫히므로 짧게 잡아도 충분하다.
+
 ```swift
 import AppKit
 import RestageKit
@@ -527,21 +529,17 @@ public enum WindowCloser {
         public var isClean: Bool { remainingApps.isEmpty && remainingWindows.isEmpty }
     }
 
-    private static let waitTimeout: Duration = .milliseconds(1500)
+    private static let quitTimeout: Duration = .seconds(3)
+    private static let closeTimeout: Duration = .milliseconds(1500)
     private static let pollInterval: Duration = .milliseconds(100)
 
     public static func run(
         _ plan: CloseSelection.Plan, among windows: [OpenWindow]
     ) async -> Report {
-        var remainingApps: [String] = []
+        let remainingApps = await quit(plan.quitting)
+
         var remainingWindows: [Int] = []
-
-        for bundleID in plan.quitting {
-            let gone = await quit(bundleID)
-            if !gone { remainingApps.append(bundleID) }
-        }
-
-        for index in plan.closing where windows.indices.contains(index) {
+        for index in plan.closing {
             let gone = await close(windows[index])
             if !gone { remainingWindows.append(index) }
         }
@@ -549,20 +547,22 @@ public enum WindowCloser {
         return Report(remainingApps: remainingApps, remainingWindows: remainingWindows)
     }
 
-    private static func quit(_ bundleID: String) async -> Bool {
-        let running = AppLauncher.runningApplications(bundleID: bundleID)
-        guard !running.isEmpty else { return true }
-        running.forEach { $0.terminate() }
+    private static func quit(_ bundleIDs: [String]) async -> [String] {
+        let asked = bundleIDs.filter { AppLauncher.isRunning(bundleID: $0) }
+        guard !asked.isEmpty else { return [] }
 
-        let gone = await Polling.poll(interval: pollInterval, timeout: waitTimeout) {
-            AppLauncher.isRunning(bundleID: bundleID) ? nil : true
+        for bundleID in asked {
+            AppLauncher.runningApplications(bundleID: bundleID).forEach { $0.terminate() }
         }
-        return gone == true
+        _ = await Polling.poll(interval: pollInterval, timeout: quitTimeout) {
+            asked.allSatisfy { !AppLauncher.isRunning(bundleID: $0) } ? true : nil
+        }
+        return asked.filter { AppLauncher.isRunning(bundleID: $0) }
     }
 
     private static func close(_ target: OpenWindow) async -> Bool {
-        guard target.window.pressCloseButton() else { return false }
-        let gone = await Polling.poll(interval: pollInterval, timeout: waitTimeout) {
+        guard target.window.pressCloseButton() else { return !OpenWindows.isOpen(target) }
+        let gone = await Polling.poll(interval: pollInterval, timeout: closeTimeout) {
             OpenWindows.isOpen(target) ? nil : true
         }
         return gone == true
@@ -601,7 +601,7 @@ git commit -m "feat: 고른 창을 닫고 비게 된 앱을 종료한다"
 "close.button" = "Close Open Windows";
 "close.help" = "Close the windows that are open right now";
 "close.title" = "Close Open Windows";
-"close.body" = "Uncheck the windows you want to keep open.\nAn app whose windows are all checked will quit.";
+"close.body" = "Uncheck the windows you want to keep open.\nAn app whose windows are all checked will quit.\nClose All ignores the checkboxes and closes everything listed.";
 "close.confirm" = "Close";
 "close.all" = "Close All";
 "close.selected" = "%d selected";
@@ -610,8 +610,8 @@ git commit -m "feat: 고른 창을 닫고 비게 된 앱을 종료한다"
 "close.minimized" = "Minimized";
 "close.none.title" = "No open windows";
 "close.none.body" = "There is nothing to close right now.";
-"close.remaining.title" = "Some windows are still open";
-"close.remaining.body" = "These did not close. An app may be asking you to save.\n\n%@";
+"close.remaining.title" = "Some windows may still be open";
+"close.remaining.body" = "restage could not confirm these closed. An app may be asking you to save, or may still be quitting.\n\n%@";
 
 ```
 
@@ -624,7 +624,7 @@ git commit -m "feat: 고른 창을 닫고 비게 된 앱을 종료한다"
 "close.button" = "열린 창 닫기";
 "close.help" = "지금 열려 있는 창을 닫습니다";
 "close.title" = "열린 창 닫기";
-"close.body" = "열어 둘 창은 체크를 해제하세요.\n창이 전부 체크된 앱은 종료됩니다.";
+"close.body" = "열어 둘 창은 체크를 해제하세요.\n창이 전부 체크된 앱은 종료됩니다.\n전부 닫기는 체크와 무관하게 목록 전체를 닫습니다.";
 "close.confirm" = "닫기";
 "close.all" = "전부 닫기";
 "close.selected" = "%d개 선택됨";
@@ -633,8 +633,8 @@ git commit -m "feat: 고른 창을 닫고 비게 된 앱을 종료한다"
 "close.minimized" = "최소화됨";
 "close.none.title" = "열린 창이 없습니다";
 "close.none.body" = "지금 닫을 창이 없습니다.";
-"close.remaining.title" = "닫히지 않은 창이 있습니다";
-"close.remaining.body" = "다음은 닫히지 않았습니다. 앱이 저장 여부를 묻고 있을 수 있습니다.\n\n%@";
+"close.remaining.title" = "아직 열려 있을 수 있는 창";
+"close.remaining.body" = "다음은 닫힌 것을 확인하지 못했습니다. 앱이 저장 여부를 묻고 있거나, 아직 종료 중일 수 있습니다.\n\n%@";
 
 ```
 
