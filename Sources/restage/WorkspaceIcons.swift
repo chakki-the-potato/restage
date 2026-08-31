@@ -11,6 +11,7 @@ enum WorkspaceIcons {
     }
 
     private static var icons: [AppID: NSImage] = [:]
+    private static var iconsByBundleID: [String: NSImage] = [:]
 
     static func mark(for app: AppID) -> Mark {
         if let cached = icons[app] { return .icon(cached) }
@@ -23,6 +24,18 @@ enum WorkspaceIcons {
 
         let icon = NSWorkspace.shared.icon(forFile: url.path)
         icons[app] = icon
+        return .icon(icon)
+    }
+
+    static func mark(bundleID: String, name: String) -> Mark {
+        if let cached = iconsByBundleID[bundleID] { return .icon(cached) }
+
+        let letter = String(name.prefix(1)).uppercased()
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
+            return .monogram(letter)
+        }
+        let icon = NSWorkspace.shared.icon(forFile: url.path)
+        iconsByBundleID[bundleID] = icon
         return .icon(icon)
     }
 
