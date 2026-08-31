@@ -13,7 +13,7 @@ struct WorkspacePanel: View {
     let onQuit: () -> Void
 
     @State private var anchors: [String: CGRect] = [:]
-    private var isBusy: Bool { store.runningName != nil }
+    private var isBusy: Bool { store.runningName != nil || store.isClosingWindows }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -269,9 +269,10 @@ struct WorkspacePanel: View {
 
     private func closeWindows() {
         dismiss()
+        store.isClosingWindows = true
         Task { @MainActor in
             await CloseWindowsDialog.run()
-            store.reload()
+            store.isClosingWindows = false
             reopen()
         }
     }

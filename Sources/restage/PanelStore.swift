@@ -36,6 +36,7 @@ final class PanelStore: ObservableObject {
     @Published private(set) var listError: String?
     @Published private(set) var loginItemEnabled = false
     @Published private(set) var cycleWarning: String?
+    @Published var isClosingWindows = false
 
     let loginItemSupported = LoginItem.isSupported
 
