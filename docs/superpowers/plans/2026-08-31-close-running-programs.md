@@ -30,7 +30,7 @@
 | 경로 | 변경 |
 | --- | --- |
 | `Sources/RestageKitDarwin/AXAttributes.swift` | `closeButton` 상수 |
-| `Sources/RestageKitDarwin/AXWindow.swift` | `close()` |
+| `Sources/RestageKitDarwin/AXWindow.swift` | `pressCloseButton()` |
 | `Sources/restage/WorkspaceIcons.swift` | bundleID로 아이콘 찾기 |
 | `Sources/restage/WorkspacePanel.swift` | 하단 행 좌우 배치, 진입 버튼 |
 | `Sources/RestageKit/Resources/en.lproj/Localizable.strings` | 문자열 |
@@ -309,7 +309,7 @@ git commit -m "feat: 닫을 창을 고르는 순수 로직을 추가한다"
 
 ---
 
-## Task 2: AXWindow.close()
+## Task 2: AXWindow.pressCloseButton()
 
 **Files:**
 - Modify: `Sources/RestageKitDarwin/AXAttributes.swift`
@@ -326,17 +326,44 @@ AX 브리지라 유닛 테스트를 붙이지 않는다. Task 8의 수동 검증
     static let closeButton = "AXCloseButton"
 ```
 
-- [ ] **Step 2: close()를 추가한다**
+- [ ] **Step 2: 닫기 버튼을 누르는 동작을 추가한다**
 
-`Sources/RestageKitDarwin/AXWindow.swift` 의 `pressFullScreenButton()` 바로 아래에 넣는다. `rawAttribute`는 같은 타입의 private 멤버라 그대로 쓸 수 있다.
+`Sources/RestageKitDarwin/AXWindow.swift`. 버튼을 누르는 동작은 `pressFullScreenButton()`과 같은 방식이라 `press(_:)` 공용 private 헬퍼로 묶는다.
 
 ```swift
     @discardableResult
-    func close() -> Bool {
-        guard let raw = rawAttribute(AXAttributes.closeButton),
+    func pressFullScreenButton() -> Bool {
+        press(AXAttributes.fullScreenButton)
+    }
+
+    @discardableResult
+    func pressCloseButton() -> Bool {
+        press(AXAttributes.closeButton)
+    }
+
+    private func press(_ attribute: String) -> Bool {
+        guard let raw = rawAttribute(attribute),
               CFGetTypeID(raw) == AXUIElementGetTypeID() else { return false }
         let button = unsafeDowncast(raw, to: AXUIElement.self)
         return AXUIElementPerformAction(button, AXAttributes.pressAction as CFString) == .success
+    }
+```
+
+`windows(ofPID:)`는 `OpenWindows`(Task 3)가 넘기는 선택적 메시징 타임아웃을 받는다. 앱 요소와 각 창 요소 모두에 건다 — 문서상 앱 요소에 건 타임아웃이 자식 창 요소까지 미친다는 보장이 없어서다.
+
+```swift
+    public static func windows(ofPID pid: Int32, timeout: Float? = nil) throws -> [AXWindow] {
+        let app = AXUIElementCreateApplication(pid)
+        if let timeout { AXUIElementSetMessagingTimeout(app, timeout) }
+        var raw: CFTypeRef?
+        let status = AXUIElementCopyAttributeValue(app, AXAttributes.windows as CFString, &raw)
+
+        if status == .apiDisabled { throw EngineError.axDisabled }
+        guard status == .success, let list = raw as? [AXUIElement] else { return [] }
+        return list.map { element in
+            if let timeout { AXUIElementSetMessagingTimeout(element, timeout) }
+            return AXWindow(element: element, pid: pid)
+        }
     }
 ```
 
@@ -383,12 +410,14 @@ public struct OpenWindow {
 
 @MainActor
 public enum OpenWindows {
+    private static let messagingTimeout: Float = 1.0
+
     public static func current() -> [OpenWindow] {
         let map = SpaceInventory.map()
         var result: [OpenWindow] = []
 
         for app in regularApps() {
-            let windows = (try? AXWindow.windows(ofPID: app.pid)) ?? []
+            let windows = (try? AXWindow.windows(ofPID: app.pid, timeout: messagingTimeout)) ?? []
             for window in windows where window.role == AXAttributes.windowRole {
                 let title = window.title ?? ""
                 guard !title.isEmpty || window.currentFrame != nil else { continue }
@@ -402,6 +431,15 @@ public enum OpenWindows {
             }
         }
         return result
+    }
+
+    static func isOpen(_ target: OpenWindow) -> Bool {
+        let windows = (try? AXWindow.windows(ofPID: target.pid, timeout: messagingTimeout)) ?? []
+        if let number = target.number {
+            return windows.contains { $0.windowNumber == number }
+        }
+        guard !target.title.isEmpty else { return true }
+        return windows.contains { $0.title == target.title }
     }
 
     private struct AppInfo {
@@ -432,6 +470,8 @@ public enum OpenWindows {
     }
 }
 ```
+
+`isOpen(_:)`은 창이 아직 열려 있는지 판정하는 내부 API다. `number`가 있으면 창 번호로, 없으면 제목으로 판정하고, 둘 다 없으면 "아직 열려 있다"로 본다 — 닫힘을 잘못 보고하는 쪽보다 안전하다. Task 4의 `WindowCloser`가 닫기 시도 후 이 함수로 폴링한다.
 
 - [ ] **Step 2: 빌드를 확인한다**
 
@@ -505,17 +545,11 @@ public enum WindowCloser {
     }
 
     private static func close(_ target: OpenWindow) async -> Bool {
-        guard target.window.close() else { return false }
+        guard target.window.pressCloseButton() else { return false }
         let gone = await Polling.poll(interval: pollInterval, timeout: waitTimeout) {
-            isOpen(target) ? nil : true
+            OpenWindows.isOpen(target) ? nil : true
         }
         return gone == true
-    }
-
-    private static func isOpen(_ target: OpenWindow) -> Bool {
-        guard let number = target.number else { return !target.window.isStale }
-        let windows = (try? AXWindow.windows(ofPID: target.pid)) ?? []
-        return windows.contains { $0.windowNumber == number }
     }
 }
 ```
@@ -1017,13 +1051,29 @@ TextEdit 대화상자에서 취소를 누른다.
 
 Finder 창을 두 개 열고 둘 다 체크한 채로 닫는다. 창은 닫히고 Finder는 계속 실행 중인지 확인한다.
 
-- [ ] **Step 9: 빈 목록을 확인한다**
+- [ ] **Step 9: 최소화된 창을 확인한다**
+
+아무 앱의 창 하나를 최소화한 채로 목록을 연다. 그 창을 체크한 채로 닫는다.
+
+확인할 것.
+- `AXCloseButton`을 눌렀을 때 최소화된 창이 실제로 닫히는지, 반응 없이 그대로 남는지
+- 남아 있다면 "닫히지 않은 창이 있습니다" 알림에 그 창이 나오는지
+
+- [ ] **Step 10: 보조 창을 확인한다**
+
+인스펙터 팔레트, 정보 보기(Get Info), 정보 패널(About) 같은 보조 창을 하나 띄운 채로 목록을 연다.
+
+확인할 것.
+- `AXRole`이 `AXWindow`라 그 창도 목록에 행으로 나오는지
+- 나온다면 사용자 입장에서 이상하게 보이는지
+
+- [ ] **Step 11: 빈 목록을 확인한다**
 
 모든 앱을 닫은 상태에서 버튼을 누른다. "열린 창이 없습니다" 알림이 뜨는지 확인한다.
 
-- [ ] **Step 10: 결과를 기록하고 커밋한다**
+- [ ] **Step 12: 결과를 기록하고 커밋한다**
 
-Step 3~9에서 어긋난 동작이 있으면 고치고 그 커밋을 남긴다. 전부 맞으면 커밋할 것이 없다.
+Step 3~11에서 어긋난 동작이 있으면 고치고 그 커밋을 남긴다. 전부 맞으면 커밋할 것이 없다.
 
 ```bash
 git status --short
