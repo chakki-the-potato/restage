@@ -10,10 +10,12 @@ public struct AXWindow: WindowHandle {
     let element: AXUIElement
     public let pid: Int32
     public var wasOpened = false
+    let messagingTimeout: Float?
 
-    init(element: AXUIElement, pid: Int32) {
+    init(element: AXUIElement, pid: Int32, messagingTimeout: Float? = nil) {
         self.element = element
         self.pid = pid
+        self.messagingTimeout = messagingTimeout
     }
 
     public static func windows(ofPID pid: Int32, timeout: Float? = nil) throws -> [AXWindow] {
@@ -26,7 +28,7 @@ public struct AXWindow: WindowHandle {
         guard status == .success, let list = raw as? [AXUIElement] else { return [] }
         return list.map { element in
             if let timeout { AXUIElementSetMessagingTimeout(element, timeout) }
-            return AXWindow(element: element, pid: pid)
+            return AXWindow(element: element, pid: pid, messagingTimeout: timeout)
         }
     }
 
@@ -128,6 +130,7 @@ public struct AXWindow: WindowHandle {
         guard let raw = rawAttribute(attribute),
               CFGetTypeID(raw) == AXUIElementGetTypeID() else { return false }
         let button = unsafeDowncast(raw, to: AXUIElement.self)
+        if let messagingTimeout { AXUIElementSetMessagingTimeout(button, messagingTimeout) }
         return AXUIElementPerformAction(button, AXAttributes.pressAction as CFString) == .success
     }
 
