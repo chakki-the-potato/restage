@@ -508,7 +508,7 @@ git commit -m "feat: 접근성 API로 열린 창을 열거한다"
 **Files:**
 - Create: `Sources/RestageKitDarwin/WindowCloser.swift`
 
-- [ ] **Step 1: 파일을 만든다**
+- [x] **Step 1: 파일을 만든다**
 
 `Sources/RestageKitDarwin/WindowCloser.swift`
 
@@ -570,12 +570,12 @@ public enum WindowCloser {
 }
 ```
 
-- [ ] **Step 2: 빌드를 확인한다**
+- [x] **Step 2: 빌드를 확인한다**
 
 Run: `swift build`
 Expected: 오류 없이 빌드 성공
 
-- [ ] **Step 3: 커밋**
+- [x] **Step 3: 커밋**
 
 ```bash
 git add Sources/RestageKitDarwin/WindowCloser.swift
@@ -592,7 +592,7 @@ git commit -m "feat: 고른 창을 닫고 비게 된 앱을 종료한다"
 
 두 파일 모두 343줄이고 마지막 블록이 `/* 사용법 */`의 `cli.usage` 한 줄이다. 그 앞, `/* 초안 편집 */` 블록 다음에 새 블록을 넣는다.
 
-- [ ] **Step 1: 영어 문자열을 넣는다**
+- [x] **Step 1: 영어 문자열을 넣는다**
 
 `Sources/RestageKit/Resources/en.lproj/Localizable.strings` 의 `/* 사용법 */` 줄 바로 앞에 붙인다.
 
@@ -615,7 +615,7 @@ git commit -m "feat: 고른 창을 닫고 비게 된 앱을 종료한다"
 
 ```
 
-- [ ] **Step 2: 한국어 문자열을 넣는다**
+- [x] **Step 2: 한국어 문자열을 넣는다**
 
 `Sources/RestageKit/Resources/ko.lproj/Localizable.strings` 의 `/* 사용법 */` 줄 바로 앞에 붙인다.
 
@@ -640,7 +640,7 @@ git commit -m "feat: 고른 창을 닫고 비게 된 앱을 종료한다"
 
 `draft.other_desktop`("Another desktop" / "다른 데스크탑")은 이미 있으므로 새로 만들지 않고 재사용한다.
 
-- [ ] **Step 3: 두 파일의 키가 같은지 확인한다**
+- [x] **Step 3: 두 파일의 키가 같은지 확인한다**
 
 Run:
 ```bash
@@ -648,7 +648,7 @@ diff <(grep -o '^"[^"]*"' Sources/RestageKit/Resources/en.lproj/Localizable.stri
 ```
 Expected: 출력 없음 (두 파일의 키 집합이 동일)
 
-- [ ] **Step 4: 커밋**
+- [x] **Step 4: 커밋**
 
 ```bash
 git add Sources/RestageKit/Resources/en.lproj/Localizable.strings Sources/RestageKit/Resources/ko.lproj/Localizable.strings
