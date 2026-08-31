@@ -90,3 +90,22 @@ private let cursorTwo = windows([
     #expect(plan.quitting == ["com.apple.Safari"])
     #expect(plan.closing == [1, 2])
 }
+
+@Test func closePlanSortsClosingIndicesAcrossInterleavedApps() {
+    let plan = CloseSelection.plan(selected: [1, 2], among: windows([
+        ("Safari", "com.apple.Safari", "시작 페이지"),
+        ("Cursor", "cursor.id", "a — one"),
+        ("Safari", "com.apple.Safari", "다른 페이지"),
+        ("Cursor", "cursor.id", "b — two"),
+    ]))
+    #expect(plan.quitting.isEmpty)
+    #expect(plan.closing == [1, 2])
+}
+
+@Test func closeRowLabelIsAppNameWhenOnlyOneWindowIsUnnamed() {
+    let rows = CloseSelection.rows(for: windows([
+        ("Cursor", "cursor.id", ""),
+        ("Cursor", "cursor.id", "a — one"),
+    ]))
+    #expect(rows.map(\.label) == ["Cursor", "Cursor · one"])
+}
