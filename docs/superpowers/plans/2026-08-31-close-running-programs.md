@@ -48,7 +48,7 @@
 - Create: `Sources/RestageKit/CloseSelection.swift`
 - Test: `Tests/RestageKitTests/CloseSelectionTests.swift`
 
-- [ ] **Step 1: 실패하는 테스트를 쓴다**
+- [x] **Step 1: 실패하는 테스트를 쓴다**
 
 `Tests/RestageKitTests/CloseSelectionTests.swift` 를 새로 만든다.
 
@@ -166,12 +166,12 @@ private let cursorTwo = windows([
 }
 ```
 
-- [ ] **Step 2: 실패를 확인한다**
+- [x] **Step 2: 실패를 확인한다**
 
 Run: `swift test --filter CloseSelection`
 Expected: 컴파일 실패. `cannot find 'CloseSelection' in scope`
 
-- [ ] **Step 3: CloseSelection을 구현한다**
+- [x] **Step 3: CloseSelection을 구현한다**
 
 `Sources/RestageKit/CloseSelection.swift` 를 새로 만든다.
 
@@ -295,12 +295,12 @@ public enum CloseSelection {
 }
 ```
 
-- [ ] **Step 4: 통과를 확인한다**
+- [x] **Step 4: 통과를 확인한다**
 
 Run: `swift test --filter CloseSelection`
 Expected: 위 12개 테스트 전부 PASS
 
-- [ ] **Step 5: 커밋**
+- [x] **Step 5: 커밋**
 
 ```bash
 git add Sources/RestageKit/CloseSelection.swift Tests/RestageKitTests/CloseSelectionTests.swift
