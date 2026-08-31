@@ -77,7 +77,8 @@ Finder는 목록에 포함한다. 창은 닫되 앱은 종료하지 않는다 (4
 
 - 앱에 창이 하나면 앱 이름만. `Cursor`
 - 창이 여럿이고 제목으로 구분되면 `앱 이름 · 제목`. `Cursor · restage`
-- 제목이 없거나 서로 겹치면 순번. `Cursor 1`, `Cursor 2`
+- 제목이 없거나 서로 겹치는 창이 둘 이상이면 순번. `Cursor 1`, `Cursor 2`
+- 그런 창이 하나뿐이면 순번 없이 앱 이름만. 기존 `DraftSelection`과 같은 규칙이다
 
 제목은 `WindowIdentity.stableTitle`을 통과시킨다. Cursor의 `main.swift — restage`에서 `restage`를 뽑아내는 로직이 이미 있다. 긴 제목은 24자에서 자른다.
 

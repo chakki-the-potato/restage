@@ -145,6 +145,25 @@ private let cursorTwo = windows([
     #expect(plan.quitting == ["com.apple.Safari"])
     #expect(plan.closing == [1, 2])
 }
+
+@Test func closePlanSortsClosingIndicesAcrossInterleavedApps() {
+    let plan = CloseSelection.plan(selected: [1, 2], among: windows([
+        ("Safari", "com.apple.Safari", "시작 페이지"),
+        ("Cursor", "cursor.id", "a — one"),
+        ("Safari", "com.apple.Safari", "다른 페이지"),
+        ("Cursor", "cursor.id", "b — two"),
+    ]))
+    #expect(plan.quitting.isEmpty)
+    #expect(plan.closing == [1, 2])
+}
+
+@Test func closeRowLabelIsAppNameWhenOnlyOneWindowIsUnnamed() {
+    let rows = CloseSelection.rows(for: windows([
+        ("Cursor", "cursor.id", ""),
+        ("Cursor", "cursor.id", "a — one"),
+    ]))
+    #expect(rows.map(\.label) == ["Cursor", "Cursor · one"])
+}
 ```
 
 - [ ] **Step 2: 실패를 확인한다**
@@ -192,13 +211,12 @@ public enum CloseSelection {
     public static func rows(for windows: [Candidate]) -> [Row] {
         var result: [Row] = []
         for group in groups(in: windows) {
-            let labels = labels(for: group, among: windows)
+            let labels = labels(in: group)
             for (position, index) in group.indices.enumerated() {
                 result.append(
                     Row(
-                        index: index, app: windows[index].app, bundleID: group.bundleID,
-                        label: labels[index] ?? windows[index].app,
-                        startsApp: position == 0))
+                        index: index, app: group.app, bundleID: group.bundleID,
+                        label: labels[position], startsApp: position == 0))
             }
         }
         return result
@@ -222,45 +240,52 @@ public enum CloseSelection {
 
     private struct Group {
         let bundleID: String
-        let indices: [Int]
+        let app: String
+        var indices: [Int]
+        var titles: [String]
     }
 
     private static func groups(in windows: [Candidate]) -> [Group] {
-        var order: [String] = []
-        var indices: [String: [Int]] = [:]
+        var result: [Group] = []
+        var position: [String: Int] = [:]
+
         for (index, window) in windows.enumerated() {
-            if indices[window.bundleID] == nil { order.append(window.bundleID) }
-            indices[window.bundleID, default: []].append(index)
-        }
-        return order.map { Group(bundleID: $0, indices: indices[$0] ?? []) }
-    }
-
-    private static func labels(for group: Group, among windows: [Candidate]) -> [Int: String] {
-        guard let first = group.indices.first else { return [:] }
-        let app = windows[first].app
-        guard group.indices.count > 1 else { return [first: app] }
-
-        var counts: [String: Int] = [:]
-        for index in group.indices {
-            counts[WindowIdentity.stableTitle(windows[index].title), default: 0] += 1
-        }
-
-        var result: [Int: String] = [:]
-        var unnamed: [Int] = []
-        for index in group.indices {
-            let title = WindowIdentity.stableTitle(windows[index].title)
-            if !title.isEmpty, counts[title] == 1 {
-                result[index] = "\(app) · \(shorten(title))"
+            let title = WindowIdentity.stableTitle(window.title)
+            if let at = position[window.bundleID] {
+                result[at].indices.append(index)
+                result[at].titles.append(title)
             } else {
-                unnamed.append(index)
+                position[window.bundleID] = result.count
+                result.append(
+                    Group(
+                        bundleID: window.bundleID, app: window.app,
+                        indices: [index], titles: [title]))
             }
         }
+        return result
+    }
 
-        guard unnamed.count > 1 else {
-            for index in unnamed { result[index] = app }
-            return result
+    private static func labels(in group: Group) -> [String] {
+        guard group.titles.count > 1 else { return group.titles.map { _ in group.app } }
+
+        var counts: [String: Int] = [:]
+        for title in group.titles { counts[title, default: 0] += 1 }
+
+        let isNamed = group.titles.map { !$0.isEmpty && counts[$0] == 1 }
+        let unnamedCount = isNamed.filter { !$0 }.count
+
+        var result: [String] = []
+        var ordinal = 0
+        for (position, title) in group.titles.enumerated() {
+            if isNamed[position] {
+                result.append("\(group.app) · \(shorten(title))")
+            } else if unnamedCount > 1 {
+                ordinal += 1
+                result.append("\(group.app) \(ordinal)")
+            } else {
+                result.append(group.app)
+            }
         }
-        for (ordinal, index) in unnamed.enumerated() { result[index] = "\(app) \(ordinal + 1)" }
         return result
     }
 
@@ -273,7 +298,7 @@ public enum CloseSelection {
 - [ ] **Step 4: 통과를 확인한다**
 
 Run: `swift test --filter CloseSelection`
-Expected: 위 10개 테스트 전부 PASS
+Expected: 위 12개 테스트 전부 PASS
 
 - [ ] **Step 5: 커밋**
 
