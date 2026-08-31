@@ -367,7 +367,6 @@ git commit -m "feat: 접근성 API로 창을 닫는 동작을 추가한다"
 
 ```swift
 import AppKit
-import RestageKit
 
 @MainActor
 public struct OpenWindow {

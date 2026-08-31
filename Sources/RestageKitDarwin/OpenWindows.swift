@@ -1,5 +1,4 @@
 import AppKit
-import RestageKit
 
 @MainActor
 public struct OpenWindow {
