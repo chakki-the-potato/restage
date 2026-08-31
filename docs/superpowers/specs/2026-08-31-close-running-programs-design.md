@@ -143,11 +143,14 @@ public enum CloseSelection {
         public let title: String
     }
 
-    public struct Row: Sendable, Equatable {
+    public struct Row: Sendable, Equatable, Identifiable {
         public let index: Int       // 입력 배열에서의 위치
         public let app: String
+        public let bundleID: String // 행에 그릴 앱 아이콘을 찾는 데 쓴다
         public let label: String
         public let startsApp: Bool  // 앱 묶음의 첫 행
+
+        public var id: Int { index }
     }
 
     public struct Plan: Sendable, Equatable {
