@@ -328,7 +328,40 @@ AX 브리지라 유닛 테스트를 붙이지 않는다. Task 8의 수동 검증
 
 - [ ] **Step 2: 닫기 버튼을 누르는 동작을 추가한다**
 
-`Sources/RestageKitDarwin/AXWindow.swift`. 버튼을 누르는 동작은 `pressFullScreenButton()`과 같은 방식이라 `press(_:)` 공용 private 헬퍼로 묶는다.
+`Sources/RestageKitDarwin/AXWindow.swift`. `AXWindow`는 생성 시점의 메시징 타임아웃을 들고 있는다 — 버튼을 누를 때 그 값을 다시 쓰기 위해서다.
+
+```swift
+    let element: AXUIElement
+    public let pid: Int32
+    public var wasOpened = false
+    let messagingTimeout: Float?
+
+    init(element: AXUIElement, pid: Int32, messagingTimeout: Float? = nil) {
+        self.element = element
+        self.pid = pid
+        self.messagingTimeout = messagingTimeout
+    }
+```
+
+`windows(ofPID:)`는 `OpenWindows`(Task 3)가 넘기는 선택적 메시징 타임아웃을 받는다. 앱 요소, 각 창 요소, 그리고 그 창에서 파생되는 버튼 요소까지 — 문서상 부모에 건 타임아웃이 자식 요소까지 미친다는 보장이 없어서, 셋 다 따로 건다.
+
+```swift
+    public static func windows(ofPID pid: Int32, timeout: Float? = nil) throws -> [AXWindow] {
+        let app = AXUIElementCreateApplication(pid)
+        if let timeout { AXUIElementSetMessagingTimeout(app, timeout) }
+        var raw: CFTypeRef?
+        let status = AXUIElementCopyAttributeValue(app, AXAttributes.windows as CFString, &raw)
+
+        if status == .apiDisabled { throw EngineError.axDisabled }
+        guard status == .success, let list = raw as? [AXUIElement] else { return [] }
+        return list.map { element in
+            if let timeout { AXUIElementSetMessagingTimeout(element, timeout) }
+            return AXWindow(element: element, pid: pid, messagingTimeout: timeout)
+        }
+    }
+```
+
+버튼을 누르는 동작은 `pressFullScreenButton()`과 같은 방식이라 `press(_:)` 공용 private 헬퍼로 묶는다. 버튼 요소는 창과 별개의 객체라 메시징 타임아웃을 물려받지 않으므로, `press(_:)`가 `AXWindow`에 저장된 타임아웃을 버튼에 직접 건다.
 
 ```swift
     @discardableResult
@@ -345,25 +378,8 @@ AX 브리지라 유닛 테스트를 붙이지 않는다. Task 8의 수동 검증
         guard let raw = rawAttribute(attribute),
               CFGetTypeID(raw) == AXUIElementGetTypeID() else { return false }
         let button = unsafeDowncast(raw, to: AXUIElement.self)
+        if let messagingTimeout { AXUIElementSetMessagingTimeout(button, messagingTimeout) }
         return AXUIElementPerformAction(button, AXAttributes.pressAction as CFString) == .success
-    }
-```
-
-`windows(ofPID:)`는 `OpenWindows`(Task 3)가 넘기는 선택적 메시징 타임아웃을 받는다. 앱 요소와 각 창 요소 모두에 건다 — 문서상 앱 요소에 건 타임아웃이 자식 창 요소까지 미친다는 보장이 없어서다.
-
-```swift
-    public static func windows(ofPID pid: Int32, timeout: Float? = nil) throws -> [AXWindow] {
-        let app = AXUIElementCreateApplication(pid)
-        if let timeout { AXUIElementSetMessagingTimeout(app, timeout) }
-        var raw: CFTypeRef?
-        let status = AXUIElementCopyAttributeValue(app, AXAttributes.windows as CFString, &raw)
-
-        if status == .apiDisabled { throw EngineError.axDisabled }
-        guard status == .success, let list = raw as? [AXUIElement] else { return [] }
-        return list.map { element in
-            if let timeout { AXUIElementSetMessagingTimeout(element, timeout) }
-            return AXWindow(element: element, pid: pid)
-        }
     }
 ```
 

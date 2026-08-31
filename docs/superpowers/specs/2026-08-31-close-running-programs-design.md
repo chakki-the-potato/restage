@@ -115,7 +115,7 @@ Finder는 목록에 포함한다. 창은 닫되 앱은 종료하지 않는다 (4
 | 경로 | 변경 |
 | --- | --- |
 | `Sources/RestageKitDarwin/AXAttributes.swift` | `AXCloseButton` 상수 추가 |
-| `Sources/RestageKitDarwin/AXWindow.swift` | `close()` 추가. `pressFullScreenButton`과 같은 패턴 |
+| `Sources/RestageKitDarwin/AXWindow.swift` | `pressCloseButton()` 추가(`pressFullScreenButton`과 `press(_:)` 공유). `windows(ofPID:)`에 메시징 타임아웃 인자 |
 | `Sources/restage/WorkspacePanel.swift` | 하단 행을 좌우 배치로 바꾸고 왼쪽에 버튼 추가 |
 | `Sources/RestageKit/Resources/en.lproj/Localizable.strings` | 문자열 |
 | `Sources/RestageKit/Resources/ko.lproj/Localizable.strings` | 문자열 |
@@ -175,6 +175,7 @@ public enum CloseSelection {
 ## 9. 오류 처리
 
 - 접근성 권한 없음 — 열거 자체가 불가능하므로 진입 시점에 안내하고 중단한다
+- 열거 중 응답 없는 앱 — 메시징 타임아웃(1초)을 넘기면 그 앱은 목록에서 빠진다. 오류로 알리지 않는다
 - 접근성 호출 실패 (`AXCloseButton` 없음, 누르기 실패) — 그 창을 "남음"으로 기록하고 다음으로 넘어간다
 - 종료 요청 후 시간 초과 — 그 앱의 창을 "남음"으로 기록하고 다음으로 넘어간다. 강제 종료하지 않는다
 - 실행 도중 앱이 이미 사라짐 — 성공으로 본다
