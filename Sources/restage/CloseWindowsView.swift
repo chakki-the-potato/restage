@@ -8,12 +8,19 @@ final class CloseWindowsModel: ObservableObject {
 
     let rows: [CloseSelection.Row]
 
-    init(rows: [CloseSelection.Row]) {
+    private let candidates: [CloseSelection.Candidate]
+
+    init(rows: [CloseSelection.Row], candidates: [CloseSelection.Candidate]) {
         self.rows = rows
+        self.candidates = candidates
         self.selected = Set(rows.map(\.index))
     }
 
     var everything: Set<Int> { Set(rows.map(\.index)) }
+
+    var quitting: Set<String> {
+        Set(CloseSelection.plan(selected: selected, among: candidates).quitting)
+    }
 
     func toggle(_ index: Int) {
         if selected.contains(index) { selected.remove(index) } else { selected.insert(index) }
@@ -32,12 +39,13 @@ struct CloseWindowsView: View {
     static let height: CGFloat = 320
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let quitting = model.quitting
+        return VStack(alignment: .leading, spacing: 0) {
             header
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(model.rows) { row in line(row) }
+                    ForEach(model.rows) { row in line(row, quitting: quitting) }
                 }
                 .padding(.vertical, 4)
             }
@@ -62,7 +70,7 @@ struct CloseWindowsView: View {
         .padding(.vertical, 6)
     }
 
-    private func line(_ row: CloseSelection.Row) -> some View {
+    private func line(_ row: CloseSelection.Row, quitting: Set<String>) -> some View {
         let isChosen = model.selected.contains(row.index)
         return HStack(spacing: 8) {
             Toggle("", isOn: Binding(
@@ -81,9 +89,16 @@ struct CloseWindowsView: View {
                 Text(detail)
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
 
             Spacer(minLength: 4)
+
+            if quitting.contains(row.bundleID) {
+                Text(L10n.string("close.will_quit"))
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(PanelPalette.warning)
+            }
         }
         .opacity(isChosen ? 1 : 0.45)
         .padding(.horizontal, 10)

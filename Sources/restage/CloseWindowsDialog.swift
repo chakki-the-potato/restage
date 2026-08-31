@@ -22,7 +22,7 @@ enum CloseWindowsDialog {
             CloseSelection.Candidate(app: $0.app, bundleID: $0.bundleID, title: $0.title)
         }
         let rows = CloseSelection.rows(for: candidates)
-        let model = CloseWindowsModel(rows: rows)
+        let model = CloseWindowsModel(rows: rows, candidates: candidates)
         let view = CloseWindowsView(model: model, details: details(of: windows))
         let hosting = NSHostingView(rootView: view)
         hosting.frame = NSRect(

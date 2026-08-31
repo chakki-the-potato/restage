@@ -315,6 +315,7 @@
 "close.select_all" = "Select All";
 "close.select_none" = "Deselect All";
 "close.minimized" = "Minimized";
+"close.will_quit" = "Quits";
 "close.none.title" = "No open windows";
 "close.none.body" = "There is nothing to close right now.";
 "close.remaining.title" = "Some windows may still be open";

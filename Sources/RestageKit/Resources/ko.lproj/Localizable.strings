@@ -315,6 +315,7 @@
 "close.select_all" = "전체 선택";
 "close.select_none" = "전체 해제";
 "close.minimized" = "최소화됨";
+"close.will_quit" = "종료됨";
 "close.none.title" = "열린 창이 없습니다";
 "close.none.body" = "지금 닫을 창이 없습니다.";
 "close.remaining.title" = "아직 열려 있을 수 있는 창";
