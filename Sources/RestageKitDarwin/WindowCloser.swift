@@ -10,21 +10,17 @@ public enum WindowCloser {
         public var isClean: Bool { remainingApps.isEmpty && remainingWindows.isEmpty }
     }
 
-    private static let waitTimeout: Duration = .milliseconds(1500)
+    private static let quitTimeout: Duration = .seconds(3)
+    private static let closeTimeout: Duration = .milliseconds(1500)
     private static let pollInterval: Duration = .milliseconds(100)
 
     public static func run(
         _ plan: CloseSelection.Plan, among windows: [OpenWindow]
     ) async -> Report {
-        var remainingApps: [String] = []
+        let remainingApps = await quit(plan.quitting)
+
         var remainingWindows: [Int] = []
-
-        for bundleID in plan.quitting {
-            let gone = await quit(bundleID)
-            if !gone { remainingApps.append(bundleID) }
-        }
-
-        for index in plan.closing where windows.indices.contains(index) {
+        for index in plan.closing {
             let gone = await close(windows[index])
             if !gone { remainingWindows.append(index) }
         }
@@ -32,20 +28,22 @@ public enum WindowCloser {
         return Report(remainingApps: remainingApps, remainingWindows: remainingWindows)
     }
 
-    private static func quit(_ bundleID: String) async -> Bool {
-        let running = AppLauncher.runningApplications(bundleID: bundleID)
-        guard !running.isEmpty else { return true }
-        running.forEach { $0.terminate() }
+    private static func quit(_ bundleIDs: [String]) async -> [String] {
+        let asked = bundleIDs.filter { AppLauncher.isRunning(bundleID: $0) }
+        guard !asked.isEmpty else { return [] }
 
-        let gone = await Polling.poll(interval: pollInterval, timeout: waitTimeout) {
-            AppLauncher.isRunning(bundleID: bundleID) ? nil : true
+        for bundleID in asked {
+            AppLauncher.runningApplications(bundleID: bundleID).forEach { $0.terminate() }
         }
-        return gone == true
+        _ = await Polling.poll(interval: pollInterval, timeout: quitTimeout) {
+            asked.allSatisfy { !AppLauncher.isRunning(bundleID: $0) } ? true : nil
+        }
+        return asked.filter { AppLauncher.isRunning(bundleID: $0) }
     }
 
     private static func close(_ target: OpenWindow) async -> Bool {
-        guard target.window.pressCloseButton() else { return false }
-        let gone = await Polling.poll(interval: pollInterval, timeout: waitTimeout) {
+        guard target.window.pressCloseButton() else { return !OpenWindows.isOpen(target) }
+        let gone = await Polling.poll(interval: pollInterval, timeout: closeTimeout) {
             OpenWindows.isOpen(target) ? nil : true
         }
         return gone == true
