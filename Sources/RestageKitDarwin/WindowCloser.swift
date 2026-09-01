@@ -42,10 +42,18 @@ public enum WindowCloser {
     }
 
     private static func close(_ target: OpenWindow) async -> Bool {
-        guard target.window.pressCloseButton() else { return !OpenWindows.isOpen(target) }
+        guard let window = element(for: target), window.pressCloseButton() else {
+            return !OpenWindows.isOpen(target)
+        }
         let gone = await Polling.poll(interval: pollInterval, timeout: closeTimeout) {
             OpenWindows.isOpen(target) ? nil : true
         }
         return gone == true
+    }
+
+    private static func element(for target: OpenWindow) -> AXWindow? {
+        let windows = (try? AXWindow.windows(
+            ofPID: target.pid, timeout: OpenWindows.messagingTimeout)) ?? []
+        return windows.first { $0.windowNumber == target.number }
     }
 }
