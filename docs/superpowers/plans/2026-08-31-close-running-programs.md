@@ -665,7 +665,7 @@ git commit -m "feat: 열린 창 닫기 문자열을 추가한다"
 - Modify: `Sources/restage/WorkspaceIcons.swift`
 - Create: `Sources/restage/CloseWindowsView.swift`
 
-- [ ] **Step 1: bundleID로 아이콘을 찾는 경로를 추가한다**
+- [x] **Step 1: bundleID로 아이콘을 찾는 경로를 추가한다**
 
 `Sources/restage/WorkspaceIcons.swift` 의 `private static var icons: [AppID: NSImage] = [:]` 바로 아래에 캐시를 하나 더 두고, `mark(for:)` 아래에 함수를 추가한다.
 
@@ -688,7 +688,7 @@ git commit -m "feat: 열린 창 닫기 문자열을 추가한다"
     }
 ```
 
-- [ ] **Step 2: 뷰와 뷰모델을 만든다**
+- [x] **Step 2: 뷰와 뷰모델을 만든다**
 
 `Sources/restage/CloseWindowsView.swift`
 
@@ -821,12 +821,12 @@ struct CloseWindowsView: View {
 }
 ```
 
-- [ ] **Step 3: 빌드를 확인한다**
+- [x] **Step 3: 빌드를 확인한다**
 
 Run: `swift build`
 Expected: 오류 없이 빌드 성공
 
-- [ ] **Step 4: 커밋**
+- [x] **Step 4: 커밋**
 
 ```bash
 git add Sources/restage/WorkspaceIcons.swift Sources/restage/CloseWindowsView.swift
@@ -843,7 +843,7 @@ git commit -m "feat: 닫을 창을 고르는 목록 뷰를 추가한다"
 - Modify: `Sources/restage/Prompt.swift`
 - Modify: `Sources/restage/PanelStore.swift`
 
-- [ ] **Step 1: 다이얼로그를 만든다**
+- [x] **Step 1: 다이얼로그를 만든다**
 
 `Sources/restage/CloseWindowsDialog.swift`
 
@@ -931,7 +931,7 @@ enum CloseWindowsDialog {
 }
 ```
 
-- [ ] **Step 2: Prompt.swift에 destructive 옵션을 추가한다**
+- [x] **Step 2: Prompt.swift에 destructive 옵션을 추가한다**
 
 `닫기`는 파괴적 동작인데 `Prompt.confirm`은 첫 버튼을 기본 버튼(Return에 반응)으로 둔 채였다. 이 다이얼로그는 목록이 전부 체크된 채로 뜨므로, Return 한 번으로 전체가 닫힐 위험이 있다. `Prompt.confirmDestructive`가 이미 쓰는 방식을 `confirm`에도 적용한다. 기본값은 `false`라 기존 호출자(`DraftDialog`)는 그대로 컴파일된다.
 
@@ -977,7 +977,7 @@ enum CloseWindowsDialog {
 
 `CloseWindowsDialog.run()`은 이미 Step 1에서 `destructive: true`를 넘긴다.
 
-- [ ] **Step 3: PanelStore.swift에 실행 중 플래그를 추가한다**
+- [x] **Step 3: PanelStore.swift에 실행 중 플래그를 추가한다**
 
 패널을 닫고 `CloseWindowsDialog.run()`을 기다리는 동안 `WindowCloser.run`이 폴링하며 메인 런루프를 놓아준다. 그 틈에 메뉴바 아이콘으로 패널을 다시 열고 버튼을 한 번 더 누르면 두 번째 실행이 겹칠 수 있다. `PanelStore.run(_:)`이 `runningName`으로 같은 문제를 막는 것과 같은 방식으로 막는다.
 
@@ -990,7 +990,7 @@ enum CloseWindowsDialog {
 
 다른 `@Published` 필드와 달리 `private(set)`을 붙이지 않는다. `WorkspacePanel`이 이 값을 직접 켜고 끄기 때문이다.
 
-- [ ] **Step 4: 패널 하단을 좌우 배치로 바꾼다**
+- [x] **Step 4: 패널 하단을 좌우 배치로 바꾼다**
 
 `Sources/restage/WorkspacePanel.swift` 의 `isBusy`가 닫기 실행 중도 바쁜 것으로 보게 한다. 지금 코드는 이렇다.
 
@@ -1061,7 +1061,7 @@ enum CloseWindowsDialog {
 
 `store.reload()`는 부르지 않는다. 창을 닫아도 디스크의 워크스페이스 설정은 바뀌지 않는데, `reload()`는 레지스트리를 다시 읽고 전역 단축키를 전부 재등록한다. 창 닫기의 부수효과로 단축키를 다시 등록할 이유가 없다. `closeWindowsButton`은 이미 `isBusy`로 비활성화되고 `isClosingWindows`가 `@Published`라, 실행 중 패널이 다시 열려도 버튼은 비활성 상태로 그려진다 — `closeWindows()` 안에 별도의 재진입 방지 `guard`를 추가하지 않는다.
 
-- [ ] **Step 5: content가 새 이름을 쓰게 한다**
+- [x] **Step 5: content가 새 이름을 쓰게 한다**
 
 같은 파일의 `content` 안, `ForEach`/`createButton` 아래 줄을 바꾼다.
 
@@ -1081,19 +1081,19 @@ enum CloseWindowsDialog {
         .padding(12)
 ```
 
-- [ ] **Step 6: 빌드와 전체 테스트를 돌린다**
+- [x] **Step 6: 빌드와 전체 테스트를 돌린다**
 
 Run: `swift build && swift test`
 Expected: 빌드 성공, 모든 테스트 PASS
 
-- [ ] **Step 7: CI가 도는 검사를 미리 돌린다**
+- [x] **Step 7: CI가 도는 검사를 미리 돌린다**
 
 `.github/workflows/ci.yml`이 이 스크립트를 돌린다. 화면에 보이는 문구가 Swift 소스에 박히면 실패한다. 이 계획의 사용자 문구는 전부 `L10n.string`을 거치므로 통과해야 한다.
 
 Run: `scripts/check-hardcoded-strings.sh`
 Expected: 종료 코드 0, 위반 목록 없음
 
-- [ ] **Step 8: 커밋**
+- [x] **Step 8: 커밋**
 
 ```bash
 git add Sources/restage/CloseWindowsDialog.swift Sources/restage/WorkspacePanel.swift
