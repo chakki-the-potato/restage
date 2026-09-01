@@ -12,6 +12,7 @@ public enum WindowCloser {
 
     private static let quitTimeout: Duration = .seconds(3)
     private static let closeTimeout: Duration = .milliseconds(1500)
+    private static let spaceSwitchTimeout: Duration = .seconds(2)
     private static let pollInterval: Duration = .milliseconds(100)
 
     public static func run(
@@ -20,12 +21,14 @@ public enum WindowCloser {
         let remainingApps = await quit(plan.quitting)
 
         var remainingWindows: [Int] = []
-        for index in plan.closing {
+        for index in plan.closing where windows[index].isOnCurrentSpace {
             let gone = await close(windows[index])
             if !gone { remainingWindows.append(index) }
         }
+        remainingWindows += await closeElsewhere(
+            plan.closing.filter { !windows[$0].isOnCurrentSpace }, among: windows)
 
-        return Report(remainingApps: remainingApps, remainingWindows: remainingWindows)
+        return Report(remainingApps: remainingApps, remainingWindows: remainingWindows.sorted())
     }
 
     private static func quit(_ bundleIDs: [String]) async -> [String] {
@@ -39,6 +42,45 @@ public enum WindowCloser {
             asked.allSatisfy { !AppLauncher.isRunning(bundleID: $0) } ? true : nil
         }
         return asked.filter { AppLauncher.isRunning(bundleID: $0) }
+    }
+
+    private static func closeElsewhere(
+        _ indices: [Int], among windows: [OpenWindow]
+    ) async -> [Int] {
+        guard !indices.isEmpty else { return [] }
+
+        let home = HomeSpace.capture()
+        defer { home.restore() }
+
+        var remaining: [Int] = []
+        var grouped: [Int: [Int]] = [:]
+        for index in indices {
+            guard let space = windows[index].space else {
+                remaining.append(index)
+                continue
+            }
+            grouped[space, default: []].append(index)
+        }
+
+        for (space, group) in grouped.sorted(by: { $0.key < $1.key }) {
+            guard let display = SpaceInventory.display(of: space),
+                  SpaceInventory.show(space: space, on: display) else {
+                remaining.append(contentsOf: group)
+                continue
+            }
+            await arrive(at: windows[group[0]])
+            for index in group {
+                let gone = await close(windows[index])
+                if !gone { remaining.append(index) }
+            }
+        }
+        return remaining
+    }
+
+    private static func arrive(at target: OpenWindow) async {
+        _ = await Polling.poll(interval: pollInterval, timeout: spaceSwitchTimeout) {
+            element(for: target) != nil ? true : nil
+        }
     }
 
     private static func close(_ target: OpenWindow) async -> Bool {
