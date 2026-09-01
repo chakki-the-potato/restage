@@ -62,13 +62,14 @@ public enum WindowCloser {
             grouped[space, default: []].append(index)
         }
 
-        for (space, group) in grouped.sorted(by: { $0.key < $1.key }) {
+        let map = SpaceInventory.map()
+        for (space, group) in grouped.sorted(by: { visitOrder($0.key, map) < visitOrder($1.key, map) }) {
             guard let display = SpaceInventory.display(of: space),
                   SpaceInventory.show(space: space, on: display) else {
                 remaining.append(contentsOf: group)
                 continue
             }
-            await arrive(at: windows[group[0]])
+            await arrive(at: group.map { windows[$0] })
             for index in group {
                 let gone = await close(windows[index])
                 if !gone { remaining.append(index) }
@@ -77,9 +78,14 @@ public enum WindowCloser {
         return remaining
     }
 
-    private static func arrive(at target: OpenWindow) async {
+    private static func visitOrder(_ space: Int, _ map: SpaceMap?) -> Int {
+        map?.position(of: [space]) ?? space
+    }
+
+    private static func arrive(at targets: [OpenWindow]) async {
         _ = await Polling.poll(interval: pollInterval, timeout: spaceSwitchTimeout) {
-            element(for: target) != nil ? true : nil
+            guard targets.contains(where: { OpenWindows.isOpen($0) }) else { return true }
+            return targets.contains { element(for: $0) != nil } ? true : nil
         }
     }
 
