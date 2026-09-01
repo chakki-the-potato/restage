@@ -20,7 +20,7 @@
 
 **포함**
 
-- 접근성 API 기반 열린 창 열거
+- CGWindowList 기반 열린 창 열거 (모든 Space)
 - 창 라벨 생성 (앱 이름, 제목으로 구분, 같은 이름은 순번)
 - 체크박스 목록 다이얼로그
 - 선택 → 앱 종료 / 창 닫기 분류와 실행
@@ -38,32 +38,38 @@
 
 ## 3. 창을 읽는 방법
 
-실행 중인 일반 앱(`activationPolicy == .regular`)마다 `AXWindow.windows(ofPID:)`로 창을 열거하고, 제목은 `AXTitle`에서 직접 읽는다.
+`CGWindowListCopyWindowInfo(.optionAll)`로 창을 열거하고, 실행 중인 일반 앱(`activationPolicy == .regular`)의 pid에 해당하는 항목만 남긴다. 창 번호(`kCGWindowNumber`)가 그 창의 신원이다.
 
-`WindowSnapshot.current()`(CGWindowList 기반)를 재사용하지 않는 이유는 두 가지다.
+접근성 API로 열거하지 않는 이유는 하나다. **`kAXWindows`는 다른 Space에 있는 창을 아예 반환하지 않는다.** 오류가 아니라 성공(`AXError` 0)인데 목록이 빈다. 현재 Space에 창이 하나도 없는 앱은 창 개수가 0으로 나온다. 실측에서 Claude 3개, Google Chrome 3개, 카카오톡 1개가 전부 `kAXWindows` 0으로 나왔고, 그 Space로 이동한 뒤 같은 프로세스를 다시 물으면 그때 나타났다. `NSRunningApplication.isHidden`도 메시징 타임아웃도 원인이 아니라는 것까지 배제한 기록이 `docs/findings.md`의 "접근성 API와 Space"에 있다.
 
-- CGWindowList로 창 제목을 읽으려면 화면 기록 권한이 필요하다. 접근성 API는 restage가 이미 요구하는 접근성 권한만으로 제목을 준다.
-- 창을 닫으려면 어차피 접근성 요소가 필요하다. CGWindowList로 열거하면 window number로 접근성 창을 다시 매칭하는 계층이 하나 더 붙는다.
+처음 설계는 접근성 열거를 골랐고, 그 대가로 "접근성 창을 노출하지 않는 앱은 목록에 나타나지 않는다"를 드문 예외로 받아들였다. 드물지 않았다. 현재 Space 밖에 있는 모든 창이 여기에 해당한다. 그래서 열거를 CGWindowList로 옮긴다.
 
-대가로, 접근성 창을 노출하지 않는 앱은 목록에 나타나지 않는다. 사전.app에서 이 현상을 실측한 기록이 `docs/findings.md`에 있다. 드문 경우이고, 안 보이는 창은 닫지 않을 뿐이라 해가 없다.
+바꾸면서 지불하기로 한 대가는 이렇다. **CGWindowList로 창 제목(`kCGWindowName`)을 읽으려면 화면 기록 권한이 필요하다.** 권한이 없으면 오류 없이 빈 문자열이 오고, `CloseSelection`의 라벨 규칙(5절)이 순번으로 떨어져 `앱 1`, `앱 2`로 보인다. 앱 이름과 아이콘은 그대로 나오므로 목록을 못 쓰게 되지는 않는다. 창을 닫을 접근성 요소는 열거 시점에 들고 있지 않고, 닫을 때 pid로 다시 물어 창 번호로 찾는다(8절).
 
 제외 대상은 다음과 같다.
 
 - restage 자신 (self pid)
-- `AXRole`이 `AXWindow`가 아닌 요소
-- 제목도 없고 크기도 없는 창
+- `kCGWindowLayer`가 0이 아닌 창 (메뉴바, 도크, 패널 같은 시스템 레이어)
+- 가로·세로가 100pt 미만인 창
+
+마지막 항목이 예전의 "제목도 없고 크기도 없는 창"을 대신한다. 물어볼 접근성 요소가 없으니 크기로 거른다. `WindowSnapshot`이 이미 같은 100pt 기준을 쓴다.
 
 Finder는 목록에 포함한다. 창은 닫되 앱은 종료하지 않는다 (4절).
 
 ## 4. 닫기 규칙
 
-선택 결과를 앱 단위로 모아서 두 갈래로 나눈다.
+선택 결과를 앱 단위로 모아서 세 갈래로 나눈다.
 
 | 상황 | 동작 |
 | --- | --- |
 | 앱의 창이 **전부** 선택됨 | `NSRunningApplication.terminate()` — 일반 종료 요청 |
-| 앱의 창이 **일부만** 선택됨 | 선택된 창만 `AXCloseButton` 누르기. 앱은 유지 |
+| 개별 창이 **현재 Space**에 있음 | `AXCloseButton` 누르기. 앱은 유지 |
+| 개별 창이 **다른 Space**에 있음 | 그 Space로 이동해 닫고, 원래 Space로 돌아온다 |
 | Finder (전부 선택되어도) | 창만 닫는다. 종료하지 않는다 |
+
+앱을 통째로 종료하는 첫 갈래는 Space와 무관하다. `NSRunningApplication.terminate()`는 프로세스 단위 API라 창이 어느 Space에 있든 똑같이 동작한다. Space를 타는 것은 개별 창을 닫는 두 번째·세 번째 갈래뿐이다. 3절의 실측대로 다른 Space의 창은 접근성 요소 자체가 존재하지 않으므로, 그 Space로 이동해 요소가 생긴 뒤에 눌러야 한다.
+
+순서는 **현재 Space의 창이 먼저**다. 그래야 흔한 경우 — 닫을 창이 전부 현재 Space에 있는 경우 — 에는 화면이 한 번도 움직이지 않고, 다른 Space 작업이 중간에 실패해도 사용자가 아무것도 못 한 채로 남지 않는다. 다른 Space의 창은 Space별로 묶어서 한 Space를 한 번만 방문한다. 이동 직후에는 접근성 요소가 나타날 때까지 폴링한다(실측상 1초 남짓). 고정 대기보다 빠를 때 이득이고 느릴 때 안전하다. 시작 Space는 `HomeSpace.capture()`로 잡아 두고 `defer`로 되돌린다 — 워크스페이스 실행이 이미 쓰는 짝이고, 중간에 실패해도 사용자는 원래 Space로 돌아온다.
 
 앱 전체가 선택됐을 때 창을 하나씩 닫지 않고 앱에 종료를 요청하는 이유는, 그쪽이 macOS의 정상 종료 경로이기 때문이다. 저장 대화상자가 앱의 방식대로 한 번에 뜨고, 접근성 호출 실패 지점이 줄어든다.
 
@@ -84,7 +90,7 @@ Finder는 목록에 포함한다. 창은 닫되 앱은 종료하지 않는다 (4
 
 제목은 `WindowIdentity.stableTitle`을 통과시킨다. Cursor의 `main.swift — restage`에서 `restage`를 뽑아내는 로직이 이미 있다. 긴 제목은 24자에서 자른다.
 
-각 행에는 앱 아이콘(`WorkspaceIcons.mark`)을 붙이고, 최소화된 창과 다른 데스크탑에 있는 창에는 작은 표시를 단다. 최소화 여부는 `AXMinimized`에서, 다른 데스크탑 여부는 `AXWindow.windowNumber` + `SpaceInventory`에서 읽는다. 둘 다 화면 기록 권한 없이 읽힌다.
+각 행에는 앱 아이콘(`WorkspaceIcons.mark`)을 붙이고, 최소화된 창과 다른 데스크탑에 있는 창에는 작은 표시를 단다. 최소화 여부는 `AXMinimized`에서, 다른 데스크탑 여부는 CGWindowList의 창 번호 + `SpaceInventory`에서 읽는다. 둘 다 화면 기록 권한 없이 읽힌다. 최소화 여부는 접근성으로 읽으므로 현재 Space의 창에만 정확하다. 다른 Space의 창은 어차피 "다른 데스크탑" 표시가 붙고, 두 표시는 서로 배타적이라 문제되지 않는다.
 
 그 앱의 창이 전부 체크되어 앱이 통째로 종료될 상황이면, 그 앱에 속한 모든 행에 작은 표시("종료됨")를 추가로 붙인다. 이 판정은 4절의 규칙(`CloseSelection.plan`)을 그대로 다시 물어서 얻으며, 체크박스를 토글할 때마다 갱신된다.
 
@@ -113,7 +119,7 @@ Finder는 목록에 포함한다. 창은 닫되 앱은 종료하지 않는다 (4
 | 경로 | 책임 |
 | --- | --- |
 | `Sources/RestageKit/CloseSelection.swift` | 순수 로직. 라벨 생성, 선택 → 앱 종료 / 창 닫기 분류 |
-| `Sources/RestageKitDarwin/OpenWindows.swift` | 접근성 API로 열린 창 열거 |
+| `Sources/RestageKitDarwin/OpenWindows.swift` | CGWindowList로 열린 창 열거 |
 | `Sources/RestageKitDarwin/WindowCloser.swift` | 닫기 실행과 결과 리포트 |
 | `Sources/restage/CloseWindowsView.swift` | 체크박스 목록 SwiftUI 뷰와 뷰모델 |
 | `Sources/restage/CloseWindowsDialog.swift` | 다이얼로그 조립과 결과 요약 |
@@ -134,17 +140,16 @@ Finder는 목록에 포함한다. 창은 닫되 앱은 종료하지 않는다 (4
 
 ```swift
 // RestageKitDarwin
-@MainActor
-public struct OpenWindow {
+public struct OpenWindow: Sendable, Equatable {
     public let app: String          // 표시 이름
     public let bundleID: String
     public let pid: Int32
+    public let number: Int          // CGWindowList의 창 번호. 이 창의 신원
     public let title: String
     public let isMinimized: Bool
     public let isOnCurrentSpace: Bool
 
-    let number: Int?
-    let window: AXWindow            // 닫을 때 쓴다
+    let space: Int?                 // 이 창이 사는 Space. 이동할 때 쓴다
 }
 
 // RestageKit — 순수 로직
@@ -181,7 +186,9 @@ public enum CloseSelection {
 
 `plan(selected:among:)`의 `closing`에는 전부 선택된 앱(= `quitting`에 들어간 앱)의 창은 포함하지 않는다. 종료 요청이 그 창들을 함께 처리하기 때문이다. Finder는 `quitting`에서 빠지므로 창이 전부 선택돼도 `closing`으로 간다.
 
-`OpenWindow`는 닫을 때 쓸 `AXWindow`를 그대로 들고 있어야 해서 `Sendable`이 아니고 `@MainActor`다. `AXWindow`가 이미 같은 규칙을 쓴다. 창이 아직 열려 있는지 판정하는 `OpenWindows.isOpen(_:)`도 같은 파일이 소유한다. 목록에 넣을지 말지를 정한 곳이 그 판정의 의미를 아는 곳이기 때문이다. 창 번호가 있으면 번호로, 없으면 제목으로 맞춰보고, 둘 다 안 되면 "열려 있음"으로 답한다. 닫히지 않은 것을 닫혔다고 보고하는 쪽이 그 반대보다 나쁘다.
+`OpenWindow`는 `AXWindow`를 들고 있지 않다. 다른 Space의 창은 열거 시점에 접근성 요소가 아예 없어서(3절) 들고 있을 것이 없기 때문이다. 그래서 평범한 값 타입이고 `Sendable`, `Equatable`이다. 닫을 때 `WindowCloser`가 `pid`로 접근성 창을 다시 물어 `number`로 골라낸다 — 다른 Space의 창이라면 그 Space에 도착한 뒤에야 찾아진다.
+
+창이 아직 열려 있는지 판정하는 `OpenWindows.isOpen(_:)`도 같은 파일이 소유한다. 목록에 넣을지 말지를 정한 곳이 그 판정의 의미를 아는 곳이기 때문이다. 판정은 CGWindowList에서 창 번호를 찾는 것 하나뿐이다. 이 조회는 Space를 가리지 않으므로 제목으로 맞춰보는 대체 경로도, "모르면 열려 있음"이라는 안전 규칙도 필요 없다. 답이 정확해졌다.
 
 `WindowCloser`는 `Plan`을 받아 실행하고 남은 창 목록을 돌려준다.
 
@@ -192,6 +199,7 @@ public enum CloseSelection {
 - 접근성 호출 실패 (`AXCloseButton` 없음, 누르기 실패) — 그 창을 "남음"으로 기록한다. 다만 그 시점에 창이 이미 사라졌다면, 앱이 이미 사라진 경우와 같은 규칙으로 성공으로 본다.
 - 종료 요청 후 시간 초과 — 그 앱의 창을 "남음"으로 기록하고 다음으로 넘어간다. 강제 종료하지 않는다
 - 실행 도중 앱이 이미 사라짐 — 성공으로 본다
+- 창이 어느 Space에 있는지 알 수 없거나, 그 Space로 이동하지 못함 — 시도하지 않고 "남음"으로 기록한다. 갈 수 없는 곳의 창은 닫을 방법이 없다
 
 한 항목의 실패가 나머지를 막지 않는다. 기존 워크스페이스 실행 루프와 같은 방침이다.
 

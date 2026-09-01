@@ -4,7 +4,7 @@
 
 **Goal:** 패널 왼쪽 하단 버튼으로 지금 열린 창을 목록에서 골라 닫고, 창이 전부 선택된 앱은 종료한다.
 
-**Architecture:** 접근성(AX) API로 창을 열거하고 같은 AX 요소로 창을 닫는다. 순수 분류·라벨 로직은 `RestageKit`(플랫폼 무관, 테스트 대상), AX 호출과 앱 종료는 `RestageKitDarwin`, 다이얼로그와 패널 버튼은 `restage` 실행 타깃에 둔다. 앱의 창이 전부 선택되면 창을 하나씩 닫는 대신 앱에 일반 종료를 요청한다.
+**Architecture:** CGWindowList로 창을 열거하고(Task 9에서 접근성 열거를 대체했다), 닫을 때 창 번호로 접근성 요소를 다시 찾아 누른다. 순수 분류·라벨 로직은 `RestageKit`(플랫폼 무관, 테스트 대상), AX 호출과 앱 종료는 `RestageKitDarwin`, 다이얼로그와 패널 버튼은 `restage` 실행 타깃에 둔다. 앱의 창이 전부 선택되면 창을 하나씩 닫는 대신 앱에 일반 종료를 요청한다.
 
 **Tech Stack:** Swift 6, SwiftUI, AppKit, ApplicationServices(AXUIElement), swift-testing(`import Testing`, `@Test`, `#expect`)
 
@@ -20,7 +20,7 @@
 | --- | --- |
 | `Sources/RestageKit/CloseSelection.swift` | 순수 로직. 창 목록 → 행 라벨, 선택 → 앱 종료 / 창 닫기 분류 |
 | `Tests/RestageKitTests/CloseSelectionTests.swift` | 위 로직의 테스트 |
-| `Sources/RestageKitDarwin/OpenWindows.swift` | AX로 열린 창 열거. `OpenWindow` 값 타입 |
+| `Sources/RestageKitDarwin/OpenWindows.swift` | CGWindowList로 열린 창 열거(Task 9). `OpenWindow` 값 타입 |
 | `Sources/RestageKitDarwin/WindowCloser.swift` | 분류 결과 실행과 남은 것 보고 |
 | `Sources/restage/CloseWindowsView.swift` | 체크박스 목록 뷰와 뷰모델 |
 | `Sources/restage/CloseWindowsDialog.swift` | 다이얼로그 조립, 결과 알림 |
@@ -1106,6 +1106,8 @@ git commit -m "feat: 패널에서 열린 창 닫기를 실행한다"
 
 **Files:** 없음. 실행과 확인만 한다.
 
+> **Task 9 이후 다시 돌려야 한다.** Task 9가 열거 방식을 바꿔서 목록에 나오는 창 자체가 달라졌다. 이제 다른 Space의 창이 전부 목록에 들어오고, 제목은 화면 기록 권한이 있어야 채워진다. 아래 Step 3~13은 Task 3 기준으로 쓰인 것이라 새 목록을 대상으로 다시 확인해야 하고, 다른 Space 관련 확인은 Task 9의 수동 검증 목록이 이어받는다.
+
 - [ ] **Step 1: 앱 번들을 만들어 실행한다**
 
 `scripts/make-app.sh`가 `build/restage.app`을 조립한다. 접근성 권한은 번들 단위로 붙으므로 번들로 실행해야 실제 동작과 같다.
@@ -1199,7 +1201,351 @@ git status --short
 
 ---
 
+## Task 9: 모든 Space의 창을 다룬다
+
+**Files:**
+- Modify: `Sources/RestageKitDarwin/OpenWindows.swift`
+- Modify: `Sources/RestageKitDarwin/WindowCloser.swift`
+- Modify: `docs/superpowers/specs/2026-08-31-close-running-programs-design.md`
+
+Task 8을 손으로 돌려 보니 다른 데스크탑에 둔 창이 목록에 아예 없었다. 원인은 Task 3이 고른 열거 방식이다. **`kAXWindows`는 다른 Space에 있는 창을 반환하지 않는다.** 오류가 아니라 성공(`AXError` 0)인데 목록이 빈다. 실측은 이랬다.
+
+| 앱 | 숨김 | CGWindowList 전체 | 현재 Space | `kAXWindows` |
+| --- | --- | --- | --- | --- |
+| Buzz | false | 1 | 0 | 0 |
+| Claude | false | 3 | 0 | 0 |
+| Cursor | false | 1 | 1 | 2 |
+| Docker Desktop | false | 1 | 0 | 0 |
+| Finder | false | 2 | 0 | 1 |
+| Google Chrome | false | 3 | 0 | 0 |
+| 카카오톡 | false | 1 | 0 | 0 |
+
+`NSRunningApplication.isHidden`은 전부 false라 ⌘H 숨김이 아니고, 메시징 타임아웃을 10초로 올려도 결과가 같아 타임아웃도 아니다. 그 Space로 이동하면 그때 나타난다 — 같은 Claude 프로세스가 이동 전 `axWindows=0`, 이동 후 `axWindows=2`에 `AXCloseButton`까지 있었다. 전체 기록은 `docs/findings.md`의 "접근성 API와 Space"에 있다.
+
+Task 3이 접근성 열거를 고르며 받아들인 대가는 "접근성 창을 노출하지 않는 앱은 목록에 나타나지 않는다"였고, 드문 예외로 봤다. 드물지 않았다. 현재 Space 밖의 모든 창이 여기 해당한다. 그래서 열거를 CGWindowList로 옮기고, 대신 화면 기록 권한이 없으면 제목이 비는 것을 받아들인다(그때 라벨은 `앱 1`, `앱 2`로 떨어진다).
+
+닫는 쪽은 세 갈래 중 하나만 고장나 있었다. 앱 통째 종료(`NSRunningApplication.terminate()`)는 프로세스 단위 API라 Space와 무관하고, 현재 Space의 개별 창은 원래도 잘 닫혔다. 다른 Space의 개별 창만 새로 다룬다 — 그 Space로 이동해 닫고 돌아온다.
+
+- [x] **Step 1: 열거를 CGWindowList로 바꾼다**
+
+`Sources/RestageKitDarwin/OpenWindows.swift` 를 통째로 바꾼다. `OpenWindow`는 `AXWindow`를 더 이상 들고 있지 않다. 다른 Space의 창에는 들고 있을 요소가 없기 때문이다. 그래서 평범한 값 타입으로 돌아가고, 접근성 요소는 닫을 때 창 번호로 다시 찾는다(Step 4).
+
+```swift
+import AppKit
+import CoreGraphics
+import RestageKit
+
+public struct OpenWindow: Sendable, Equatable {
+    public let app: String
+    public let bundleID: String
+    public let pid: Int32
+    public let number: Int
+    public let title: String
+    public let isMinimized: Bool
+    public let isOnCurrentSpace: Bool
+
+    let space: Int?
+}
+
+@MainActor
+public enum OpenWindows {
+    static let messagingTimeout: Float = 1.0
+
+    private static let minimumSide: Double = 100
+
+    public static func current() -> [OpenWindow] {
+        let apps = regularApps()
+        let map = SpaceInventory.map()
+        let minimized = minimizedNumbers(of: apps)
+
+        var found: [(order: Int, window: OpenWindow)] = []
+        for (order, entry) in entries().enumerated() {
+            guard let pid = entry[kCGWindowOwnerPID as String] as? Int32,
+                  let app = apps[pid],
+                  let number = entry[kCGWindowNumber as String] as? Int else { continue }
+
+            let spaces = SpaceInventory.spaces(ofWindow: number) ?? []
+            found.append((
+                order,
+                OpenWindow(
+                    app: app.name, bundleID: app.bundleID, pid: pid, number: number,
+                    title: (entry[kCGWindowName as String] as? String) ?? "",
+                    isMinimized: minimized.contains(number),
+                    isOnCurrentSpace: isCurrent(spaces: spaces, map: map),
+                    space: spaces.first)))
+        }
+
+        return found
+            .sorted { lhs, rhs in
+                if lhs.window.app != rhs.window.app {
+                    return lhs.window.app.localizedStandardCompare(rhs.window.app)
+                        == .orderedAscending
+                }
+                return lhs.order < rhs.order
+            }
+            .map(\.window)
+    }
+
+    static func isOpen(_ target: OpenWindow) -> Bool {
+        entries().contains { $0[kCGWindowNumber as String] as? Int == target.number }
+    }
+
+    private struct AppInfo {
+        let name: String
+        let bundleID: String
+    }
+
+    private static func entries() -> [[String: Any]] {
+        let list = CGWindowListCopyWindowInfo(
+            [.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return list.filter { entry in
+            guard entry[kCGWindowLayer as String] as? Int == 0,
+                  let bounds = entry[kCGWindowBounds as String] as? [String: Any],
+                  let width = bounds["Width"] as? Double,
+                  let height = bounds["Height"] as? Double else { return false }
+            return width >= minimumSide && height >= minimumSide
+        }
+    }
+
+    private static func regularApps() -> [Int32: AppInfo] {
+        let selfPID = ProcessInfo.processInfo.processIdentifier
+        var result: [Int32: AppInfo] = [:]
+        for app in NSWorkspace.shared.runningApplications
+        where app.activationPolicy == .regular
+            && !app.isTerminated
+            && app.processIdentifier != selfPID {
+            guard let bundleID = app.bundleIdentifier else { continue }
+            let name = InstalledApps.displayName(bundleID: bundleID)
+                ?? app.localizedName ?? bundleID
+            result[app.processIdentifier] = AppInfo(name: name, bundleID: bundleID)
+        }
+        return result
+    }
+
+    private static func minimizedNumbers(of apps: [Int32: AppInfo]) -> Set<Int> {
+        var result: Set<Int> = []
+        for pid in apps.keys {
+            let windows = (try? AXWindow.windows(ofPID: pid, timeout: messagingTimeout)) ?? []
+            for window in windows where window.isMinimized {
+                if let number = window.windowNumber { result.insert(number) }
+            }
+        }
+        return result
+    }
+
+    private static func isCurrent(spaces: [Int], map: SpaceMap?) -> Bool {
+        guard let map, !spaces.isEmpty else { return true }
+        return map.isCurrent(spaces)
+    }
+}
+```
+
+읽어 둘 것.
+
+`isOpen`은 이제 창 번호로 CGWindowList를 찾는 조회 하나뿐이다. 모든 Space를 보고 접근성이 전혀 필요 없으므로, 제목으로 맞춰보던 대체 경로와 "모르겠으면 열려 있음"이라는 안전 규칙을 없앤다. 답이 정확해졌으니 대체 경로를 다시 넣지 않는다.
+
+`isCurrent`는 여전히 모르면 현재 Space라고 답한다. 그래야 Space를 못 읽는 상황에서 멀쩡한 창에 "다른 데스크탑"이 잘못 붙지 않는다.
+
+`isMinimized`는 접근성으로 읽으므로 현재 Space의 창에만 정확하다. 다른 Space의 창은 false로 오고 대신 "다른 데스크탑"이 붙는다. `CloseWindowsDialog.details(of:)`에서 두 표시는 어차피 배타적이라 이대로 맞다.
+
+정렬은 앱 표시 이름 순, 같은 앱 안에서는 CGWindowList 순서(앞에서 뒤로)다. Swift의 `Array.sorted`는 stable하지 않아서 원래 인덱스를 따로 들고 다닌다.
+
+- [x] **Step 2: 빌드를 확인한다**
+
+Run: `swift build`
+Expected: 오류 없이 빌드 성공
+
+- [x] **Step 3: 커밋**
+
+```bash
+git add Sources/RestageKitDarwin/OpenWindows.swift Sources/RestageKitDarwin/WindowCloser.swift
+git commit -m "fix: 모든 Space의 창을 열거하도록 CGWindowList로 바꾼다"
+```
+
+`WindowCloser`가 같이 들어간다. `OpenWindow`에서 `AXWindow`가 빠지면 `close(_:)`가 컴파일되지 않으므로, 요소를 창 번호로 다시 찾는 `element(for:)`까지가 이 커밋의 최소 단위다.
+
+- [x] **Step 4: 다른 Space의 창을 닫는 경로를 추가한다**
+
+`Sources/RestageKitDarwin/WindowCloser.swift`. `Report`와 `quit`은 그대로 두고, 상수 한 줄과 `run`, 그리고 `closeElsewhere`/`arrive`를 추가한다.
+
+```swift
+    private static let spaceSwitchTimeout: Duration = .seconds(2)
+```
+
+```swift
+    public static func run(
+        _ plan: CloseSelection.Plan, among windows: [OpenWindow]
+    ) async -> Report {
+        let remainingApps = await quit(plan.quitting)
+
+        var remainingWindows: [Int] = []
+        for index in plan.closing where windows[index].isOnCurrentSpace {
+            let gone = await close(windows[index])
+            if !gone { remainingWindows.append(index) }
+        }
+        remainingWindows += await closeElsewhere(
+            plan.closing.filter { !windows[$0].isOnCurrentSpace }, among: windows)
+
+        return Report(remainingApps: remainingApps, remainingWindows: remainingWindows.sorted())
+    }
+
+    private static func closeElsewhere(
+        _ indices: [Int], among windows: [OpenWindow]
+    ) async -> [Int] {
+        guard !indices.isEmpty else { return [] }
+
+        let home = HomeSpace.capture()
+        defer { home.restore() }
+
+        var remaining: [Int] = []
+        var grouped: [Int: [Int]] = [:]
+        for index in indices {
+            guard let space = windows[index].space else {
+                remaining.append(index)
+                continue
+            }
+            grouped[space, default: []].append(index)
+        }
+
+        for (space, group) in grouped.sorted(by: { $0.key < $1.key }) {
+            guard let display = SpaceInventory.display(of: space),
+                  SpaceInventory.show(space: space, on: display) else {
+                remaining.append(contentsOf: group)
+                continue
+            }
+            await arrive(at: windows[group[0]])
+            for index in group {
+                let gone = await close(windows[index])
+                if !gone { remaining.append(index) }
+            }
+        }
+        return remaining
+    }
+
+    private static func arrive(at target: OpenWindow) async {
+        _ = await Polling.poll(interval: pollInterval, timeout: spaceSwitchTimeout) {
+            element(for: target) != nil ? true : nil
+        }
+    }
+
+    private static func close(_ target: OpenWindow) async -> Bool {
+        guard let window = element(for: target), window.pressCloseButton() else {
+            return !OpenWindows.isOpen(target)
+        }
+        let gone = await Polling.poll(interval: pollInterval, timeout: closeTimeout) {
+            OpenWindows.isOpen(target) ? nil : true
+        }
+        return gone == true
+    }
+
+    private static func element(for target: OpenWindow) -> AXWindow? {
+        let windows = (try? AXWindow.windows(
+            ofPID: target.pid, timeout: OpenWindows.messagingTimeout)) ?? []
+        return windows.first { $0.windowNumber == target.number }
+    }
+```
+
+읽어 둘 것.
+
+현재 Space의 창을 **먼저** 닫는다. 그래야 흔한 경우에 화면이 한 번도 움직이지 않고, 다른 Space 작업이 중간에 실패해도 아무것도 못 한 상태로 끝나지 않는다.
+
+다른 Space의 창은 Space별로 묶어서 한 Space를 한 번만 방문한다.
+
+`arrive(at:)`는 고정 시간을 자는 대신 접근성 요소가 나타날 때까지 폴링한다. 실측은 1초 남짓이었고, 폴링은 더 빠를 때 그만큼 이득이다.
+
+`HomeSpace.capture()` / `restore()`는 이 저장소가 이미 쓰는 짝이다(워크스페이스 실행). `defer`라 중간에 이동이 실패해도 사용자는 원래 Space로 돌아온다.
+
+Space를 모르는 창은 시도하지 않고 바로 `remaining`으로 간다. 갈 곳을 모르면 갈 수 없다.
+
+`close`는 "요소가 없음"과 "누르기 실패"를 한데 묶어 `isOpen`에 물어본다. 그 사이 스스로 사라진 창은 성공으로 친다.
+
+- [x] **Step 5: 빌드와 전체 테스트를 돌린다**
+
+Run: `swift build && swift test`
+Expected: 빌드 성공, 3개 스위트 294개 테스트 전부 PASS. `CloseSelection`은 손대지 않았으므로 12개가 그대로 통과해야 한다
+
+- [x] **Step 6: CI가 도는 검사를 미리 돌린다**
+
+Run: `LC_ALL=en_US.UTF-8 scripts/check-hardcoded-strings.sh`
+Expected: 종료 코드 0
+
+Run: `scripts/make-app.sh`
+Expected: `build/restage.app` 조립 성공
+
+- [x] **Step 7: 커밋**
+
+```bash
+git add Sources/RestageKitDarwin/WindowCloser.swift
+git commit -m "feat: 다른 Space의 창은 그 Space로 이동해 닫는다"
+```
+
+- [x] **Step 8: 설계 문서를 새 열거 방식에 맞춘다**
+
+`docs/superpowers/specs/2026-08-31-close-running-programs-design.md`.
+
+- 3절 — 열거를 CGWindowList로 다시 쓴다. `kAXWindows`가 다른 Space의 창을 못 본다는 실측을 근거로 대고 `docs/findings.md`를 가리킨다. 새로 지불하는 대가(제목에 화면 기록 권한이 필요하고, 없으면 라벨이 `앱 1`, `앱 2`로 떨어진다)를 적는다. 제외 목록에서 "제목도 없고 크기도 없는 창"을 최소 크기 필터로 바꾼다
+- 4절 — 세 번째 닫기 갈래를 넣는다. 현재 Space 먼저, Space별 한 번씩, `HomeSpace`로 복귀
+- 8절 — `OpenWindow` 스케치를 `Sendable`/`Equatable`, `number` 비옵셔널, `space` 추가로 바꾸고, `@MainActor`였던 이유를 설명하던 문단을 다시 쓴다
+- 9절 — Space를 모르거나 이동하지 못한 창은 시도하지 않고 "남음"으로 기록한다는 줄을 넣는다
+
+2절·5절·7절에 남아 있던 "접근성 API로 열거"라는 한 줄짜리 서술도 같이 고친다. 같은 문서 안에서 3절과 어긋난 채로 두지 않는다.
+
+- [x] **Step 9: 커밋**
+
+```bash
+git add docs/superpowers/specs/2026-08-31-close-running-programs-design.md docs/superpowers/plans/2026-08-31-close-running-programs.md
+git commit -m "docs: 계획과 설계를 새 열거 방식에 맞춘다"
+```
+
+**수동 검증**
+
+AX와 Space 이동은 살아 있는 윈도 서버가 있어야 해서 손으로 확인한다. 이 저장소 방침대로 테스트를 새로 붙이지 않는다.
+
+- [ ] **Step 10: 다른 Space의 창이 목록에 나오는지 확인한다**
+
+데스크탑 2에 Chrome 창 하나, 데스크탑 3에 Claude 창 하나를 두고 데스크탑 1에서 목록을 연다.
+
+확인할 것.
+- 두 창이 모두 목록에 있다. Task 8 때는 없었다
+- 두 줄에 "다른 데스크탑"이 붙는다
+- 화면 기록 권한이 있으면 제목이 보이고, 없으면 `Chrome 1` 같은 순번으로 떨어진다
+
+- [ ] **Step 11: 다른 Space의 창이 실제로 닫히는지 확인한다**
+
+Step 10의 두 창만 체크하고 닫는다.
+
+확인할 것.
+- 화면이 데스크탑 2 → 3으로 갔다가 데스크탑 1로 돌아온다
+- 두 창이 실제로 닫혔다
+- "닫히지 않은 창이 있습니다" 알림이 뜨지 않는다
+
+- [ ] **Step 12: 현재 Space가 먼저인지 확인한다**
+
+현재 Space에 창 하나, 다른 Space에 창 하나를 체크하고 닫는다. 현재 Space의 창이 닫힌 다음에 화면이 움직이는지 본다.
+
+- [ ] **Step 13: 다른 Space의 창만 있는 앱을 통째로 종료해 본다**
+
+다른 데스크탑에만 창이 있는 앱을 전부 체크하고 닫는다. 화면 이동 없이 그 앱이 종료되는지 확인한다 — 종료 경로는 Space를 타지 않아야 한다.
+
+- [ ] **Step 14: 저장 대화상자가 다른 Space에서 떠도 되는지 확인한다**
+
+다른 데스크탑에 저장하지 않은 TextEdit 창을 두고 닫는다.
+
+확인할 것.
+- 그 Space에서 저장 대화상자가 뜬다
+- 1.5초 안에 안 닫히므로 restage가 원래 Space로 돌아온다
+- 결과 알림에 그 창이 "남음"으로 나온다
+- 대화상자는 그 Space에 그대로 남아 있다
+
+- [ ] **Step 15: Task 8을 다시 돌린다**
+
+목록 내용이 달라졌으므로 Task 8의 Step 3~13을 새 목록 기준으로 다시 확인한다.
+
+---
+
 ## 남은 제안 (이번 범위 밖)
 
-- `OpenWindows.regularApps()`와 `WindowSnapshot.regularApps()`가 실행 중인 일반 앱을 각자 훑는다. `WindowSnapshot`쪽이 private이고 반환 모양이 달라 이번에는 합치지 않았다. 캡처 동작을 건드릴 위험이 있어 따로 다루는 편이 낫다.
+- "레이어 0 + 최소 100pt" 창 필터가 이제 세 군데에 각각 있다. `WindowInventory.isRealWindow`(private, 알파까지 본다), `WindowSnapshot.current()`(레이아웃 캡처), `OpenWindows.entries()`. 세 곳의 기준이 미묘하게 다르고(`WindowInventory`는 `>`, 나머지는 `>=`) 캡처 쪽은 전체화면 타일과 디스플레이 경계까지 따진다. 합치면 출시된 캡처 동작이 깨질 위험이 있어 이번에는 손대지 않았다. 합친다면 `WindowInventory.isRealWindow`를 internal로 올려 공용 기준으로 삼는 쪽이 자연스럽다.
+- `OpenWindows.regularApps()`와 `WindowSnapshot.regularApps()`는 이제 반환 모양까지 같은 `[Int32: AppInfo]`다. `AppInfo`가 두 파일에 각각 private으로 선언되어 있다. 위 항목과 같이 다루면 된다.
 - 자주 남기는 앱을 기억해 두는 기능(예: Music은 항상 체크 해제)은 이번 범위에서 뺐다.
+- 다른 Space를 방문하는 순서가 `ManagedSpaceID` 오름차순이다. 이 값은 생성 순서라 사용자가 보는 데스크탑 배치 순서와 다를 수 있다. `SpaceMap.position(of:)`으로 정렬하면 화면 이동이 덜 튈 것이다.
