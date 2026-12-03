@@ -1,25 +1,20 @@
-/* Panel */
 "panel.new_from_current" = "New from Current Layout";
 "panel.retry" = "Retry";
 "panel.dismiss" = "Dismiss";
 "panel.settings" = "Settings";
 
-/* Panel · Empty state */
 "panel.empty.title" = "No layouts saved yet";
 "panel.empty.body" = "Arrange your windows, then save\nthe layout exactly as it is";
 "panel.empty.button" = "Save Current Layout";
 
-/* Panel · Accessibility permission */
 "panel.permission.title" = "Accessibility permission needed";
 "panel.permission.body" = "restage moves windows on your behalf";
 "panel.permission.button" = "Open";
 
-/* Panel · Run */
 "panel.progress.launching" = "Opening %1$@ · %2$d of %3$d";
 "panel.progress.placing" = "Placing %1$@ · %2$d of %3$d";
 "panel.app_not_installed" = "%@ is not installed";
 
-/* Card menu */
 "card.menu.edit" = "Edit";
 "card.menu.more" = "More";
 "card.menu.rename" = "Rename";
@@ -28,7 +23,6 @@
 "card.menu.reveal" = "Reveal in Finder";
 "card.menu.delete" = "Delete";
 
-/* Settings menu */
 "options.open_at_login" = "Open at Login";
 "options.appearance" = "Appearance";
 "options.appearance.system" = "Match System";
@@ -40,7 +34,6 @@
 "options.open_config_folder" = "Open Config Folder";
 "options.quit" = "Quit";
 
-/* Alert window */
 "dialog.failed.title" = "Couldn't complete that";
 "dialog.rename.title" = "Rename";
 "dialog.rename.body" = "Choose a new name for '%@'.";
@@ -48,7 +41,6 @@
 "dialog.delete.body" = "It goes to the Trash. You can put it back from there.";
 "dialog.edit.title" = "Edit '%@'";
 
-/* Updates */
 "update.current.title" = "You're up to date";
 "update.current.body" = "You're running v%@.";
 "update.available.title" = "Version %@ is available";
@@ -57,11 +49,9 @@
 "update.available.body.homebrew" = "You're running v%1$@.\n\nUpdate it from the terminal:\n\nbrew upgrade %2$@";
 "update.failed.title" = "Couldn't check for updates";
 
-/* Errors */
 "error.read_failed" = "Couldn't read '%1$@': %2$@";
 "error.login_item" = "Couldn't register the login item";
 
-/* Layout summary */
 "layout.full_screen" = "Full screen";
 "layout.left_right" = "Left & right";
 "layout.top_bottom" = "Top & bottom";
@@ -71,7 +61,6 @@
 "layout.displays" = "%d displays";
 "layout.summary" = "%1$@ · %2$@";
 
-/* Slot names */
 "slot.full" = "Full";
 "slot.left_half" = "Left half";
 "slot.right_half" = "Right half";
@@ -85,7 +74,6 @@
 "placement.fullscreen" = "Full screen";
 "placement.keep_size" = "Keep size";
 
-/* Errors · engine */
 "error.engine.accessibility_not_trusted" = "restage doesn't have Accessibility permission. Approve this app in System Settings.";
 "error.engine.app_not_found" = "There is no app installed named '%@'.";
 "error.engine.app_not_found.suggestion" = " Did you mean: %@";
@@ -105,7 +93,6 @@
 "error.engine.browser_without_tab_control" = "%@ doesn't support tab control. Windows are still placed, but tabs can't be opened.";
 "error.engine.not_a_browser" = "%@ is not a browser. Change its type to app.";
 
-/* Errors · config */
 "error.config.file_not_found" = "Couldn't find the config file: %@";
 "error.config.unreadable" = "Couldn't read the config file: %1$@ — %2$@";
 "error.config.malformed" = "The config isn't valid. %@";
@@ -121,7 +108,6 @@
 "error.config.known_workspaces" = "Saved workspaces: %@";
 "error.config.no_workspaces" = "No workspaces saved yet";
 
-/* Errors · names and hotkeys */
 "error.name.empty" = "Enter a name";
 "error.name.too_long" = "That name is too long. Keep it under %d characters";
 "error.name.slash" = "A name can't contain /";
@@ -132,13 +118,9 @@
 "error.hotkey.unknown_modifier" = "Unknown modifier: %@. Valid values: cmd, ctrl, alt, shift";
 "error.hotkey.unknown_key" = "Unknown key: %@. Valid values: 0-9, a-z, f1-f12, space, return, tab, escape";
 
-/* Errors · Displays */
 "error.display.no_primary" = "Couldn't find the primary display";
 "error.display.external_missing" = "External display %d isn't connected";
 
-/* Menu */
-
-/* Window actions */
 "error.window.unsupported_handle" = "Unsupported window handle";
 "error.applescript.compile_failed" = "AppleScript failed to compile: %@";
 "error.applescript.execute_failed" = "AppleScript failed to run (%1$d): %2$@";
@@ -160,7 +142,6 @@
 "constraint.min_size_unexposed" = "Minimum size %1$@x%2$@ (the app doesn't expose AXMinSize)";
 "constraint.quantized_size" = "The app only resizes in its own steps (%1$@x%2$@)";
 
-/* Run results */
 "outcome.already_satisfied" = "Already where it should be";
 "outcome.opened_path" = "Opened %@";
 "outcome.opened_new_window" = "Opened a new window";
@@ -170,7 +151,6 @@
 "outcome.tabs_all_open" = "All %d tabs were already open";
 "outcome.tabs_added" = "Added %d tabs";
 
-/* Common */
 "common.ok" = "OK";
 "common.cancel" = "Cancel";
 "common.save" = "Save";
@@ -178,7 +158,6 @@
 "common.name" = "Name";
 "common.cancelled" = "Cancelled";
 
-/* Files */
 "error.file.not_found" = "Couldn't find the file for '%@'";
 "error.file.trash_failed" = "Couldn't move it to the Trash: %@";
 "error.titles.unreadable" = "restage can't read window titles on other desktops without Screen Recording permission. Turn it on: System Settings > Privacy & Security > Screen Recording, then run again";
@@ -188,15 +167,12 @@
 "error.file.save_failed" = "Couldn't save: %@";
 "error.file.saved_but_unreadable" = "It saved but couldn't be read back. Check the file: %1$@\n%2$@";
 
-/* Login items and hotkeys */
 "error.login_item.needs_bundle" = "This only works when restage runs from its app bundle";
 "error.hotkey.unsupported_key" = "Unsupported key: %@";
 "error.hotkey.conflict" = "Couldn't register %@. Another app is using it, or it's a duplicate";
 
-/* Displays */
 "error.display.unavailable" = "Couldn't read display information";
 
-/* Update check */
 "error.update.bad_current" = "Couldn't read the current version: %@";
 "error.update.bad_url" = "That address isn't valid";
 "error.update.no_release" = "There are no published releases yet";
@@ -204,12 +180,10 @@
 "error.update.no_version" = "Couldn't find a version in the response";
 "error.update.failed" = "Couldn't check: %@";
 
-/* Reading windows */
 "error.capture.window_not_in_browser" = "Couldn't find the window '%@' in the browser's own list";
 "outcome.nothing_to_do" = "No addresses and no position, so there was nothing to do";
 "outcome.hid_others" = "Hid %1$d other apps: %2$@";
 
-/* Draft */
 "draft.pick_windows" = "Choose the windows and where they go.";
 "draft.stale_note" = "This list is from when the windows were read. If you have moved them since, read them again.";
 "draft.reload" = "Read Again";
@@ -220,13 +194,11 @@
 "summary.no_tabs" = "no addresses";
 "summary.other_desktop" = "[another desktop]";
 
-/* Hotkey recording */
 "hotkey.title" = "Shortcut for '%@'";
 "hotkey.instructions" = "Press the key combination you want. It has to include at least one of ⌘ ⌃ ⌥ ⇧.";
 "hotkey.press_keys" = "Press a key";
 "hotkey.needs_modifier" = "Hold a modifier key too";
 
-/* Terminal */
 "cli.list.empty" = "No workspaces saved yet: %@";
 "cli.new.needs_name" = "new needs a workspace name after it";
 "cli.open.needs_target" = "open needs a workspace name or a config file path after it";
@@ -236,7 +208,6 @@
 "cli.report.done_with_failures" = "done (%d failed)";
 "cli.report.tally" = "%1$@  %2$d total — %3$@";
 
-/* probe */
 "probe.bad_slot" = "--slot isn't a valid value. Valid values: %@";
 "probe.app_needs_name" = "--app needs an app name after it";
 "probe.unknown_argument" = "Unknown argument: %@";
@@ -245,12 +216,10 @@
 "probe.cold_confirm" = "This force quits %@ to test a cold start. Continue?";
 "probe.fullscreen_stuck" = "Couldn't leave full screen; it stayed on its Space (leave it by hand). %@";
 
-/* Common */
 "common.next" = "Next";
 "common.add" = "Add";
 "common.choose" = "Choose";
 
-/* Create new */
 "new.title" = "New Workspace";
 "new.body" = "This saves the windows you have open right now. Choose a name.";
 "new.bad_name" = "That name can't be used";
@@ -301,7 +270,6 @@
 "new.saved" = "Saved: %@";
 "new.run_hint" = "To run it: restage open %@";
 
-/* Draft editing */
 "draft.added_by_hand" = "Added by hand";
 "screen.primary" = "Main monitor";
 "screen.monitor" = "Monitor %d";
@@ -331,13 +299,10 @@
 "draft.tabs_hint" = "The addresses this window opens";
 "draft.reveal_help" = "Click to bring this window to the front";
 
-/* Permissions and locks */
 "permission.onboarding" = "restage needs Accessibility permission.\n\nOpen System Settings > Privacy & Security > Accessibility, add the app that runs this (Terminal, iTerm, or restage), and turn it on.\n\n%@";
 "screen_lock.message" = "The screen is locked.\n\nWhile it is locked the accessibility API can't list windows, so every item is recorded as a failure. Unlock the screen and run it again.";
 "error.applescript.permission_denied" = "restage isn't allowed to automate %1$@. Open System Settings > Privacy & Security > Automation and let restage control %1$@";
 
-/* Draft editing */
 "draft.uncertainty_detail" = "The window's size %2$@ '%1$@'.\nThis is the closest position, and saving it as is works fine.\nChoosing one yourself removes this mark.";
 
-/* Usage */
 "cli.usage" = "restage — a workspace restore tool\n\nUsage:\n  restage new <name>\n  restage open <name|path>\n  restage list\n  restage menubar\n  restage probe [--slot <slot>] [--app <name>] [--fullscreen] [--cold]\n\nnew:\n  Reads the windows you have open and saves them as a workspace\n  Edit the list it shows, then press Enter to save\n\nopen options:\n  <name|path>     A workspace name, or a path to a config file\n                  Names are looked up in ~/.config/restage/<name>.yaml\n\nmenubar:\n  Puts an icon in the menu bar; click a workspace to run it\n  Choose Quit from its menu to stop it\n\nprobe options:\n  --slot <slot>   Where to place windows. Defaults to left-half\n  --app <name>    Check one app. Defaults to every running app\n  --fullscreen    Also check the switch to full screen after placing\n  --cold          Also check a cold start. This force quits the target app,\n                  so --app is required and it asks before running";

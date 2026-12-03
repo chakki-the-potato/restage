@@ -20,7 +20,6 @@ private func candidates(_ pairs: [(String, String)]) -> [WindowIdentity.Candidat
     #expect(result.byOrderByApp.isEmpty)
 }
 
-/// Windows that titles cannot tell apart are not dropped. They are placed in order.
 @Test func indistinguishableWindowsAreAllKeptByOrder() {
     let result = WindowIdentity.select(
         candidates([("Claude", ""), ("Claude", ""), ("Claude", ""), ("Claude", "")]))
@@ -37,7 +36,6 @@ private func candidates(_ pairs: [(String, String)]) -> [WindowIdentity.Candidat
     #expect(result.byOrderByApp == ["Safari": 2])
 }
 
-/// Windows with a title match by title, those without by order. Mixing is fine.
 @Test func mixedTitlesKeepEveryoneAndTitleTheIdentifiableOnes() {
     let result = WindowIdentity.select(
         candidates([("Safari", "문서"), ("Safari", ""), ("Safari", "메일")]))

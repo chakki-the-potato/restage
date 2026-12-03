@@ -1,7 +1,5 @@
 name: release
 
-# Pushing a tag builds the app and attaches it to the Release.
-#   git tag v0.1.0 && git push origin v0.1.0
 on:
   push:
     tags:
@@ -19,9 +17,6 @@ jobs:
       - name: Read the version from the tag
         run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
 
-      # The runner has no certificate. Create a temporary keychain, make it the default,
-      # and import into it. make-release.sh looks for the Developer ID and notarization
-      # login in the default keychain, so later steps match a local run.
       - name: Put the Developer ID certificate and notary credentials in a keychain
         env:
           P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
@@ -51,16 +46,11 @@ jobs:
       - name: Build the app, zip, and dmg
         run: scripts/make-release.sh "$VERSION"
 
-      # If the certificate or notarization login is missing, make-release.sh ends with an
-      # adhoc build. Stop here unless the app is notarized so such a file never reaches
-      # a release.
       - name: Refuse to publish anything that isn't notarized
         run: |
           spctl --assess --type execute -vv build/release/restage.app
           xcrun stapler validate "build/release/restage-$VERSION.dmg"
 
-      # The cask downloads the dmg, so upload it together with the zip. If either is
-      # missing, installs through that path break with a 404.
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}

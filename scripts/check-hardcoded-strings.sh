@@ -1,14 +1,9 @@
 #!/bin/bash
-# Looks for text shown on screen or in the terminal that is baked into the source.
-#
-# Baked in, there is no way to translate it. This finds Korean string literals and skips
-# comments. restage-icon is an internal build tool nobody sees.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-# Language names are written in their own language everywhere. They are not to be translated.
 ALLOWED='"한국어"'
 
 FOUND="$(

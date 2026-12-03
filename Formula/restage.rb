@@ -1,10 +1,3 @@
-# restage Homebrew formula.
-#
-# Builds from source. Distributing a prebuilt app requires signing with a Developer ID
-# certificate and notarizing, which needs a paid account. If the recipient builds it
-# themselves, none of that is needed and no Gatekeeper warning appears.
-#
-# Homebrew users already have the Xcode command line tools, so a Swift compiler is present.
 class Restage < Formula
   desc "Restore a declared layout of apps and windows in one step"
   homepage "https://github.com/chakki-the-potato/restage"
@@ -17,16 +10,10 @@ class Restage < Formula
   depends_on xcode: :build
 
   def install
-    # Homebrew already builds inside a sandbox. If SwiftPM applies its own sandbox too,
-    # sandbox_apply is denied and the build fails at manifest compilation.
     ENV["RESTAGE_SWIFT_FLAGS"] = "--disable-sandbox"
 
-    # Pass the version to embed in the app. Without it the app does not know its own
-    # version, and the update check reports a new version even for what was just installed.
     ENV["RESTAGE_VERSION"] = version.to_s
 
-    # A menu bar app must be a bundle. SMAppService requires a bundle, and the path
-    # opened from Finder must be a bundle to open.
     system "./scripts/make-app.sh", buildpath/"build/restage.app"
 
     prefix.install "build/restage.app"

@@ -1,11 +1,4 @@
 #!/bin/bash
-# The restage installer.
-#
-#   curl -fsSL https://raw.githubusercontent.com/chakki-the-potato/restage/main/install.sh | bash
-#
-# It fetches the source and builds it on this machine. Handing out a prebuilt app would
-# need a Developer ID certificate and notarization, which need a paid account. Building it
-# here means Gatekeeper never gets in the way and there is no right-click-to-open dance.
 set -euo pipefail
 
 REPO="chakki-the-potato/restage"
@@ -13,14 +6,11 @@ APP_DIR="${RESTAGE_APP_DIR:-/Applications}"
 BIN_DIR="${RESTAGE_BIN_DIR:-/usr/local/bin}"
 MIN_MACOS=13
 
-# The messages follow the system language. This runs before the app is ever opened, so the
-# language chosen inside the app cannot be read yet.
 LANGUAGE="en"
 case "$(defaults read -g AppleLanguages 2>/dev/null | sed -n 2p)" in
   *ko*) LANGUAGE="ko" ;;
 esac
 
-# Both translations sit under one key. Split apart, only one of them gets fixed.
 t() {
   local ko en
   case "$1" in
@@ -108,16 +98,11 @@ t() {
 say() { printf "\033[1m%s\033[0m\n" "$1"; }
 fail() { printf "\033[31m%s\033[0m\n" "$1" >&2; exit 1; }
 
-# 1. Does this Mac qualify
 [ "$(uname -s)" = "Darwin" ] || fail "$(t need_macos)"
 MAJOR="$(sw_vers -productVersion | cut -d. -f1)"
 [ "$MAJOR" -ge "$MIN_MACOS" ] \
   || fail "$(t need_macos_version "$(sw_vers -productVersion)")"
 
-# 2. The Swift compiler
-#
-# Without the Xcode command line tools, open the installer. That install finishes only when
-# the user clicks through it, so say so and stop rather than waiting here.
 if ! xcode-select -p >/dev/null 2>&1; then
   say "$(t need_clt)"
   xcode-select --install >/dev/null 2>&1 || true
@@ -125,7 +110,6 @@ if ! xcode-select -p >/dev/null 2>&1; then
 fi
 command -v swift >/dev/null 2>&1 || fail "$(t no_swift)"
 
-# 3. Fetch the source
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -146,13 +130,8 @@ tar -xzf "$WORK/src.tar.gz" -C "$WORK"
 SRC="$(find "$WORK" -maxdepth 1 -type d -name 'restage-*' | head -1)"
 [ -n "$SRC" ] || fail "$(t bad_archive)"
 
-# 4. Build
 say "$(t building)"
-# The build log is shown only on failure. On success a flood of compile lines would bury
-# the instructions that say what to do next.
 BUILD_LOG="$WORK/build.log"
-# Stamp the tag we fetched into the app. Without it the app doesn't know its own version and
-# the update check tells a fresh install that a newer version is available.
 if ! (
   cd "$SRC" && RESTAGE_VERSION="${TAG#v}" ./scripts/make-app.sh "$SRC/build/restage.app"
 ) >"$BUILD_LOG" 2>&1; then
@@ -160,7 +139,6 @@ if ! (
   fail "$(t build_failed)"
 fi
 
-# 5. Install
 say "$(t installing)"
 if [ -w "$APP_DIR" ]; then
   rm -rf "${APP_DIR:?}/restage.app"
@@ -170,7 +148,6 @@ else
   sudo cp -R "$SRC/build/restage.app" "$APP_DIR/"
 fi
 
-# Wire it up for the terminal too. A failure here doesn't stop us: the app is already in.
 LINK_NOTE=""
 if [ -d "$BIN_DIR" ]; then
   if [ -w "$BIN_DIR" ]; then

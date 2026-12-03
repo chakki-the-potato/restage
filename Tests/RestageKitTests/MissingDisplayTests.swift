@@ -34,8 +34,6 @@ private let twoScreens = """
     #expect(resolved.screens[1].mode == .desktop)
 }
 
-/// With a single monitor, that screen is not dropped. Open it fullscreen on the primary
-/// monitor so macOS hands out one desktop each.
 @Test func aMissingDisplayFallsBackToFullScreenOnThePrimary() throws {
     let resolved = try resolve(twoScreens, displays: DisplayList(primary: laptop, externals: []))
     #expect(resolved.skipped.isEmpty)
@@ -46,7 +44,6 @@ private let twoScreens = """
     #expect(wide.items.count == 2)
 }
 
-/// Without whenMissing, it is skipped as before. Existing configs must not break.
 @Test func withoutThePolicyItStillSkips() throws {
     let yaml = """
         workspace: w
@@ -60,7 +57,6 @@ private let twoScreens = """
     #expect(resolved.skipped.map(\.id) == ["wide"])
 }
 
-/// If three screens were saved but there are two monitors, only the third falls back to the primary monitor.
 @Test func onlyTheScreensWithoutADisplayFallBack() throws {
     let yaml = """
         workspace: w

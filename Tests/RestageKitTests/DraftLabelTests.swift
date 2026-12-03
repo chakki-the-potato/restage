@@ -9,8 +9,6 @@ private func labels(_ items: [ItemDraft]) -> [String] {
     DraftSelection.entries(in: draft(items)).map { DraftSelection.label(for: $0) }
 }
 
-/// Unnamed windows of the same app are referred to by number. They are placed in that
-/// order at run time, so the number is the truth.
 @Test func unnamedWindowsOfOneAppAreNumbered() {
     #expect(labels([
         .app("Claude", slot: .q1), .app("Claude", slot: .q2), .app("Claude", slot: .q3),

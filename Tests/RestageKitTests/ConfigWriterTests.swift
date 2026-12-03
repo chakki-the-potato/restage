@@ -117,8 +117,6 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
     #expect(!ConfigWriter.yaml(for: draft).contains("hotkey"))
 }
 
-/// A screen saved on an external monitor must account for that monitor being absent.
-/// Saving on two displays and opening on one is common.
 @Test func anExternalScreenIsWrittenWithAFallback() throws {
     let draft = WorkspaceDraft(
         name: "w",
@@ -132,7 +130,6 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
     #expect(try roundTrip(draft).screens[0].whenMissing == .fullscreen)
 }
 
-/// Not attached to the primary monitor's screen. There is never a case without a primary monitor.
 @Test func aPrimaryScreenNeedsNoFallback() {
     let draft = WorkspaceDraft(
         name: "w",
@@ -142,8 +139,6 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
     #expect(!ConfigWriter.yaml(for: draft).contains("whenMissing"))
 }
 
-/// A browser that only had a start page stays a browser without an address. If it were
-/// demoted to an app, there would be no place to add an address later.
 @Test func aBrowserWithoutAddressesStaysABrowser() throws {
     let draft = WorkspaceDraft(
         name: "w",
