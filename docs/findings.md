@@ -262,6 +262,18 @@ tabs actually succeeds.
 **A new browser window is not guaranteed to come to the front.** Confirmed in
 Safari. The caller has to find the window again by its first tab URL.
 
+**Edge, Arc, Whale, and Vivaldi have not been measured.** None was installed,
+so unlike the rest of this file this is read from the code, as a list of what to
+check. All four get Chrome's script; only Safari has its own and only the
+Firefox family is turned away. The blank start window list carries
+`edge://newtab/` and `vivaldi://newtab/`, neither measured, and nothing for Arc
+or Whale, so their start windows may stay behind the way Safari's did.
+`make new tab` is trusted once it returns without error and is never read back,
+so a browser that ignores it, as Brave ignores the loop form, would count as a
+success. The read script wraps each window in `try`, so a browser that cannot
+answer `id` or `URL` raises nothing; for a separate window the only sign is "The
+new window never appeared" five seconds later.
+
 ## Finding installed apps
 
 **Spotlight sweeps too widely.** On one machine the standard locations held 109
