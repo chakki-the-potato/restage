@@ -55,6 +55,12 @@ ones are added. The one exception is `hideOthers`, which you turn on yourself.
 
 ## Install
 
+Download the **[latest dmg](https://github.com/chakki-the-potato/restage/releases/latest)**,
+open it, and drag restage into Applications. The app is signed and notarized by
+Apple, so it opens without a Gatekeeper warning. macOS 13 or later.
+
+Or install from the terminal:
+
 ```bash
 brew install chakki-the-potato/tap/restage
 open $(brew --prefix restage)/restage.app
@@ -69,10 +75,9 @@ curl -fsSL https://raw.githubusercontent.com/chakki-the-potato/restage/main/inst
 
 </details>
 
-Both fetch the source and build it on your machine, so Gatekeeper never gets in
-the way — no "unidentified developer" warning, no right-click-to-open dance.
-macOS 13 or later and the Xcode command line tools are required; the installer
-walks you through the latter.
+These two fetch the source and build it on your machine, so they also need the
+Xcode command line tools; the installer walks you through that. Gatekeeper
+doesn't get in the way of an app you built yourself either.
 
 > [!IMPORTANT]
 > Moving windows needs **Accessibility** permission. The app asks the first time

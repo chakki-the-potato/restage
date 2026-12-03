@@ -52,6 +52,12 @@ $ restage open dev
 
 ## 설치
 
+**[최신 dmg](https://github.com/chakki-the-potato/restage/releases/latest)**를 내려받아 열고,
+restage를 응용 프로그램 폴더로 끌어다 놓는다. Apple의 서명과 공증을 받은 앱이라 Gatekeeper
+경고 없이 바로 열린다. macOS 13 이상이 필요하다.
+
+터미널로 설치할 수도 있다.
+
 ```bash
 brew install chakki-the-potato/tap/restage
 open $(brew --prefix restage)/restage.app
@@ -66,9 +72,8 @@ curl -fsSL https://raw.githubusercontent.com/chakki-the-potato/restage/main/inst
 
 </details>
 
-둘 다 소스를 받아 이 컴퓨터에서 빌드한다. 직접 빌드한 앱은 Gatekeeper가 막지 않으므로
-"확인되지 않은 개발자" 경고도, 우클릭으로 여는 번거로움도 없다. macOS 13 이상과 Xcode
-명령줄 도구가 필요하고, 없으면 설치 스크립트가 안내한다.
+이 둘은 소스를 받아 이 컴퓨터에서 빌드하므로 Xcode 명령줄 도구가 더 필요하다. 없으면 설치
+스크립트가 안내한다. 직접 빌드한 앱도 Gatekeeper가 막지 않는다.
 
 > [!IMPORTANT]
 > 창을 옮기려면 **접근성** 권한이 필요하다. 앱을 처음 열면 안내가 뜬다. 직접 켜려면 시스템
