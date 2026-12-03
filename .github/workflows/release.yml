@@ -19,8 +19,44 @@ jobs:
       - name: Read the version from the tag
         run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
 
+      # 러너에는 인증서가 없다. 임시 키체인을 만들어 기본 키체인으로 삼고 거기에 넣는다.
+      # make-release.sh는 기본 키체인에서 Developer ID와 공증 자격증명을 찾으므로, 이후
+      # 단계는 로컬에서 돌릴 때와 같다.
+      - name: Put the Developer ID certificate and notary credentials in a keychain
+        env:
+          P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+          TEAM_ID: 6SRJGADD4X
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/release.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          CERT="$RUNNER_TEMP/developer-id.p12"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN"
+          security default-keychain -s "$KEYCHAIN"
+
+          printf '%s' "$P12_BASE64" | base64 --decode > "$CERT"
+          security import "$CERT" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          rm -f "$CERT"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+
+          xcrun notarytool store-credentials restage \
+            --apple-id "$NOTARY_APPLE_ID" --team-id "$TEAM_ID" --password "$NOTARY_PASSWORD"
+
       - name: Build the app, zip, and dmg
         run: scripts/make-release.sh "$VERSION"
+
+      # 인증서나 자격증명이 빠지면 make-release.sh는 adhoc 빌드로 끝난다. 그런 파일이
+      # 릴리스에 올라가지 않도록, 공증된 앱이 아니면 여기서 멈춘다.
+      - name: Refuse to publish anything that isn't notarized
+        run: |
+          spctl --assess --type execute -vv build/release/restage.app
+          xcrun stapler validate "build/release/restage-$VERSION.dmg"
 
       # cask가 dmg를 받아가므로 zip과 함께 올린다. 하나라도 빠지면 그 경로의 설치가
       # 404로 끊긴다.
