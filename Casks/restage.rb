@@ -1,11 +1,12 @@
 # restage Homebrew cask.
 #
-# 수식(Formula)과 달리 빌드하지 않는다. 릴리스에 올린 dmg를 받아 그대로 넣는다.
-# 그래서 Xcode 명령줄 도구가 필요 없고 설치가 몇 초로 끝난다.
+# Unlike the Formula, this does not build. It downloads the dmg from the release and installs it as is.
+# So it needs no Xcode command line tools and installs in seconds.
 #
-# 다만 받는 사람의 맥에서 바로 열리려면 그 dmg가 Developer ID로 서명되고 공증되어
-# 있어야 한다. 공증에는 유료 Apple Developer Program이 필요하다. 그 전까지 이 cask로
-# 설치하면 첫 실행에 우클릭 열기가 필요하므로, README는 수식 쪽을 안내한다.
+# However, for it to open right away on the recipient's Mac, the dmg must be signed
+# with a Developer ID and notarized. Notarization requires the paid Apple Developer
+# Program. Until then, installing with this cask needs a right-click Open on first
+# launch, so the README points to the formula.
 cask "restage" do
   version "0.0.2"
   sha256 :no_check
@@ -20,17 +21,17 @@ cask "restage" do
 
   app "restage.app"
 
-  # 워크스페이스 config는 사용자가 만든 것이므로 지우지 않는다.
+  # Workspace configs are created by the user, so they are not deleted.
   zap trash: [
     "~/Library/Preferences/com.chakki.restage.plist",
   ]
 
   caveats <<~EOS
-    창을 옮기려면 접근성 권한이 필요합니다. 앱을 처음 열면 안내가 뜹니다.
-      시스템 설정 > 개인정보 보호 및 보안 > 손쉬운 사용
+    Moving windows requires Accessibility permission. A prompt appears when you first open the app.
+      System Settings > Privacy & Security > Accessibility
 
-    다른 데스크탑에 있는 창까지 다루려면 이 설정을 켜세요.
-      시스템 설정 > 데스크탑 및 Dock >
-      "응용 프로그램으로 전환할 때, 해당 앱의 열린 윈도우가 있는 공간으로 전환"
+    To handle windows on other desktops, turn on this setting.
+      System Settings > Desktop & Dock >
+      "When switching to an application, switch to a Space with open windows for the application"
   EOS
 end

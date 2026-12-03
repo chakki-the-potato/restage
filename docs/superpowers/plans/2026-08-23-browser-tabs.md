@@ -1,64 +1,64 @@
-# 브라우저 탭 제어 구현 계획
+# Browser tab control implementation plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** config의 `type: browser` 항목을 실행해 선언한 URL을 탭으로 열고, 필요하면 그 창도 배치한다.
+**Goal:** Run a `type: browser` item from the config, open the declared URLs as tabs, and place that window if needed.
 
-**Architecture:** 아무것도 닫지 않는다. 대상 창을 찾아 없는 탭만 추가한다. 창 식별은 config의 첫 URL을 첫 탭으로 가진 창을 찾는 방식이다. 브라우저별 AppleScript 방언 차이는 한 파일에 가둔다.
+**Architecture:** Nothing is ever closed. Find the target window and add only the missing tabs. The window is identified by looking for a window whose first tab is the config's first URL. Differences between browsers' AppleScript dialects are confined to one file.
 
 **Tech Stack:** Swift 6.3, SwiftPM, swift-testing, Yams, NSAppleScript, ApplicationServices, AppKit.
 
 **Spec:** `docs/superpowers/specs/2026-08-23-browser-tabs-design.md`
 
-**Branch:** `feat/browser-tabs` (PR #2의 `feat/workspace-runner` 위에 쌓임)
+**Branch:** `feat/browser-tabs` (stacked on `feat/workspace-runner` from PR #2)
 
 ---
 
-## 사전 확인 사항 (환경 검증 완료)
+## Preflight checks (environment verified)
 
-실제로 확인한 사실이다.
+These are facts I actually confirmed.
 
-**1. Safari와 Chrome 모두 AppleScript로 탭을 읽을 수 있다.** 이 머신에서는 Apple Events 권한이 이미 승인되어 있어 권한 거부(-1743) 경로는 직접 재현하지 못했다. 코드는 그 경로를 다루되 검증은 코드 리뷰로 대신한다.
+**1. Both Safari and Chrome can read tabs through AppleScript.** On this machine, Apple Events permission is already granted, so I could not reproduce the permission denial (-1743) path myself. The code handles that path, but verification is replaced by code review.
 
-**2. `make new document`로 만든 Safari 창은 맨 앞으로 오지 않는다.** 이것이 이 태스크에서 가장 중요한 함정이다. 실제로 확인한 결과다.
+**2. A Safari window made with `make new document` does not come to the front.** This is the most important trap in this task. This is what I actually observed.
 
 ```
-make new document with properties {URL:"https://example.com/a"} 실행 후
-  front window        → 기존 사용자 창 (favorites://)
-  새로 만든 창        → index 2
+after make new document with properties {URL:"https://example.com/a"}
+  front window        → the user's existing window (favorites://)
+  newly created window → index 2
 ```
 
-`front window`를 믿고 탭을 추가하면 **사용자 창에 탭이 들어간다.** 실제로 검증 중 그렇게 됐다. 창을 만든 뒤에는 반드시 첫 탭 URL로 다시 찾아야 한다.
+If you trust `front window` and add tabs, **the tabs go into the user's window.** That actually happened during verification. After creating a window, you must always find it again by its first tab URL.
 
-**3. 첫 탭 URL로 창을 식별하는 방식이 동작한다.** 위 상황에서도 `URL of tab 1 of w`로 순회해 새 창을 정확히 찾았다.
+**3. Identifying the window by its first tab URL works.** Even in the situation above, iterating with `URL of tab 1 of w` found the new window exactly.
 
-**4. Safari의 시작 페이지 URL은 `favorites://`다.** 사용자의 기본 창이 이 값을 갖는다. 우리 URL과 겹칠 일이 없다.
+**4. Safari's start page URL is `favorites://`.** The user's default window has this value. It will never collide with our URLs.
 
-**5. 어휘 차이**
+**5. Vocabulary differences**
 
-| 동작 | Safari | Chrome |
+| Action | Safari | Chrome |
 |---|---|---|
-| 창의 탭 목록 | `tabs of w` | `tabs of w` |
-| 탭 URL | `URL of tab 1 of w` | `URL of tab 1 of w` |
-| 새 창 + 첫 URL | `make new document with properties {URL:…}` | `make new window` 후 첫 탭 URL 설정 |
-| 탭 추가 | `make new tab at end of tabs of w with properties {URL:…}` | 동일 |
+| Tab list of a window | `tabs of w` | `tabs of w` |
+| Tab URL | `URL of tab 1 of w` | `URL of tab 1 of w` |
+| New window + first URL | `make new document with properties {URL:…}` | `make new window`, then set the first tab URL |
+| Add a tab | `make new tab at end of tabs of w with properties {URL:…}` | same |
 
-**6. Chrome은 사용자가 작업 중이다.** 통합 검증은 Safari로만 한다. Chrome 경로는 단위 테스트(생성되는 스크립트 문자열)로만 덮는다.
+**6. The user is working in Chrome.** Integration verification uses Safari only. The Chrome path is covered only by unit tests (the generated script string).
 
 ---
 
-## 파일 구조
+## File structure
 
-| 파일 | 책임 |
+| File | Responsibility |
 |---|---|
-| `Sources/RestageKit/URLNormalizer.swift` | URL 정규화 (순수) |
-| `Sources/RestageKit/WorkspaceConfig.swift` | (수정) `BrowserItem`에 `window`, `slot` 추가 |
-| `Sources/RestageKit/ScreenPlan.swift` | (수정) `PlannedItem`, `TabPlan` 추가, `UnsupportedItem` 제거 |
-| `Sources/RestageKit/WorkspaceResolver.swift` | (수정) 브라우저 항목을 `TabPlan`으로 해석 |
-| `Sources/RestageKitDarwin/AppleScriptRunner.swift` | `NSAppleScript` 실행과 권한 오류 판별 |
-| `Sources/RestageKitDarwin/BrowserDialect.swift` | 브라우저별 AppleScript 생성 |
-| `Sources/RestageKitDarwin/TabController.swift` | 창 식별, 탭 조회, 탭 추가 |
-| `Sources/RestageKitDarwin/WorkspaceRunner.swift` | (수정) 브라우저 항목 처리 |
+| `Sources/RestageKit/URLNormalizer.swift` | URL normalization (pure) |
+| `Sources/RestageKit/WorkspaceConfig.swift` | (modify) add `window` and `slot` to `BrowserItem` |
+| `Sources/RestageKit/ScreenPlan.swift` | (modify) add `PlannedItem` and `TabPlan`, remove `UnsupportedItem` |
+| `Sources/RestageKit/WorkspaceResolver.swift` | (modify) resolve browser items into `TabPlan` |
+| `Sources/RestageKitDarwin/AppleScriptRunner.swift` | Run `NSAppleScript` and detect permission errors |
+| `Sources/RestageKitDarwin/BrowserDialect.swift` | Generate per-browser AppleScript |
+| `Sources/RestageKitDarwin/TabController.swift` | Identify the window, query tabs, add tabs |
+| `Sources/RestageKitDarwin/WorkspaceRunner.swift` | (modify) handle browser items |
 
 ---
 
@@ -66,7 +66,7 @@ make new document with properties {URL:"https://example.com/a"} 실행 후
 
 **Files:** create `Sources/RestageKit/URLNormalizer.swift`, `Tests/RestageKitTests/URLNormalizerTests.swift`.
 
-- [ ] **Step 1: 실패하는 테스트 작성**
+- [ ] **Step 1: Write the failing tests**
 
 ```swift
 import Testing
@@ -110,21 +110,21 @@ import Testing
 }
 ```
 
-- [ ] **Step 2: 테스트 실패 확인**
+- [ ] **Step 2: Confirm the tests fail**
 
 Run: `swift test --filter URLNormalizerTests`
 Expected: `cannot find 'URLNormalizer' in scope`
 
-- [ ] **Step 3: 구현**
+- [ ] **Step 3: Implement**
 
 ```swift
 import Foundation
 
-/// 브라우저가 돌려주는 URL과 config에 적힌 URL을 비교 가능한 형태로 맞춘다.
+/// Puts the URLs a browser returns and the URLs written in the config into a comparable form.
 ///
-/// 브라우저는 `https://example.com`을 `https://example.com/`으로 돌려주고,
-/// config에는 스킴 없이 `example.com`이라고 적을 수 있다. 이 차이를 흡수하지 않으면
-/// 이미 열린 탭을 없는 것으로 보고 매번 중복해서 연다.
+/// A browser returns `https://example.com` as `https://example.com/`,
+/// and the config may say just `example.com` with no scheme. Without absorbing these differences,
+/// a tab that is already open is treated as missing and opened again every time.
 public enum URLNormalizer {
     private static let defaultScheme = "https://"
 
@@ -152,52 +152,52 @@ public enum URLNormalizer {
 }
 ```
 
-- [ ] **Step 4: 테스트 통과 확인**
+- [ ] **Step 4: Confirm the tests pass**
 
 Run: `swift test --filter URLNormalizerTests`
-Expected: 8개 PASS
+Expected: 8 PASS
 
-기대값이 안 맞으면 기대값이 아니라 구현을 고친다. `trailingSlashOnRootWithQueryIsKept`가 까다로우므로 그것부터 확인한다.
+If an expected value does not match, fix the implementation, not the expected value. `trailingSlashOnRootWithQueryIsKept` is the tricky one, so check it first.
 
-- [ ] **Step 5: 커밋**
+- [ ] **Step 5: Commit**
 
 ```bash
 git add Sources/RestageKit/URLNormalizer.swift Tests/RestageKitTests/URLNormalizerTests.swift
-git commit -m "feat: URL 정규화 추가"
+git commit -m "feat: add URL normalization"
 ```
 
 ---
 
-## Task 2: 스키마와 해석기 확장
+## Task 2: Extend the schema and resolver
 
-브라우저 항목이 더 이상 "미지원"이 아니므로 `UnsupportedItem`을 제거하고, 항목 순서를 유지하도록 `ScreenPlan`의 배열을 하나로 합친다.
+Browser items are no longer "unsupported", so remove `UnsupportedItem` and merge `ScreenPlan`'s arrays into one to keep item order.
 
-3단계에서 실행 실패를 따로 모아 내보내 보고서가 선언 순서를 어긴 적이 있다. 배열을 둘로 나누면 같은 문제가 다시 생기므로 처음부터 하나로 둔다.
+In step 3, collecting execution failures separately made the report break declaration order. Splitting into two arrays would bring back the same problem, so keep a single one from the start.
 
 **Files:** modify `Sources/RestageKit/WorkspaceConfig.swift`, `Sources/RestageKit/ScreenPlan.swift`, `Sources/RestageKit/WorkspaceResolver.swift`; modify `Tests/RestageKitTests/WorkspaceResolverTests.swift`.
 
-- [ ] **Step 1: 스키마 확장**
+- [ ] **Step 1: Extend the schema**
 
-`WorkspaceConfig.swift`에서 `BrowserItem`을 교체하고 `BrowserWindowMode`를 추가한다.
+In `WorkspaceConfig.swift`, replace `BrowserItem` and add `BrowserWindowMode`.
 
 ```swift
 public enum BrowserWindowMode: String, Decodable, Sendable {
-    /// 워크스페이스 전용 창. config의 첫 URL을 첫 탭으로 가진 창을 찾는다.
+    /// A window dedicated to the workspace. Finds the window whose first tab is the config's first URL.
     case separate
-    /// 사용자 창을 빌려 쓴다. 맨 앞 창에 없는 탭만 추가한다.
+    /// Borrows the user's window. Adds only the tabs missing from the frontmost window.
     case shared
 }
 
 public struct BrowserItem: Sendable, Equatable {
     public let app: AppID
     public let window: BrowserWindowMode
-    /// 없으면 창 크기와 위치를 건드리지 않는다.
+    /// If absent, the window size and position are left alone.
     public let slot: Slot?
     public let tabs: [String]
 }
 ```
 
-`ItemConfig`의 `init(from:)`에서 browser 분기를 교체한다.
+Replace the browser branch in `ItemConfig`'s `init(from:)`.
 
 ```swift
         case "browser":
@@ -208,7 +208,7 @@ public struct BrowserItem: Sendable, Equatable {
             self = .browser(BrowserItem(app: app, window: window, slot: slot, tabs: tabs))
 ```
 
-`Keys`에 `window`를 추가한다.
+Add `window` to `Keys`.
 
 ```swift
     private enum Keys: String, CodingKey {
@@ -216,17 +216,17 @@ public struct BrowserItem: Sendable, Equatable {
     }
 ```
 
-- [ ] **Step 2: ScreenPlan 교체**
+- [ ] **Step 2: Replace ScreenPlan**
 
-`ScreenPlan.swift`에서 `UnsupportedItem`을 삭제하고 다음을 추가한다.
+In `ScreenPlan.swift`, delete `UnsupportedItem` and add the following.
 
 ```swift
-/// 브라우저 항목의 해석 결과. tabs는 정규화되어 있다.
+/// The resolved form of a browser item. tabs are normalized.
 public struct TabPlan: Sendable, Equatable {
     public let app: AppID
     public let window: BrowserWindowMode
     public let slot: Slot?
-    /// slot이 있을 때만 값이 있다.
+    /// Has a value only when slot is present.
     public let target: CGRect?
     public let tabs: [String]
 
@@ -239,7 +239,7 @@ public struct TabPlan: Sendable, Equatable {
     }
 }
 
-/// 화면의 항목 하나. config 배열 순서를 그대로 유지한다.
+/// One item on a screen. Keeps the config array order as is.
 public enum PlannedItem: Sendable, Equatable {
     case place(Placement)
     case tabs(TabPlan)
@@ -253,7 +253,7 @@ public enum PlannedItem: Sendable, Equatable {
 }
 ```
 
-`ScreenPlan`을 교체한다.
+Replace `ScreenPlan`.
 
 ```swift
 public struct ScreenPlan: Sendable {
@@ -265,9 +265,9 @@ public struct ScreenPlan: Sendable {
 }
 ```
 
-- [ ] **Step 3: 해석기 교체**
+- [ ] **Step 3: Replace the resolver**
 
-`WorkspaceResolver.swift`의 `plan(for:on:)`을 교체한다.
+Replace `plan(for:on:)` in `WorkspaceResolver.swift`.
 
 ```swift
     private static func plan(for screen: ScreenConfig, on display: DisplayInfo) -> ScreenPlan {
@@ -294,9 +294,9 @@ public struct ScreenPlan: Sendable {
     }
 ```
 
-- [ ] **Step 4: 기존 테스트 갱신**
+- [ ] **Step 4: Update the existing tests**
 
-`WorkspaceResolverTests.swift`에서 `browserItemsBecomeUnsupported`를 다음으로 교체한다.
+In `WorkspaceResolverTests.swift`, replace `browserItemsBecomeUnsupported` with the following.
 
 ```swift
 @Test func browserItemsBecomeTabPlans() throws {
@@ -312,7 +312,7 @@ public struct ScreenPlan: Sendable {
     """, singleDisplay)
     #expect(result.screens[0].items.count == 2)
     guard case .tabs(let plan) = result.screens[0].items[1] else {
-        Issue.record("tabs 항목이 아님")
+        Issue.record("not a tabs item")
         return
     }
     #expect(plan.app == AppID("chrome"))
@@ -335,7 +335,7 @@ public struct ScreenPlan: Sendable {
             tabs: [https://example.com]
     """, singleDisplay)
     guard case .tabs(let plan) = result.screens[0].items[0] else {
-        Issue.record("tabs 항목이 아님")
+        Issue.record("not a tabs item")
         return
     }
     #expect(plan.window == .shared)
@@ -345,13 +345,13 @@ public struct ScreenPlan: Sendable {
 }
 ```
 
-`preservesItemOrder`의 단언을 새 구조에 맞춘다.
+Adjust the assertion in `preservesItemOrder` to the new structure.
 
 ```swift
     #expect(result.screens[0].items.map(\.app.rawValue) == ["safari", "iterm", "notion"])
 ```
 
-`resolvesBuiltinToPrimary`, `resolvesExternalOne`, `externalTargetHasNegativeAXY`처럼 `placements[0]`를 쓰는 테스트는 다음 헬퍼를 파일 상단에 추가해 고친다.
+Fix tests that use `placements[0]`, such as `resolvesBuiltinToPrimary`, `resolvesExternalOne`, and `externalTargetHasNegativeAXY`, by adding the following helper at the top of the file.
 
 ```swift
 private func firstPlacement(_ screen: ScreenPlan) -> Placement? {
@@ -362,11 +362,11 @@ private func firstPlacement(_ screen: ScreenPlan) -> Placement? {
 }
 ```
 
-그리고 `result.screens[0].placements[0].target`을 `firstPlacement(result.screens[0])!.target`으로 바꾼다.
+Then change `result.screens[0].placements[0].target` to `firstPlacement(result.screens[0])!.target`.
 
-- [ ] **Step 5: WorkspaceRunner 갱신**
+- [ ] **Step 5: Update WorkspaceRunner**
 
-`ScreenPlan.placements`와 `.unsupported`가 사라졌으므로 `runScreen`을 교체한다. 브라우저 항목 처리는 Task 6에서 채우고 지금은 `skipped`로 둔다.
+`ScreenPlan.placements` and `.unsupported` are gone, so replace `runScreen`. Browser item handling is filled in at Task 6, and for now it is left as `skipped`.
 
 ```swift
     private func runScreen(_ screen: ScreenPlan) async -> [ItemOutcome] {
@@ -397,7 +397,7 @@ private func firstPlacement(_ screen: ScreenPlan) -> Placement? {
             case .tabs(let plan):
                 outcomes.append(ItemOutcome(
                     screenID: screen.id, app: plan.app, status: .skipped,
-                    detail: "브라우저 탭 제어는 아직 구현되지 않았습니다"))
+                    detail: "Browser tab control is not implemented yet"))
             }
         }
 
@@ -409,16 +409,16 @@ private func firstPlacement(_ screen: ScreenPlan) -> Placement? {
     }
 ```
 
-- [ ] **Step 6: 빌드와 테스트**
+- [ ] **Step 6: Build and test**
 
-Run: `swift build` — 경고 0
-Run: `swift test` — 기존 50개에 Task 1의 8개, 이번 1개가 더해져 59개 PASS
+Run: `swift build` — 0 warnings
+Run: `swift test` — the existing 50, plus 8 from Task 1 and 1 from this task, makes 59 PASS
 
-- [ ] **Step 7: 커밋**
+- [ ] **Step 7: Commit**
 
 ```bash
 git add Sources/RestageKit Sources/RestageKitDarwin/WorkspaceRunner.swift Tests/RestageKitTests
-git commit -m "feat: 브라우저 항목 스키마 확장과 항목 순서 통합"
+git commit -m "feat: extend browser item schema and unify item order"
 ```
 
 ---
@@ -427,7 +427,7 @@ git commit -m "feat: 브라우저 항목 스키마 확장과 항목 순서 통�
 
 **Files:** create `Sources/RestageKitDarwin/BrowserDialect.swift`, `Tests/RestageKitDarwinTests/BrowserDialectTests.swift`.
 
-- [ ] **Step 1: 실패하는 테스트 작성**
+- [ ] **Step 1: Write the failing tests**
 
 ```swift
 import Testing
@@ -467,19 +467,19 @@ import RestageKit
     #expect(script.contains(#"https://example.com/\"q\""#))
 }
 
-- [ ] **Step 2: 테스트 실패 확인**
+- [ ] **Step 2: Confirm the tests fail**
 
 Run: `swift test --filter BrowserDialectTests`
 Expected: `cannot find 'BrowserDialect' in scope`
 
-- [ ] **Step 3: 구현**
+- [ ] **Step 3: Implement**
 
 ```swift
 import Foundation
 import RestageKit
 
-/// 브라우저별 AppleScript 어휘 차이를 이 파일에만 가둔다.
-/// 새 브라우저를 지원하려면 여기에 항목을 추가하면 된다.
+/// Confines per-browser AppleScript vocabulary differences to this file.
+/// To support a new browser, add an entry here.
 struct BrowserDialect {
     let applicationName: String
     private let makesWindowWithURL: Bool
@@ -493,8 +493,8 @@ struct BrowserDialect {
         dialects[app.rawValue.lowercased()]
     }
 
-    /// 창 id와 각 창의 탭 URL을 줄 단위로 돌려주는 스크립트.
-    /// 출력 형식: `<windowID>\t<url>\t<url>...` 한 줄에 창 하나.
+    /// A script that returns the window id and each window's tab URLs, one window per line.
+    /// Output format: `<windowID>\t<url>\t<url>...`, one window per line.
     func readWindowsScript() -> String {
         """
         tell application "\(applicationName)"
@@ -513,11 +513,11 @@ struct BrowserDialect {
         """
     }
 
-    /// 새 창을 만들고 첫 URL을 연다.
+    /// Creates a new window and opens the first URL.
     ///
-    /// Safari는 `make new document`가 URL을 받고, Chrome은 창을 만든 뒤 첫 탭의
-    /// URL을 설정해야 한다. 어느 쪽이든 만들어진 창이 맨 앞으로 온다는 보장이 없으므로
-    /// 호출자는 첫 탭 URL로 창을 다시 찾아야 한다.
+    /// In Safari, `make new document` takes a URL. In Chrome, you create the window and then
+    /// set the URL of the first tab. Either way there is no guarantee the new window comes to the front,
+    /// so the caller must find the window again by its first tab URL.
     func newWindowScript(url: String) -> String {
         if makesWindowWithURL {
             return """
@@ -563,16 +563,16 @@ struct BrowserDialect {
 }
 ```
 
-- [ ] **Step 4: 테스트 통과 확인**
+- [ ] **Step 4: Confirm the tests pass**
 
 Run: `swift test --filter BrowserDialectTests`
-Expected: 5개 PASS
+Expected: 5 PASS
 
-- [ ] **Step 5: 커밋**
+- [ ] **Step 5: Commit**
 
 ```bash
 git add Sources/RestageKitDarwin/BrowserDialect.swift Tests/RestageKitDarwinTests/BrowserDialectTests.swift
-git commit -m "feat: 브라우저별 AppleScript 방언 추가"
+git commit -m "feat: add per-browser AppleScript dialects"
 ```
 
 ---
@@ -581,7 +581,7 @@ git commit -m "feat: 브라우저별 AppleScript 방언 추가"
 
 **Files:** create `Sources/RestageKitDarwin/AppleScriptRunner.swift`.
 
-- [ ] **Step 1: 구현**
+- [ ] **Step 1: Implement**
 
 ```swift
 import Foundation
@@ -595,20 +595,20 @@ enum AppleScriptError: Error, CustomStringConvertible {
         switch self {
         case .permissionDenied(let name):
             return """
-                \(name) 자동화 권한이 없습니다. 시스템 설정 > 개인정보 보호 및 보안 > \
-                자동화에서 restage가 \(name)을(를) 제어하도록 허용하세요
+                No automation permission for \(name). In System Settings > Privacy & Security > \
+                Automation, allow restage to control \(name)
                 """
         case .compilationFailed(let message):
-            return "AppleScript 컴파일 실패: \(message)"
+            return "AppleScript compilation failed: \(message)"
         case .executionFailed(let code, let message):
-            return "AppleScript 실행 실패(\(code)): \(message)"
+            return "AppleScript execution failed (\(code)): \(message)"
         }
     }
 }
 
 @MainActor
 enum AppleScriptRunner {
-    /// Apple Events 권한 거부. 사용자가 팝업에서 거부했거나 설정에서 껐을 때 온다.
+    /// Apple Events permission denied. Comes when the user denied the popup or turned it off in settings.
     private static let permissionDeniedCode = -1743
 
     static func run(_ source: String, applicationName: String) throws -> String {
@@ -620,7 +620,7 @@ enum AppleScriptRunner {
 
         if let error {
             let code = error[NSAppleScript.errorNumber] as? Int ?? 0
-            let message = error[NSAppleScript.errorMessage] as? String ?? "알 수 없는 오류"
+            let message = error[NSAppleScript.errorMessage] as? String ?? "Unknown error"
             if code == permissionDeniedCode {
                 throw AppleScriptError.permissionDenied(applicationName: applicationName)
             }
@@ -631,17 +631,17 @@ enum AppleScriptRunner {
 }
 ```
 
-- [ ] **Step 2: 빌드**
+- [ ] **Step 2: Build**
 
-Run: `swift build` — 경고 0
+Run: `swift build` — 0 warnings
 
-`NSAppleScript`가 `@MainActor`가 아니라는 경고가 나오면 `AppleScriptRunner`에 이미 붙어 있으므로 무시할 수 없다. 실제 경고 문구를 보고하고 멈춘다.
+If a warning says `NSAppleScript` is not `@MainActor`, it cannot be ignored, since `AppleScriptRunner` already has it. Report the actual warning text and stop.
 
-- [ ] **Step 3: 커밋**
+- [ ] **Step 3: Commit**
 
 ```bash
 git add Sources/RestageKitDarwin/AppleScriptRunner.swift
-git commit -m "feat: AppleScript 실행과 권한 오류 판별 추가"
+git commit -m "feat: add AppleScript execution and permission error detection"
 ```
 
 ---
@@ -650,7 +650,7 @@ git commit -m "feat: AppleScript 실행과 권한 오류 판별 추가"
 
 **Files:** create `Sources/RestageKitDarwin/TabController.swift`.
 
-- [ ] **Step 1: 구현**
+- [ ] **Step 1: Implement**
 
 ```swift
 import Foundation
@@ -661,10 +661,10 @@ struct BrowserWindow {
     let tabURLs: [String]
 }
 
-/// 대상 창을 찾아 없는 탭만 추가한다. 아무것도 닫지 않는다.
+/// Finds the target window and adds only the missing tabs. Closes nothing.
 @MainActor
 enum TabController {
-    /// 새 창을 만든 뒤 그것이 목록에 나타나기를 기다리는 시간.
+    /// How long to wait for a new window to appear in the list after creating it.
     static let windowAppearTimeout: Duration = .seconds(5)
 
     struct Result {
@@ -674,7 +674,7 @@ enum TabController {
 
     static func apply(_ plan: TabPlan, dialect: BrowserDialect) async throws -> Result {
         guard let first = plan.tabs.first else {
-            throw AppleScriptError.executionFailed(code: 0, message: "탭이 비어 있습니다")
+            throw AppleScriptError.executionFailed(code: 0, message: "No tabs are given")
         }
 
         let windowID: Int
@@ -699,10 +699,10 @@ enum TabController {
         return Result(openedCount: opened, windowID: windowID)
     }
 
-    /// config의 첫 URL을 첫 탭으로 가진 창을 찾는다. 없으면 만든다.
+    /// Finds the window whose first tab is the config's first URL. Creates one if there is none.
     ///
-    /// 새로 만든 창은 맨 앞으로 온다는 보장이 없다. Safari에서 실제로 확인했다.
-    /// 그래서 만든 뒤에도 `front window`가 아니라 첫 탭 URL로 다시 찾는다.
+    /// There is no guarantee that a newly created window comes to the front. I confirmed this in Safari.
+    /// So even after creating it, find it again by the first tab URL, not by `front window`.
     private static func resolveDedicatedWindow(
         firstURL: String, dialect: BrowserDialect
     ) async throws -> Int {
@@ -717,7 +717,7 @@ enum TabController {
         }
         guard let appeared else {
             throw AppleScriptError.executionFailed(
-                code: 0, message: "새 창이 나타나지 않았습니다")
+                code: 0, message: "The new window did not appear")
         }
         return appeared
     }
@@ -735,7 +735,7 @@ enum TabController {
         let retry = try AppleScriptRunner.run(
             dialect.frontWindowIDScript(), applicationName: dialect.applicationName)
         guard let id = Int(retry.trimmingCharacters(in: .whitespacesAndNewlines)) else {
-            throw AppleScriptError.executionFailed(code: 0, message: "창을 찾을 수 없습니다")
+            throw AppleScriptError.executionFailed(code: 0, message: "Cannot find a window")
         }
         return id
     }
@@ -759,35 +759,35 @@ enum TabController {
 }
 ```
 
-- [ ] **Step 2: 빌드**
+- [ ] **Step 2: Build**
 
-Run: `swift build` — 경고 0
+Run: `swift build` — 0 warnings
 
-`Polling.poll`의 클로저가 throw를 삼키는 형태(`(try? ...) ?? nil`)인 이유는 폴링 중 일시적 오류로 전체를 실패시키지 않기 위해서다.
+The closure of `Polling.poll` swallows throws (`(try? ...) ?? nil`) so that a transient error during polling does not fail the whole thing.
 
-- [ ] **Step 3: 커밋**
+- [ ] **Step 3: Commit**
 
 ```bash
 git add Sources/RestageKitDarwin/TabController.swift
-git commit -m "feat: 브라우저 창 식별과 탭 추가 추가"
+git commit -m "feat: add browser window identification and tab adding"
 ```
 
 ---
 
-## Task 6: WorkspaceRunner 연결
+## Task 6: Wire up WorkspaceRunner
 
 **Files:** modify `Sources/RestageKitDarwin/WorkspaceRunner.swift`.
 
-- [ ] **Step 1: 브라우저 분기 교체**
+- [ ] **Step 1: Replace the browser branch**
 
-Task 2에서 `skipped`로 두었던 자리를 채운다.
+Fill in the spot left as `skipped` in Task 2.
 
 ```swift
             case .tabs(let plan):
                 outcomes.append(await applyTabs(plan, handle: handle, screen: screen))
 ```
 
-그리고 다음 메서드를 추가한다.
+Then add the following methods.
 
 ```swift
     private func applyTabs(
@@ -796,7 +796,7 @@ Task 2에서 `skipped`로 두었던 자리를 채운다.
         guard let dialect = BrowserDialect.forApp(plan.app) else {
             return ItemOutcome(
                 screenID: screen.id, app: plan.app, status: .skipped,
-                detail: "지원하지 않는 브라우저입니다. 지원: safari, chrome")
+                detail: "Unsupported browser. Supported: safari, chrome")
         }
 
         do {
@@ -825,10 +825,10 @@ Task 2에서 `skipped`로 두었던 자리를 채운다.
                                         screen: screen, tabs: result)
     }
 
-    /// 탭 작업을 한 창을 배치한다.
+    /// Places the window that the tab work was done on.
     ///
-    /// AppleScript로 식별한 창과 AX 창을 직접 대응시킬 방법이 없으므로, 그 창을 맨 앞으로
-    /// 올린 뒤 AX 창 목록의 첫 번째를 쓴다. AX 목록은 최근 활성 순이다.
+    /// There is no way to directly map the window identified through AppleScript to an AX window, so
+    /// bring that window to the front and use the first of the AX window list. The AX list is in most-recently-active order.
     private func placeBrowserWindow(
         _ target: CGRect, plan: TabPlan, handle: ProcessHandle,
         screen: ScreenPlan, tabs: TabController.Result
@@ -847,7 +847,7 @@ Task 2에서 `skipped`로 두었던 자리를 채운다.
         return ItemOutcome(
             screenID: placed.screenID, app: placed.app, status: placed.status,
             expected: placed.expected, actual: placed.actual,
-            detail: "탭 \(tabs.openedCount)개 추가. \(placed.detail)")
+            detail: "\(tabs.openedCount) tabs added. \(placed.detail)")
     }
 
     private func tabOutcome(
@@ -856,42 +856,42 @@ Task 2에서 `skipped`로 두었던 자리를 채운다.
         guard result.openedCount > 0 else {
             return ItemOutcome(
                 screenID: screen.id, app: plan.app, status: .alreadySatisfied,
-                detail: "탭 \(plan.tabs.count)개 모두 이미 열려 있음")
+                detail: "All \(plan.tabs.count) tabs already open")
         }
         return ItemOutcome(
             screenID: screen.id, app: plan.app, status: .placed,
-            detail: "탭 \(result.openedCount)개 추가")
+            detail: "\(result.openedCount) tabs added")
     }
 ```
 
-- [ ] **Step 2: 빌드와 테스트**
+- [ ] **Step 2: Build and test**
 
-Run: `swift build` — 경고 0
-Run: `swift test` — 64개 PASS
+Run: `swift build` — 0 warnings
+Run: `swift test` — 64 PASS
 
-- [ ] **Step 3: 커밋**
+- [ ] **Step 3: Commit**
 
 ```bash
 git add Sources/RestageKitDarwin/WorkspaceRunner.swift
-git commit -m "feat: 워크스페이스 루프에 브라우저 탭 처리 연결"
+git commit -m "feat: wire browser tab handling into the workspace loop"
 ```
 
 ---
 
-## Task 7: 통합 검증
+## Task 7: Integration verification
 
-**Safari로만 한다. Chrome은 사용자가 작업 중이며 유튜브가 열려 있다. 어떤 이유로도 Chrome을 대상으로 실행하지 않는다.**
+**Use Safari only. The user is working in Chrome and has YouTube open. Do not run against Chrome for any reason.**
 
 **Files:** create `examples/research.yaml`, `docs/superpowers/plans/2026-08-23-browser-tabs-results.md`.
 
-- [ ] **Step 1: 환경 준비**
+- [ ] **Step 1: Prepare the environment**
 
 ```bash
 osascript -e 'tell application "Rectangle" to quit' 2>/dev/null || true
 caffeinate -d -i -t 1800 &
 ```
 
-- [ ] **Step 2: config 작성과 첫 실행**
+- [ ] **Step 2: Write the config and run the first time**
 
 `examples/research.yaml`:
 
@@ -913,25 +913,25 @@ screens:
 
 Run: `.build/debug/restage open examples/research.yaml`
 
-Expected: Safari에 새 창이 열리고 두 탭이 순서대로 생기며, 그 창이 우측 절반에 배치된다. 결과는 `placed`이고 note에 "탭 2개 추가"가 포함된다.
+Expected: a new window opens in Safari with the two tabs in order, and that window is placed on the right half. The result is `placed` and the note includes "2 tabs added".
 
-**사용자의 기존 Safari 창(시작 페이지)은 그대로 남아 있어야 한다.** 실행 후 Safari 창 목록을 확인한다.
+**The user's existing Safari window (start page) must remain.** After running, check the Safari window list.
 
 ```bash
 osascript -e 'tell application "Safari" to get (count of windows)'
 ```
 
-- [ ] **Step 3: 멱등성 확인**
+- [ ] **Step 3: Confirm idempotency**
 
 Run: `.build/debug/restage open examples/research.yaml`
 
-Expected: `alreadySatisfied`, note는 "탭 2개 모두 이미 열려 있음". 창이 늘지 않는다.
+Expected: `alreadySatisfied`, with the note "All 2 tabs already open". No window is added.
 
-창이 늘어나면 창 식별이 실패한 것이다. 첫 탭 URL이 리다이렉트로 바뀌었는지 확인한다.
+If a window is added, window identification failed. Check whether the first tab URL changed through a redirect.
 
-- [ ] **Step 4: 사용자 탭 보존 확인**
+- [ ] **Step 4: Confirm user tabs are preserved**
 
-전용 창에 탭을 하나 수동으로 추가한 뒤 다시 실행한다.
+Manually add a tab to the dedicated window, then run again.
 
 ```bash
 osascript <<'OSA'
@@ -947,11 +947,11 @@ OSA
 .build/debug/restage open examples/research.yaml
 ```
 
-Expected: `alreadySatisfied`이고, 수동으로 추가한 `example.net` 탭이 그대로 남아 있다. 이것이 비파괴 원칙의 확인이다.
+Expected: `alreadySatisfied`, and the manually added `example.net` tab is still there. This confirms the non-destructive principle.
 
-- [ ] **Step 5: 탭 추가 확인**
+- [ ] **Step 5: Confirm tab addition**
 
-config에 URL을 하나 더 넣고 실행한다.
+Add one more URL to the config and run.
 
 ```bash
 cat > /tmp/restage-research2.yaml <<'YAML'
@@ -973,9 +973,9 @@ YAML
 .build/debug/restage open /tmp/restage-research2.yaml
 ```
 
-Expected: `placed`, note는 "탭 1개 추가". 새 URL만 열리고 기존 탭은 그대로다.
+Expected: `placed`, with the note "1 tab added". Only the new URL opens and existing tabs stay.
 
-- [ ] **Step 6: 지원하지 않는 브라우저 확인**
+- [ ] **Step 6: Confirm an unsupported browser**
 
 ```bash
 cat > /tmp/restage-badbrowser.yaml <<'YAML'
@@ -991,28 +991,28 @@ YAML
 .build/debug/restage open /tmp/restage-badbrowser.yaml
 ```
 
-Expected: `skipped`, 사유는 "지원하지 않는 브라우저입니다. 지원: safari, chrome".
+Expected: `skipped`, with the reason "Unsupported browser. Supported: safari, chrome".
 
-- [ ] **Step 7: 결과 기록과 커밋**
+- [ ] **Step 7: Record the results and commit**
 
-`docs/superpowers/plans/2026-08-23-browser-tabs-results.md`에 각 단계의 실제 출력, 조정한 값과 근거, 새로 발견한 제약을 적는다.
+In `docs/superpowers/plans/2026-08-23-browser-tabs-results.md`, write the actual output of each step, the values adjusted and why, and any newly found constraints.
 
 ```bash
 git add examples docs
-git commit -m "docs: 브라우저 탭 제어 통합 검증 결과 기록"
+git commit -m "docs: record browser tab control integration verification results"
 ```
 
 ---
 
-## 완료 후 상태
+## State after completion
 
-- config에 선언한 URL이 브라우저 탭으로 열린다.
-- 반복 실행해도 창이 늘지 않고 탭이 중복되지 않는다.
-- 사용자가 따로 연 탭은 그대로 남는다.
-- 브라우저 창도 slot으로 배치할 수 있다.
+- URLs declared in the config open as browser tabs.
+- Repeated runs add no windows and no duplicate tabs.
+- Tabs the user opened separately stay.
+- A browser window can also be placed by slot.
 
-## 후속 사이클로 넘기는 것
+## Handed to follow-up cycles
 
-- 워크스페이스 이름 레지스트리와 `ws open <name>`, `ws list` (5단계)
-- 메뉴바 UI (6단계), 단축키 (7단계)
-- Space 지정. yabai 선택 의존.
+- Workspace name registry and `ws open <name>`, `ws list` (step 5)
+- Menu bar UI (step 6), hotkeys (step 7)
+- Space targeting. Optional yabai dependency.

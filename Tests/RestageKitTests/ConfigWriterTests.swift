@@ -42,7 +42,7 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
 
     let config = try roundTrip(draft)
     guard case .browser(let item) = config.screens[0].items[0] else {
-        Issue.record("browser 항목이 아닙니다")
+        Issue.record("not a browser item")
         return
     }
     #expect(item.app == AppID("Google Chrome"))
@@ -61,7 +61,7 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
 
     let config = try roundTrip(draft)
     guard case .browser(let item) = config.screens[0].items[0] else {
-        Issue.record("browser 항목이 아닙니다")
+        Issue.record("not a browser item")
         return
     }
     #expect(item.slot == nil)
@@ -78,7 +78,7 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
 
     let config = try roundTrip(draft)
     guard case .app(let item) = config.screens[0].items[0] else {
-        Issue.record("app 항목이 아닙니다")
+        Issue.record("not an app item")
         return
     }
     #expect(item.title == "시작 페이지")
@@ -95,7 +95,7 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
 
     let config = try roundTrip(draft)
     guard case .app(let item) = config.screens[0].items[0] else {
-        Issue.record("app 항목이 아닙니다")
+        Issue.record("not an app item")
         return
     }
     #expect(item.app == AppID("Weird: App, Name"))
@@ -117,8 +117,8 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
     #expect(!ConfigWriter.yaml(for: draft).contains("hotkey"))
 }
 
-/// 외장 모니터로 저장한 화면은 그 모니터가 없을 때를 대비해야 한다.
-/// 두 대에서 저장하고 한 대에서 여는 것이 흔한 일이다.
+/// A screen saved on an external monitor must account for that monitor being absent.
+/// Saving on two displays and opening on one is common.
 @Test func anExternalScreenIsWrittenWithAFallback() throws {
     let draft = WorkspaceDraft(
         name: "w",
@@ -132,7 +132,7 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
     #expect(try roundTrip(draft).screens[0].whenMissing == .fullscreen)
 }
 
-/// 주 모니터 화면에는 붙이지 않는다. 주 모니터가 없는 경우는 없다.
+/// Not attached to the primary monitor's screen. There is never a case without a primary monitor.
 @Test func aPrimaryScreenNeedsNoFallback() {
     let draft = WorkspaceDraft(
         name: "w",
@@ -142,8 +142,8 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
     #expect(!ConfigWriter.yaml(for: draft).contains("whenMissing"))
 }
 
-/// 시작 페이지뿐이던 브라우저는 주소 없이 브라우저로 남는다. 앱으로 격하되면 나중에
-/// 주소를 넣을 자리가 사라진다.
+/// A browser that only had a start page stays a browser without an address. If it were
+/// demoted to an app, there would be no place to add an address later.
 @Test func aBrowserWithoutAddressesStaysABrowser() throws {
     let draft = WorkspaceDraft(
         name: "w",
@@ -154,7 +154,7 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
         ])
     let config = try roundTrip(draft)
     guard case .browser(let browser) = config.screens[0].items[0] else {
-        Issue.record("브라우저가 아니다")
+        Issue.record("not a browser")
         return
     }
     #expect(browser.tabs.isEmpty)
@@ -191,7 +191,7 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
 
     let items = try roundTrip(draft).screens[0].items
     guard case .browser(let safari) = items[0], case .browser(let chrome) = items[1] else {
-        Issue.record("브라우저 항목이 아닙니다")
+        Issue.record("not a browser item")
         return
     }
     #expect(safari.fullscreen)
@@ -207,7 +207,7 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
 
     let config = try roundTrip(draft)
     guard case .app(let parsed) = config.screens[0].items[0] else {
-        Issue.record("app 항목이 아닙니다")
+        Issue.record("not an app item")
         return
     }
     #expect(parsed.open == "~/Desktop/project one")

@@ -9,8 +9,8 @@ private func labels(_ items: [ItemDraft]) -> [String] {
     DraftSelection.entries(in: draft(items)).map { DraftSelection.label(for: $0) }
 }
 
-/// 같은 앱의 이름 없는 창은 번호로 부른다. 실행할 때 그 순서대로 자리를 잡으므로
-/// 번호가 곧 사실이다.
+/// Unnamed windows of the same app are referred to by number. They are placed in that
+/// order at run time, so the number is the truth.
 @Test func unnamedWindowsOfOneAppAreNumbered() {
     #expect(labels([
         .app("Claude", slot: .q1), .app("Claude", slot: .q2), .app("Claude", slot: .q3),

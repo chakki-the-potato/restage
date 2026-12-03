@@ -54,7 +54,7 @@ private func resolved(_ query: String) -> String? {
 
 @Test func ambiguousQueryReportsCandidates() {
     guard case .ambiguous(let candidates) = InstalledApps.match("microsoft", in: fixture) else {
-        Issue.record("여러 앱이 걸려야 합니다")
+        Issue.record("multiple apps should match")
         return
     }
     #expect(candidates.map(\.name).sorted() == ["Microsoft Edge", "Microsoft Word"])

@@ -1,74 +1,74 @@
-# 워크스페이스 실행 루프 구현 계획
+# Workspace Run Loop Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 선언형 YAML 파일 하나로 워크스페이스를 복원한다. 1단계 엔진을 화면 단위 실행 루프로 조립하고 멀티 디스플레이를 지원한다.
+**Goal:** Restore a workspace from a single declarative YAML file. Assemble the stage 1 engine into a per-screen run loop and support multiple displays.
 
-**Architecture:** 파싱 → 해석 → 조정 → 보고의 4단 파이프라인. 앞 두 단계는 순수 함수라 실제 앱 없이 테스트한다. 조정 단계는 목표 상태와 현재 상태를 비교해 다른 것만 손대므로 멱등하다.
+**Architecture:** A four-stage pipeline of parse → resolve → reconcile → report. The first two stages are pure functions, so they are tested without real apps. The reconcile stage compares the target state with the current state and touches only what differs, so it is idempotent.
 
-**Tech Stack:** Swift 6.3, SwiftPM, swift-testing(툴체인 내장), Yams 5.x, ApplicationServices, AppKit.
+**Tech Stack:** Swift 6.3, SwiftPM, swift-testing (bundled with the toolchain), Yams 5.x, ApplicationServices, AppKit.
 
 **Spec:** `docs/superpowers/specs/2026-08-23-workspace-runner-design.md`
 
-**Branch:** `feat/workspace-runner` (PR #1의 `feat/window-placement-core` 위에 쌓임)
+**Branch:** `feat/workspace-runner` (stacked on PR #1's `feat/window-placement-core`)
 
 ---
 
-## 사전 확인 사항 (환경 검증 완료)
+## Preconditions (verified in the environment)
 
-계획을 쓰기 전에 실제로 확인한 사실이다.
+These facts were checked on a real machine before this plan was written.
 
-**1. Yams 5.4.0이 SwiftPM으로 해석되고 Swift 6 언어 모드에서 빌드된다.** `.package(url: "https://github.com/jpsim/Yams.git", from: "5.0.0")`.
+**1. Yams 5.4.0 resolves through SwiftPM and builds in Swift 6 language mode.** `.package(url: "https://github.com/jpsim/Yams.git", from: "5.0.0")`.
 
-**2. 다형 항목(`type: app` / `type: browser`) 디코딩이 커스텀 `init(from:)`으로 동작한다.** 아래 Task 1의 코드를 그대로 돌려 확인했다.
+**2. Decoding polymorphic items (`type: app` / `type: browser`) works with a custom `init(from:)`.** Verified by running the code of Task 1 below as written.
 
-**3. Yams의 오류 메시지에 경로가 포함된다.** 잘못된 slot을 넣으면 다음이 나온다.
+**3. Yams error messages include the path.** An invalid slot produces the following.
 
 ```
 DecodingError.dataCorrupted: Data was corrupted. Path: screens[0].items[0].slot.
 Debug description: Cannot initialize Slot from invalid String value bogus
 ```
 
-이 경로 정보가 사용자 config 오류를 짚는 데 핵심이므로 버리지 말고 메시지에 실어야 한다.
+This path information is what points at the error in a user's config, so do not discard it; carry it in the message.
 
-**4. Task 1의 코드는 컴파일 검증을 마쳤다.** `ConfigError`, `WorkspaceConfig`, `DisplaySelector`, `ItemConfig`를 스크래치 패키지에 넣고 Task 1의 테스트 8개를 실제로 돌려 전부 통과함을 확인했다. 특히 다음 둘이 확인 대상이었다.
+**4. The code of Task 1 has been compile-verified.** `ConfigError`, `WorkspaceConfig`, `DisplaySelector`, and `ItemConfig` were put into a scratch package and the 8 tests of Task 1 were run, and all passed. These two points in particular needed confirmation.
 
-- 커스텀 `ConfigError`를 `init(from:)`에서 던지면 Yams를 통과해 그대로 전파된다. `DecodingError`로 감싸이지 않는다.
-- `extension AppID: Decodable {}`만으로 `RawRepresentable` 합성이 동작한다. 1단계의 `CoreTypes.swift`를 수정할 필요가 없다.
+- A custom `ConfigError` thrown from `init(from:)` passes through Yams and propagates as is. It is not wrapped in `DecodingError`.
+- `extension AppID: Decodable {}` alone makes the `RawRepresentable` synthesis work. There is no need to modify stage 1's `CoreTypes.swift`.
 
-**5. 1~2단계에서 확인한 플랫폼 제약이 이 설계의 전제다.**
+**5. The platform constraints confirmed in stages 1-2 are the premises of this design.**
 
-- AX는 현재 Space의 창만 열거한다. `CGWindowListCopyWindowInfo(.optionAll)`은 Space와 무관하다.
-- 전체화면은 편도다. AX로 넣을 수는 있어도 뺄 수 없다.
-- AX 상수(`kAX*`)는 Swift 6 언어 모드에서 참조할 수 없다. 문자열 리터럴을 쓴다.
-- MainActor 클로저를 받는 유틸리티는 그 자신도 `@MainActor`여야 한다.
+- AX enumerates only the windows of the current Space. `CGWindowListCopyWindowInfo(.optionAll)` is independent of Space.
+- Full screen is one-way. AX can enter it but cannot exit it.
+- AX constants (`kAX*`) cannot be referenced in Swift 6 language mode. Use string literals.
+- A utility that takes a MainActor closure must itself be `@MainActor`.
 
 ---
 
-## 파일 구조
+## File Structure
 
-| 파일 | 책임 |
+| File | Responsibility |
 |---|---|
-| `Package.swift` | (수정) Yams 의존성 추가 |
-| `Sources/RestageKit/WorkspaceConfig.swift` | YAML 스키마 타입과 디코딩 |
-| `Sources/RestageKit/ConfigError.swift` | 파싱·검증 오류 |
-| `Sources/RestageKit/ConfigLoader.swift` | 파일 읽기, 디코딩, 의미 검증 |
-| `Sources/RestageKit/ScreenPlan.swift` | 해석된 목표 값 타입 |
-| `Sources/RestageKit/WorkspaceResolver.swift` | config + 디스플레이 → 목표 (순수) |
-| `Sources/RestageKit/ItemOutcome.swift` | 항목별 실행 결과 |
-| `Sources/RestageKitDarwin/DisplayCatalog.swift` | 화면 열거와 정렬 |
-| `Sources/RestageKitDarwin/CurrentState.swift` | Space 무관 현재 창 상태 조회 |
-| `Sources/RestageKitDarwin/WorkspaceRunner.swift` | 조정 루프 |
-| `Sources/RestageKitDarwin/WindowPlacer.swift` | (수정) 3단 적용 |
-| `Sources/restage/OpenCommand.swift` | `restage open <경로>` |
-| `Sources/restage/RunReport.swift` | 결과 표 |
-| `Tests/RestageKitTests/WorkspaceConfigTests.swift` | 스키마 디코딩 |
-| `Tests/RestageKitTests/ConfigLoaderTests.swift` | 검증 규칙 |
-| `Tests/RestageKitTests/WorkspaceResolverTests.swift` | 목표 해석 |
+| `Package.swift` | (modify) Add the Yams dependency |
+| `Sources/RestageKit/WorkspaceConfig.swift` | YAML schema types and decoding |
+| `Sources/RestageKit/ConfigError.swift` | Parse and validation errors |
+| `Sources/RestageKit/ConfigLoader.swift` | File reading, decoding, semantic validation |
+| `Sources/RestageKit/ScreenPlan.swift` | Resolved target value types |
+| `Sources/RestageKit/WorkspaceResolver.swift` | config + displays → targets (pure) |
+| `Sources/RestageKit/ItemOutcome.swift` | Per-item run result |
+| `Sources/RestageKitDarwin/DisplayCatalog.swift` | Screen enumeration and ordering |
+| `Sources/RestageKitDarwin/CurrentState.swift` | Space-independent current window state query |
+| `Sources/RestageKitDarwin/WorkspaceRunner.swift` | Reconcile loop |
+| `Sources/RestageKitDarwin/WindowPlacer.swift` | (modify) Three-step apply |
+| `Sources/restage/OpenCommand.swift` | `restage open <path>` |
+| `Sources/restage/RunReport.swift` | Result table |
+| `Tests/RestageKitTests/WorkspaceConfigTests.swift` | Schema decoding |
+| `Tests/RestageKitTests/ConfigLoaderTests.swift` | Validation rules |
+| `Tests/RestageKitTests/WorkspaceResolverTests.swift` | Target resolution |
 
 ---
 
-## Task 1: Yams 의존성과 스키마 타입
+## Task 1: Yams dependency and schema types
 
 **Files:**
 - Modify: `Package.swift`
@@ -76,11 +76,11 @@ Debug description: Cannot initialize Slot from invalid String value bogus
 - Create: `Sources/RestageKit/WorkspaceConfig.swift`
 - Test: `Tests/RestageKitTests/WorkspaceConfigTests.swift`
 
-`ConfigError`를 이 태스크에서 만드는 이유는 아래 스키마 코드가 이미 그것을 던지기 때문이다. 뒤 태스크로 미루면 이 태스크가 컴파일되지 않는다.
+`ConfigError` is created in this task because the schema code below already throws it. If it were deferred to a later task, this task would not compile.
 
-- [ ] **Step 1: Package.swift에 Yams 추가**
+- [ ] **Step 1: Add Yams to Package.swift**
 
-`RestageKit` 타겟에만 붙인다. `RestageKitDarwin`과 `restage`는 YAML을 몰라야 한다.
+Attach it to the `RestageKit` target only. `RestageKitDarwin` and `restage` must not know about YAML.
 
 ```swift
 // swift-tools-version:6.0
@@ -102,7 +102,7 @@ let package = Package(
 )
 ```
 
-- [ ] **Step 2: 실패하는 테스트 작성**
+- [ ] **Step 2: Write the failing tests**
 
 `Tests/RestageKitTests/WorkspaceConfigTests.swift`:
 
@@ -142,7 +142,7 @@ screens:
     let items = config.screens[0].items
     #expect(items.count == 2)
     guard case .app(let first) = items[0], case .app(let second) = items[1] else {
-        Issue.record("app 항목이 아님")
+        Issue.record("not an app item")
         return
     }
     #expect(first.app == AppID("cursor"))
@@ -154,7 +154,7 @@ screens:
 @Test func decodesBrowserItemWithTabs() throws {
     let config = try WorkspaceConfig.decode(yaml: sample)
     guard case .browser(let browser) = config.screens[1].items[0] else {
-        Issue.record("browser 항목이 아님")
+        Issue.record("not a browser item")
         return
     }
     #expect(browser.app == AppID("chrome"))
@@ -230,19 +230,19 @@ screens:
     """
     do {
         _ = try WorkspaceConfig.decode(yaml: yaml)
-        Issue.record("오류가 나지 않음")
+        Issue.record("no error was thrown")
     } catch {
         #expect("\\(error)".contains("slot"))
     }
 }
 ```
 
-- [ ] **Step 3: 테스트 실패 확인**
+- [ ] **Step 3: Confirm the tests fail**
 
 Run: `swift test --filter WorkspaceConfigTests`
-Expected: 컴파일 실패. `cannot find 'WorkspaceConfig' in scope`
+Expected: Compile failure. `cannot find 'WorkspaceConfig' in scope`
 
-- [ ] **Step 4: ConfigError 정의**
+- [ ] **Step 4: Define ConfigError**
 
 `Sources/RestageKit/ConfigError.swift`:
 
@@ -263,31 +263,31 @@ public enum ConfigError: Error, CustomStringConvertible {
     public var description: String {
         switch self {
         case .fileNotFound(let path):
-            return "config 파일을 찾을 수 없습니다: \(path)"
+            return "Cannot find the config file: \(path)"
         case .unreadable(let path, let underlying):
-            return "config 파일을 읽을 수 없습니다: \(path) — \(underlying)"
+            return "Cannot read the config file: \(path) — \(underlying)"
         case .malformed(let detail):
-            return "config 형식이 올바르지 않습니다. \(detail)"
+            return "The config format is invalid. \(detail)"
         case .unknownItemType(let type):
-            return "알 수 없는 항목 type입니다: \(type). 가능한 값: app, browser"
+            return "Unknown item type: \(type). Allowed values: app, browser"
         case .invalidDisplaySelector(let raw):
-            return "알 수 없는 display입니다: \(raw). 가능한 값: builtin, any, external-1 이상"
+            return "Unknown display: \(raw). Allowed values: builtin, any, external-1 or higher"
         case .emptyScreens:
-            return "screens가 비어 있습니다. 화면을 하나 이상 선언하세요"
+            return "screens is empty. Declare at least one screen"
         case .emptyItems(let screenID):
-            return "화면 '\(screenID)'의 items가 비어 있습니다"
+            return "The items of screen '\(screenID)' are empty"
         case .duplicateScreenID(let id):
-            return "화면 id가 중복됩니다: \(id)"
+            return "Duplicate screen id: \(id)"
         case .anchorNotInItems(let screenID, let anchor):
-            return "화면 '\(screenID)'의 anchor '\(anchor.rawValue)'가 그 화면의 items에 없습니다"
+            return "The anchor '\(anchor.rawValue)' of screen '\(screenID)' is not in that screen's items"
         }
     }
 }
 ```
 
-`malformed`의 `detail`에는 Yams가 준 메시지를 그대로 싣는다. 거기에 `screens[0].items[0].slot` 같은 경로가 들어 있어 사용자가 어디를 고쳐야 할지 알 수 있다.
+The `detail` of `malformed` carries the message from Yams as is. It contains a path such as `screens[0].items[0].slot`, so the user can tell where to fix.
 
-- [ ] **Step 5: 스키마 타입 구현**
+- [ ] **Step 5: Implement the schema types**
 
 `Sources/RestageKit/WorkspaceConfig.swift`:
 
@@ -337,7 +337,7 @@ public enum ScreenMode: String, Decodable, Sendable {
     case desktop
 }
 
-/// 어느 디스플레이에 배치할지. `external-N`의 N은 1부터 시작한다.
+/// Which display to place on. The N in `external-N` starts at 1.
 public enum DisplaySelector: Decodable, Sendable, Equatable {
     case builtin
     case external(index: Int)
@@ -409,23 +409,23 @@ extension ItemConfig: Decodable {
 extension AppID: Decodable {}
 ```
 
-`AppID`는 `RawRepresentable`이고 `RawValue`가 `String`이므로 `Decodable` 적합만 선언하면 합성이 따라온다. 1단계에서 만든 `CoreTypes.swift`는 건드리지 않는다.
+`AppID` is `RawRepresentable` with a `String` `RawValue`, so declaring `Decodable` conformance is enough for the synthesis to follow. Do not touch `CoreTypes.swift` from stage 1.
 
-- [ ] **Step 6: 테스트 통과 확인**
+- [ ] **Step 6: Confirm the tests pass**
 
 Run: `swift test --filter WorkspaceConfigTests`
-Expected: 9개 전부 PASS
+Expected: All 9 PASS
 
 Run: `swift build`
-Expected: 경고 0
+Expected: 0 warnings
 
-`rejectsInvalidSlot`이 실패하면 `Slot` 디코딩 오류가 `ConfigError`로 감싸이지 않은 것이다. `decode(yaml:)`의 catch 절을 확인한다.
+If `rejectsInvalidSlot` fails, the `Slot` decoding error was not wrapped in a `ConfigError`. Check the catch clause of `decode(yaml:)`.
 
-- [ ] **Step 7: 커밋**
+- [ ] **Step 7: Commit**
 
 ```bash
 git add Package.swift Package.resolved Sources/RestageKit/ConfigError.swift Sources/RestageKit/WorkspaceConfig.swift Tests/RestageKitTests/WorkspaceConfigTests.swift
-git commit -m "feat: YAML 워크스페이스 스키마 타입과 디코딩 추가"
+git commit -m "feat: add YAML workspace schema types and decoding"
 ```
 
 ---
@@ -436,9 +436,9 @@ git commit -m "feat: YAML 워크스페이스 스키마 타입과 디코딩 추�
 - Create: `Sources/RestageKit/ConfigLoader.swift`
 - Test: `Tests/RestageKitTests/ConfigLoaderTests.swift`
 
-`ConfigError`는 Task 1에서 이미 정의했다. 여기서는 파일 읽기와 의미 검증을 채운다.
+`ConfigError` was already defined in Task 1. Here we fill in file reading and semantic validation.
 
-- [ ] **Step 1: 실패하는 테스트 작성**
+- [ ] **Step 1: Write the failing tests**
 
 `Tests/RestageKitTests/ConfigLoaderTests.swift`:
 
@@ -547,12 +547,12 @@ private func load(_ yaml: String) throws -> WorkspaceConfig {
 }
 ```
 
-- [ ] **Step 2: 테스트 실패 확인**
+- [ ] **Step 2: Confirm the tests fail**
 
 Run: `swift test --filter ConfigLoaderTests`
-Expected: 컴파일 실패. `cannot find 'ConfigLoader' in scope`
+Expected: Compile failure. `cannot find 'ConfigLoader' in scope`
 
-- [ ] **Step 3: 구현**
+- [ ] **Step 3: Implement**
 
 `Sources/RestageKit/ConfigLoader.swift`:
 
@@ -573,7 +573,7 @@ public enum ConfigLoader {
         return try validated(WorkspaceConfig.decode(yaml: text))
     }
 
-    /// 스키마 디코딩이 잡지 못하는 의미 규칙을 검사한다.
+    /// Checks the semantic rules that schema decoding cannot catch.
     public static func validated(_ config: WorkspaceConfig) throws -> WorkspaceConfig {
         guard !config.screens.isEmpty else { throw ConfigError.emptyScreens }
 
@@ -597,40 +597,40 @@ public enum ConfigLoader {
 }
 ```
 
-- [ ] **Step 4: 테스트 통과 확인**
+- [ ] **Step 4: Confirm the tests pass**
 
 Run: `swift test --filter ConfigLoaderTests`
-Expected: 8개 전부 PASS
+Expected: All 8 PASS
 
 Run: `swift build`
-Expected: 경고 0
+Expected: 0 warnings
 
-- [ ] **Step 5: 커밋**
+- [ ] **Step 5: Commit**
 
 ```bash
 git add Sources/RestageKit/ConfigLoader.swift Tests/RestageKitTests/ConfigLoaderTests.swift
-git commit -m "feat: config 파일 로딩과 의미 검증 추가"
+git commit -m "feat: add config file loading and semantic validation"
 ```
 
 ---
 
-## Task 3: ScreenPlan과 WorkspaceResolver
+## Task 3: ScreenPlan and WorkspaceResolver
 
-이 태스크가 3단계의 핵심 순수 로직이다. config와 디스플레이 목록을 받아 구체적 목표 좌표를 계산한다.
+This task is the core pure logic of stage 3. It takes the config and the display list and computes concrete target coordinates.
 
 **Files:**
 - Create: `Sources/RestageKit/ScreenPlan.swift`
 - Create: `Sources/RestageKit/WorkspaceResolver.swift`
 - Test: `Tests/RestageKitTests/WorkspaceResolverTests.swift`
 
-- [ ] **Step 1: 값 타입 정의**
+- [ ] **Step 1: Define the value types**
 
 `Sources/RestageKit/ScreenPlan.swift`:
 
 ```swift
 import CoreGraphics
 
-/// 사용 가능한 디스플레이 목록. externals는 프레임 원점 기준으로 정렬되어 있어야 한다.
+/// List of available displays. externals must be sorted by frame origin.
 public struct DisplayList: Sendable {
     public let primary: DisplayInfo
     public let externals: [DisplayInfo]
@@ -641,7 +641,7 @@ public struct DisplayList: Sendable {
     }
 }
 
-/// 한 항목의 배치 목표. target은 AX 좌표계다.
+/// Placement target of one item. target is in the AX coordinate system.
 public struct Placement: Sendable, Equatable {
     public let app: AppID
     public let slot: Slot
@@ -654,7 +654,7 @@ public struct Placement: Sendable, Equatable {
     }
 }
 
-/// 이번 스코프에서 실행하지 않는 항목.
+/// Items not executed in this scope.
 public struct UnsupportedItem: Sendable, Equatable {
     public let app: AppID
     public let reason: String
@@ -686,7 +686,7 @@ public struct ResolvedWorkspace: Sendable {
 }
 ```
 
-- [ ] **Step 2: 실패하는 테스트 작성**
+- [ ] **Step 2: Write the failing tests**
 
 `Tests/RestageKitTests/WorkspaceResolverTests.swift`:
 
@@ -695,7 +695,7 @@ import Testing
 import CoreGraphics
 @testable import RestageKit
 
-// 내장 1728x1117, 가용 영역 (0,57,1728,1027). 외장 2560x1440이 내장 위쪽에 배치.
+// Built-in 1728x1117, available area (0,57,1728,1027). External 2560x1440 placed above the built-in.
 private let builtin = DisplayInfo(
     visibleFrame: CGRect(x: 0, y: 57, width: 1728, height: 1027), primaryMaxY: 1117)
 private let external = DisplayInfo(
@@ -833,12 +833,12 @@ private func resolve(_ yaml: String, _ displays: DisplayList) throws -> Resolved
 }
 ```
 
-- [ ] **Step 3: 테스트 실패 확인**
+- [ ] **Step 3: Confirm the tests fail**
 
 Run: `swift test --filter WorkspaceResolverTests`
-Expected: 컴파일 실패. `cannot find 'WorkspaceResolver' in scope`
+Expected: Compile failure. `cannot find 'WorkspaceResolver' in scope`
 
-- [ ] **Step 4: 구현**
+- [ ] **Step 4: Implement**
 
 `Sources/RestageKit/WorkspaceResolver.swift`:
 
@@ -846,8 +846,8 @@ Expected: 컴파일 실패. `cannot find 'WorkspaceResolver' in scope`
 import CoreGraphics
 
 public enum WorkspaceResolver {
-    /// config와 사용 가능한 디스플레이로 구체적 목표를 계산한다.
-    /// 요청한 디스플레이가 없는 화면은 건너뛰고 사유를 남긴다. 나머지 화면은 그대로 진행한다.
+    /// Computes concrete targets from the config and the available displays.
+    /// A screen whose requested display is missing is skipped and the reason is recorded. The other screens proceed as normal.
     public static func resolve(
         _ config: WorkspaceConfig, displays: DisplayList
     ) -> ResolvedWorkspace {
@@ -878,7 +878,7 @@ public enum WorkspaceResolver {
                 placements.append(Placement(app: app.app, slot: app.slot, target: target))
             case .browser(let browser):
                 unsupported.append(UnsupportedItem(
-                    app: browser.app, reason: "브라우저 탭 제어는 아직 구현되지 않았습니다"))
+                    app: browser.app, reason: "Browser tab control is not implemented yet"))
             }
         }
 
@@ -903,34 +903,34 @@ public enum WorkspaceResolver {
     private static func reason(forMissing selector: DisplaySelector) -> String {
         switch selector {
         case .builtin, .any:
-            return "주 디스플레이를 찾을 수 없습니다"
+            return "Cannot find the primary display"
         case .external(let index):
-            return "외장 디스플레이 \\(index)번이 연결되어 있지 않습니다"
+            return "External display \\(index) is not connected"
         }
     }
 }
 ```
 
-`resolve`는 throw하지 않는다. 검증은 `ConfigLoader.validated`에서 끝났고, 여기서 실패할 수 있는 것은 "디스플레이 없음"뿐인데 그것은 오류가 아니라 건너뛸 사유이기 때문이다.
+`resolve` does not throw. Validation ended in `ConfigLoader.validated`, and the only thing that can fail here is "no display", which is not an error but a reason to skip.
 
-테스트의 `resolve` 헬퍼가 `try`를 쓰는 것은 앞단의 `decode`와 `validated` 때문이다.
+The test's `resolve` helper uses `try` because of the preceding `decode` and `validated`.
 
-- [ ] **Step 5: 테스트 통과 확인**
+- [ ] **Step 5: Confirm the tests pass**
 
 Run: `swift test --filter WorkspaceResolverTests`
-Expected: 9개 전부 PASS
+Expected: All 9 PASS
 
 Run: `swift test`
-Expected: 기존 21개 + Task 1의 9개 + Task 2의 8개 + 이번 9개 = 47개 전부 PASS
+Expected: Existing 21 + Task 1's 9 + Task 2's 8 + this task's 9 = all 47 PASS
 
 Run: `swift build`
-Expected: 경고 0
+Expected: 0 warnings
 
-- [ ] **Step 6: 커밋**
+- [ ] **Step 6: Commit**
 
 ```bash
 git add Sources/RestageKit/ScreenPlan.swift Sources/RestageKit/WorkspaceResolver.swift Tests/RestageKitTests/WorkspaceResolverTests.swift
-git commit -m "feat: 워크스페이스 목표 상태 해석 추가"
+git commit -m "feat: add workspace target state resolution"
 ```
 
 ---
@@ -940,7 +940,7 @@ git commit -m "feat: 워크스페이스 목표 상태 해석 추가"
 **Files:**
 - Create: `Sources/RestageKit/ItemOutcome.swift`
 
-- [ ] **Step 1: 구현**
+- [ ] **Step 1: Implement**
 
 `Sources/RestageKit/ItemOutcome.swift`:
 
@@ -948,21 +948,21 @@ git commit -m "feat: 워크스페이스 목표 상태 해석 추가"
 import CoreGraphics
 
 public enum OutcomeStatus: String, Sendable {
-    /// 배치했다.
+    /// Placed.
     case placed
-    /// 이미 목표 상태여서 건드리지 않았다. 멱등성의 핵심이다.
+    /// Already in the target state, so it was not touched. The core of idempotency.
     case alreadySatisfied
-    /// 앱이 막았다. 최소 크기, 크기 고정, 전체화면 미지원.
+    /// Blocked by the app. Minimum size, fixed size, no full screen support.
     case constrained
-    /// 창이 다른 Space에 있어 접근할 수 없다.
+    /// The window is in another Space and cannot be reached.
     case unreachable
-    /// 그 외 실패. 앱 미설치, 실행 실패, 창 미등장.
+    /// Any other failure. App not installed, launch failure, window did not appear.
     case failed
-    /// 미구현 기능.
+    /// Unimplemented feature.
     case skipped
 
-    /// `constrained`를 성공으로 세는 이유는 고칠 수 없는 앱 동작이기 때문이다.
-    /// `unreachable`을 실패로 세는 이유는 사용자가 해당 Space로 이동하면 해소되기 때문이다.
+    /// `constrained` counts as success because it is app behavior that cannot be fixed.
+    /// `unreachable` counts as failure because it is resolved when the user moves to that Space.
     public var isSuccess: Bool {
         switch self {
         case .placed, .alreadySatisfied, .constrained: return true
@@ -973,7 +973,7 @@ public enum OutcomeStatus: String, Sendable {
 
 public struct ItemOutcome: Sendable {
     public let screenID: String
-    /// 화면 단위로 건너뛴 경우에는 앱이 없다.
+    /// For a screen-level skip there is no app.
     public let app: AppID?
     public let status: OutcomeStatus
     public let expected: CGRect?
@@ -994,16 +994,16 @@ public struct ItemOutcome: Sendable {
 }
 ```
 
-- [ ] **Step 2: 빌드**
+- [ ] **Step 2: Build**
 
 Run: `swift build`
-Expected: 경고 0
+Expected: 0 warnings
 
-- [ ] **Step 3: 커밋**
+- [ ] **Step 3: Commit**
 
 ```bash
 git add Sources/RestageKit/ItemOutcome.swift
-git commit -m "feat: 항목별 실행 결과 타입 추가"
+git commit -m "feat: add per-item run result type"
 ```
 
 ---
@@ -1013,9 +1013,9 @@ git commit -m "feat: 항목별 실행 결과 타입 추가"
 **Files:**
 - Create: `Sources/RestageKitDarwin/DisplayCatalog.swift`
 
-기존 `DisplayProvider`는 그대로 둔다. probe가 계속 쓴다.
+The existing `DisplayProvider` is left as is. The probe keeps using it.
 
-- [ ] **Step 1: 구현**
+- [ ] **Step 1: Implement**
 
 `Sources/RestageKitDarwin/DisplayCatalog.swift`:
 
@@ -1025,13 +1025,13 @@ import RestageKit
 
 @MainActor
 public enum DisplayCatalog {
-    /// 사용 가능한 디스플레이 목록.
+    /// List of available displays.
     ///
-    /// 외장 디스플레이는 프레임 원점 기준으로 정렬한다. `NSScreen.screens`의 배열 순서를
-    /// 그대로 쓰면 재부팅이나 연결 순서에 따라 `external-1`이 가리키는 화면이 바뀐다.
+    /// External displays are sorted by frame origin. If the array order of `NSScreen.screens` were
+    /// used as is, the screen `external-1` points to would change with reboots or connection order.
     ///
-    /// `primaryMaxY`는 모든 디스플레이에서 주 디스플레이의 값을 쓴다. AX 좌표계의 원점이
-    /// 주 디스플레이 좌상단이므로, 외장 디스플레이의 좌표도 같은 기준으로 변환해야 한다.
+    /// `primaryMaxY` uses the primary display's value for every display. The AX coordinate origin is
+    /// the top-left of the primary display, so external display coordinates must be converted against the same baseline.
     public static func current() -> DisplayList? {
         let screens = NSScreen.screens
         guard let primaryScreen = screens.first else { return nil }
@@ -1052,9 +1052,9 @@ public enum DisplayCatalog {
 }
 ```
 
-- [ ] **Step 2: 실제 값 확인**
+- [ ] **Step 2: Check real values**
 
-`Sources/restage/main.swift`를 임시로 교체해 실행한다. Task 9에서 정식 진입점으로 다시 바꾼다.
+Temporarily replace `Sources/restage/main.swift` and run it. Task 9 switches it back to the real entry point.
 
 ```swift
 import Foundation
@@ -1066,7 +1066,7 @@ guard AccessibilityPermission.isTrusted() else {
     exit(1)
 }
 guard let displays = DisplayCatalog.current() else {
-    print("디스플레이를 찾을 수 없습니다")
+    print("Cannot find a display")
     exit(1)
 }
 print("primary: visibleFrame=\(displays.primary.visibleFrame) primaryMaxY=\(displays.primary.primaryMaxY)")
@@ -1077,39 +1077,39 @@ for (index, external) in displays.externals.enumerated() {
 
 Run: `swift run restage`
 
-이 머신에는 디스플레이가 두 대 있다. 예상 출력은 다음과 같다.
+This machine has two displays. The expected output is as follows.
 
 ```
 primary: visibleFrame=(0.0, 57.0, 1728.0, 1027.0) primaryMaxY=1117.0
 external-1: visibleFrame=(-419.0, 1117.0, 2560.0, 1440.0) primaryMaxY=1117.0
 ```
 
-`external-1`의 `primaryMaxY`가 1117이 아니면 주 디스플레이 기준을 쓰지 않은 것이다.
+If the `primaryMaxY` of `external-1` is not 1117, the primary display baseline was not used.
 
-- [ ] **Step 3: 커밋**
+- [ ] **Step 3: Commit**
 
 ```bash
 git add Sources/RestageKitDarwin/DisplayCatalog.swift Sources/restage/main.swift
-git commit -m "feat: 멀티 디스플레이 열거와 정렬 추가"
+git commit -m "feat: add multi-display enumeration and ordering"
 ```
 
 ---
 
-## Task 6: WindowPlacer 3단 적용
+## Task 6: WindowPlacer three-step apply
 
 **Files:**
 - Modify: `Sources/RestageKitDarwin/WindowPlacer.swift`
 
-- [ ] **Step 1: 적용 순서 교체**
+- [ ] **Step 1: Replace the apply order**
 
-`WindowPlacer`의 `apply` 함수를 다음으로 교체한다. 기존 주석도 함께 바꾼다.
+Replace the `apply` function of `WindowPlacer` with the following. Change the existing comment as well.
 
 ```swift
-    /// position → size → position 3단 적용.
+    /// Three-step apply: position → size → position.
     ///
-    /// 크기부터 적용하면 창이 아직 원래 디스플레이에 있어 그 화면 경계로 clamp된다.
-    /// 첫 position으로 목표 화면에 진입시키고, size를 적용한 뒤, size 적용 중 밀린
-    /// position을 다시 맞춘다. 단일 디스플레이에서는 2단 적용과 결과가 같다.
+    /// Applying size first clamps the window to the boundary of the screen it is still on.
+    /// The first position moves it onto the target screen, size is applied, and the second position
+    /// corrects the drift that applying size caused. On a single display this is equivalent to a two-step apply.
     private static func apply(_ target: CGRect, to window: AXWindow) {
         window.setPosition(target.origin)
         window.setSize(target.size)
@@ -1117,17 +1117,17 @@ git commit -m "feat: 멀티 디스플레이 열거와 정렬 추가"
     }
 ```
 
-- [ ] **Step 2: 빌드와 단위 테스트**
+- [ ] **Step 2: Build and unit tests**
 
 Run: `swift build`
-Expected: 경고 0
+Expected: 0 warnings
 
 Run: `swift test`
-Expected: 기존 테스트 전부 PASS (좌표 계산은 영향받지 않는다)
+Expected: All existing tests PASS (coordinate math is not affected)
 
-- [ ] **Step 3: 1단계 회귀 확인**
+- [ ] **Step 3: Check for stage 1 regression**
 
-3단 적용이 단일 디스플레이 결과를 바꾸지 않아야 한다. probe로 확인한다.
+The three-step apply must not change single-display results. Confirm with the probe.
 
 ```bash
 caffeinate -d -i -t 600 &
@@ -1136,15 +1136,15 @@ caffeinate -d -i -t 600 &
 .build/debug/restage probe --app notion --slot q1 --warm-only
 ```
 
-Expected: 세 건 모두 `PASS`. 1단계 검증과 동일한 결과다.
+Expected: All three are `PASS`. The same result as stage 1 verification.
 
-`--warm-only`를 쓰는 이유는 콜드 스타트가 앱을 종료하기 때문이다. 회귀 확인에는 불필요하다.
+`--warm-only` is used because a cold start quits the app. It is unnecessary for the regression check.
 
-`FAIL`이 나오면 3단 적용이 단일 디스플레이에서 부작용을 낸 것이다. 두 번째 `setPosition`이 크기를 되돌리는지 실측 좌표를 확인한다.
+If `FAIL` appears, the three-step apply caused a side effect on a single display. Check the measured coordinates to see whether the second `setPosition` reverts the size.
 
-- [ ] **Step 4: 외장 디스플레이 배치 확인**
+- [ ] **Step 4: Check placement on the external display**
 
-이 머신에는 외장 디스플레이가 있으므로 실제로 확인할 수 있다. 임시로 `main.swift`를 교체해 Safari를 외장 디스플레이 왼쪽 절반에 배치한다.
+This machine has an external display, so this can be checked for real. Temporarily replace `main.swift` to place Safari on the left half of the external display.
 
 ```swift
 import Foundation
@@ -1152,11 +1152,11 @@ import RestageKit
 import RestageKitDarwin
 
 guard AccessibilityPermission.isTrusted(), !ScreenLock.isLocked() else {
-    print("접근성 권한 또는 화면 잠금 확인 필요")
+    print("Accessibility permission or screen lock needs checking")
     exit(1)
 }
 guard let displays = DisplayCatalog.current(), let external = displays.externals.first else {
-    print("외장 디스플레이가 없습니다")
+    print("There is no external display")
     exit(1)
 }
 
@@ -1168,34 +1168,34 @@ do {
     print("target=\(SlotGeometry.frame(for: .leftHalf, in: external.visibleFrame, primaryMaxY: external.primaryMaxY))")
     print("result=\(result)")
 } catch {
-    print("실패: \(error)")
+    print("Failed: \(error)")
     exit(1)
 }
 ```
 
 Run: `swift run restage`
 
-Expected: Safari가 외장 디스플레이 왼쪽 절반으로 이동하고 `result`가 `.ok`다. 목표 좌표의 y는 음수여야 한다. 외장 디스플레이가 주 디스플레이 위쪽에 있어 AX 좌표계에서 음수 영역이기 때문이다.
+Expected: Safari moves to the left half of the external display and `result` is `.ok`. The target y must be negative. The external display is above the primary display, so it is in the negative region of the AX coordinate system.
 
-`.failed`가 나오고 실측 좌표가 주 디스플레이 범위 안이면 3단 적용이 동작하지 않은 것이다.
+If `.failed` appears and the measured coordinates are inside the primary display's range, the three-step apply did not work.
 
-- [ ] **Step 5: 커밋**
+- [ ] **Step 5: Commit**
 
 ```bash
 git add Sources/RestageKitDarwin/WindowPlacer.swift Sources/restage/main.swift
-git commit -m "feat: 멀티 디스플레이용 3단 배치 적용"
+git commit -m "feat: apply three-step placement for multiple displays"
 ```
 
 ---
 
 ## Task 7: CurrentState
 
-목표 상태 판정을 담당한다. AX가 아니라 `CGWindowList`를 쓰는 것이 핵심이다.
+It handles target state detection. The key is to use `CGWindowList`, not AX.
 
 **Files:**
 - Create: `Sources/RestageKitDarwin/CurrentState.swift`
 
-- [ ] **Step 1: 구현**
+- [ ] **Step 1: Implement**
 
 `Sources/RestageKitDarwin/CurrentState.swift`:
 
@@ -1204,25 +1204,25 @@ import AppKit
 import CoreGraphics
 import RestageKit
 
-/// 현재 창 상태를 Space와 무관하게 조회한다.
+/// Queries the current window state independent of Space.
 ///
-/// AX를 쓰지 않는 이유는 AX가 현재 Space의 창만 열거하기 때문이다. 전체화면 앱은
-/// 전용 Space로 옮겨져 AX에서 사라지므로, AX로 판정하면 이미 목표를 달성한 앱을
-/// "창 없음"으로 오판한다. `CGWindowList`는 Space와 무관하게 창을 본다.
+/// AX is not used because AX enumerates only the windows of the current Space. A full screen app
+/// is moved to its own Space and disappears from AX, so deciding through AX would misjudge an app
+/// that already reached its target as "no window". `CGWindowList` sees windows regardless of Space.
 @MainActor
 public enum CurrentState {
     public static let tolerance: CGFloat = 2
 
-    /// 목표 사각형과 일치하는 창이 있는지.
+    /// Whether a window matching the target rectangle exists.
     public static func isPlaced(pid: Int32, target: CGRect) -> Bool {
         windowRects(pid: pid).contains { matches($0, target) }
     }
 
-    /// 해당 디스플레이를 가득 채우는 창이 있는지. 전체화면 달성 판정에 쓴다.
+    /// Whether a window filling that display exists. Used to decide whether full screen was reached.
     ///
-    /// 전체화면 창은 메뉴바 영역까지 덮으므로 `visibleFrame`이 아니라 디스플레이 전체
-    /// 높이를 기준으로 삼는다. 앱마다 여백 처리가 달라 폭과 높이 각각 90% 이상이면
-    /// 전체화면으로 본다.
+    /// A full screen window also covers the menu bar area, so the baseline is the full display
+    /// height, not `visibleFrame`. Apps handle margins differently, so a window counts as
+    /// full screen if both width and height are at least 90%.
     public static func isFullScreen(pid: Int32, on display: DisplayInfo) -> Bool {
         let width = display.visibleFrame.width
         let height = display.visibleFrame.height
@@ -1231,7 +1231,7 @@ public enum CurrentState {
         }
     }
 
-    /// 해당 프로세스가 가진 창의 개수. 0이 아닌데 AX가 못 보면 다른 Space에 있다는 뜻이다.
+    /// Number of windows the process has. If it is non-zero but AX cannot see them, they are in another Space.
     public static func windowCount(pid: Int32) -> Int {
         windowRects(pid: pid).count
     }
@@ -1259,11 +1259,11 @@ public enum CurrentState {
 }
 ```
 
-`CGWindowList`의 좌표는 AX와 같은 top-left 원점이므로 변환이 필요 없다. 1단계에서 Safari 창을 두 경로로 조회해 확인한 사실이다.
+`CGWindowList` coordinates have the same top-left origin as AX, so no conversion is needed. This was confirmed in stage 1 by querying a Safari window through both paths.
 
-- [ ] **Step 2: 실제 값 확인**
+- [ ] **Step 2: Check real values**
 
-임시 `main.swift`로 확인한다.
+Check with a temporary `main.swift`.
 
 ```swift
 import Foundation
@@ -1279,10 +1279,10 @@ for name in ["safari", "chrome", "notion"] {
     do {
         let bundleID = try AppRegistry.bundleID(for: AppID(name))
         guard let app = AppLauncher.runningApplication(bundleID: bundleID) else {
-            print("\(name): 미실행"); continue
+            print("\(name): not running"); continue
         }
         let pid = app.processIdentifier
-        print("\(name): 창 \(CurrentState.windowCount(pid: pid))개 "
+        print("\(name): \(CurrentState.windowCount(pid: pid)) windows "
             + "isPlaced=\(CurrentState.isPlaced(pid: pid, target: target)) "
             + "isFullScreen=\(CurrentState.isFullScreen(pid: pid, on: displays.primary))")
     } catch {
@@ -1293,13 +1293,13 @@ for name in ["safari", "chrome", "notion"] {
 
 Run: `swift run restage`
 
-먼저 `.build/debug/restage probe --app safari --slot left-half --warm-only`로 Safari를 좌측 절반에 배치한 뒤 실행하면 Safari의 `isPlaced`가 `true`여야 한다.
+First place Safari on the left half with `.build/debug/restage probe --app safari --slot left-half --warm-only`, then run this; Safari's `isPlaced` should be `true`.
 
-- [ ] **Step 3: 커밋**
+- [ ] **Step 3: Commit**
 
 ```bash
 git add Sources/RestageKitDarwin/CurrentState.swift Sources/restage/main.swift
-git commit -m "feat: Space 무관 현재 창 상태 조회 추가"
+git commit -m "feat: add Space-independent current window state query"
 ```
 
 ---
@@ -1309,7 +1309,7 @@ git commit -m "feat: Space 무관 현재 창 상태 조회 추가"
 **Files:**
 - Create: `Sources/RestageKitDarwin/WorkspaceRunner.swift`
 
-- [ ] **Step 1: 구현**
+- [ ] **Step 1: Implement**
 
 `Sources/RestageKitDarwin/WorkspaceRunner.swift`:
 
@@ -1380,7 +1380,7 @@ public struct WorkspaceRunner {
         if isSatisfied(placement, handle: handle, screen: screen) {
             return ItemOutcome(
                 screenID: screen.id, app: placement.app, status: .alreadySatisfied,
-                expected: placement.target, detail: "이미 목표 상태")
+                expected: placement.target, detail: "Already in the target state")
         }
 
         let window: WindowHandle
@@ -1403,10 +1403,10 @@ public struct WorkspaceRunner {
         return outcome(from: fullScreenResult, placement: placement, screen: screen)
     }
 
-    /// 이미 목표 상태인지 판정한다. 이것이 멱등성의 핵심이다.
+    /// Decides whether it is already in the target state. This is the core of idempotency.
     ///
-    /// 전체화면 목표는 AX로 판정할 수 없다. 전체화면 앱의 창은 다른 Space에 있어
-    /// `AXWindows`가 비어 있기 때문이다. `CurrentState`가 `CGWindowList`로 판정한다.
+    /// A full screen target cannot be decided through AX. The window of a full screen app is in another Space,
+    /// so `AXWindows` is empty. `CurrentState` decides through `CGWindowList`.
     private func isSatisfied(
         _ placement: Placement, handle: ProcessHandle, screen: ScreenPlan
     ) -> Bool {
@@ -1436,7 +1436,7 @@ public struct WorkspaceRunner {
         }
     }
 
-    /// 전체가 끝난 뒤 첫 화면의 anchor로 최종 포커스를 준다.
+    /// After everything finishes, gives final focus to the anchor of the first screen.
     private func focusFirstAnchor(_ resolved: ResolvedWorkspace) async {
         guard let screen = resolved.screens.first,
               let anchor = screen.anchor,
@@ -1447,32 +1447,32 @@ public struct WorkspaceRunner {
 }
 ```
 
-`AXWindow.setApplicationFrontmost`는 `RestageKitDarwin` 안에 있고 `WorkspaceRunner`도 같은 모듈이므로 `internal` 그대로 쓸 수 있다. 접근 수준을 올리지 않는다.
+`AXWindow.setApplicationFrontmost` is inside `RestageKitDarwin` and `WorkspaceRunner` is in the same module, so it can be used as `internal`. Do not raise the access level.
 
-포커스에 `NSRunningApplication.activate()`를 쓰지 않는 이유는 1단계에서 확인했듯 호출하는 쪽이 GUI 앱이 아니면 macOS가 무시하기 때문이다. AX 경로만 동작한다.
+Focus does not use `NSRunningApplication.activate()` because, as confirmed in stage 1, macOS ignores it when the caller is not a GUI app. Only the AX path works.
 
-- [ ] **Step 2: 빌드**
+- [ ] **Step 2: Build**
 
 Run: `swift build`
-Expected: 경고 0
+Expected: 0 warnings
 
-- [ ] **Step 3: 커밋**
+- [ ] **Step 3: Commit**
 
 ```bash
 git add Sources/RestageKitDarwin
-git commit -m "feat: 워크스페이스 조정 루프 추가"
+git commit -m "feat: add workspace reconcile loop"
 ```
 
 ---
 
-## Task 9: OpenCommand와 RunReport
+## Task 9: OpenCommand and RunReport
 
 **Files:**
 - Create: `Sources/restage/RunReport.swift`
 - Create: `Sources/restage/OpenCommand.swift`
 - Modify: `Sources/restage/main.swift`
 
-- [ ] **Step 1: RunReport 구현**
+- [ ] **Step 1: Implement RunReport**
 
 `Sources/restage/RunReport.swift`:
 
@@ -1483,7 +1483,7 @@ import RestageKit
 
 enum RunReport {
     static func render(workspace: String, outcomes: [ItemOutcome]) -> String {
-        var lines: [String] = ["워크스페이스: \(workspace)", ""]
+        var lines: [String] = ["Workspace: \(workspace)", ""]
         lines.append(
             pad("SCREEN", 12) + pad("APP", 12) + pad("RESULT", 18)
             + pad("EXPECTED", 23) + pad("ACTUAL", 23) + "NOTE")
@@ -1511,8 +1511,8 @@ enum RunReport {
             return "\(key) \(count)"
         }
         let failures = outcomes.filter { !$0.status.isSuccess }
-        let verdict = failures.isEmpty ? "완료" : "완료 (실패 \(failures.count)건)"
-        return "\(parts.joined(separator: " / "))  총 \(outcomes.count)건 — \(verdict)"
+        let verdict = failures.isEmpty ? "Done" : "Done (\(failures.count) failed)"
+        return "\(parts.joined(separator: " / "))  \(outcomes.count) total — \(verdict)"
     }
 
     static func hasFailure(_ outcomes: [ItemOutcome]) -> Bool {
@@ -1529,7 +1529,7 @@ enum RunReport {
 }
 ```
 
-- [ ] **Step 2: OpenCommand 구현**
+- [ ] **Step 2: Implement OpenCommand**
 
 `Sources/restage/OpenCommand.swift`:
 
@@ -1550,7 +1550,7 @@ enum OpenCommand {
             return 1
         }
         guard let displays = DisplayCatalog.current() else {
-            print("디스플레이 정보를 조회할 수 없습니다")
+            print("Cannot read display info")
             return 1
         }
 
@@ -1571,9 +1571,9 @@ enum OpenCommand {
 }
 ```
 
-config 오류는 종료 코드 2, 실행 중 실패는 1로 구분한다. 전자는 사용자가 파일을 고쳐야 하고 후자는 환경 문제다.
+A config error exits with code 2 and a failure during the run exits with 1. The former needs the user to fix the file; the latter is an environment problem.
 
-- [ ] **Step 3: main.swift 교체**
+- [ ] **Step 3: Replace main.swift**
 
 `Sources/restage/main.swift`:
 
@@ -1582,20 +1582,20 @@ import Foundation
 import RestageKitDarwin
 
 let usage = """
-restage — 워크스페이스 복원 도구
+restage — workspace restore tool
 
-사용법:
+Usage:
   restage open <config.yaml>
   restage probe [--slot <slot>] [--app <name>] [--fullscreen] [--warm-only]
 
-open 옵션:
-  <config.yaml>   워크스페이스 config 파일 경로
+open options:
+  <config.yaml>   Path to the workspace config file
 
-probe 옵션:
-  --slot <slot>   배치할 위치. 기본값 left-half
-  --app <name>    단일 앱만 검증. 기본값은 표본 전부
-  --fullscreen    배치 후 전체화면 전환까지 검증
-  --warm-only     콜드 스타트를 건너뛴다. 앱을 종료하지 않고 현재 상태 그대로 검증
+probe options:
+  --slot <slot>   Where to place. Default left-half
+  --app <name>    Verify a single app only. Default is all samples
+  --fullscreen    Also verify the switch to full screen after placement
+  --warm-only     Skip cold start. Verify the current state as is, without quitting the app
 """
 
 let arguments = Array(CommandLine.arguments.dropFirst())
@@ -1608,7 +1608,7 @@ guard let command = arguments.first else {
 switch command {
 case "open":
     guard arguments.count >= 2 else {
-        print("open 뒤에 config 파일 경로가 필요합니다")
+        print("open needs a config file path after it")
         print("")
         print(usage)
         exit(2)
@@ -1627,57 +1627,57 @@ case "probe":
         exit(2)
     }
 default:
-    print("알 수 없는 명령: \(command)")
+    print("Unknown command: \(command)")
     print("")
     print(usage)
     exit(2)
 }
 ```
 
-- [ ] **Step 4: 인자 처리 확인**
+- [ ] **Step 4: Check argument handling**
 
 Run: `swift build`
-Expected: 경고 0
+Expected: 0 warnings
 
 Run: `.build/debug/restage`
-Expected: usage 출력, 종료 코드 2
+Expected: usage printed, exit code 2
 
 Run: `.build/debug/restage open`
-Expected: "open 뒤에 config 파일 경로가 필요합니다", 종료 코드 2
+Expected: "open needs a config file path after it", exit code 2
 
 Run: `.build/debug/restage open /nonexistent.yaml`
-Expected: "config 파일을 찾을 수 없습니다: /nonexistent.yaml", 종료 코드 2
+Expected: "Cannot find the config file: /nonexistent.yaml", exit code 2
 
-- [ ] **Step 5: 커밋**
+- [ ] **Step 5: Commit**
 
 ```bash
 git add Sources/restage
-git commit -m "feat: restage open 명령과 결과 표 추가"
+git commit -m "feat: add restage open command and result table"
 ```
 
 ---
 
-## Task 10: 통합 검증 게이트
+## Task 10: Integration verification gate
 
-코드를 쓰는 태스크가 아니라 실제로 동작하게 만드는 태스크다.
+This is not a code-writing task; it is the task of making it actually work.
 
 **Files:**
 - Create: `examples/dev.yaml`
 - Create: `examples/two-screens.yaml`
 - Create: `docs/superpowers/plans/2026-08-23-workspace-runner-results.md`
 
-**이 태스크는 사용자의 앱을 실행하고 창을 옮긴다.** 전체화면은 되돌릴 수 없으므로 `mode: desktop` 위주로 구성하고 전체화면은 마지막에 한 번만 확인한다.
+**This task launches the user's apps and moves windows.** Full screen cannot be undone, so build the checks mostly around `mode: desktop` and check full screen only once at the end.
 
-- [ ] **Step 1: 검증 환경 준비**
+- [ ] **Step 1: Prepare the verification environment**
 
 ```bash
 osascript -e 'tell application "Rectangle" to quit' 2>/dev/null || true
 caffeinate -d -i -t 1800 &
 ```
 
-Rectangle이 실행 중이면 배치 직후 창을 다시 잡아 측정이 오염된다. 화면 잠금은 AX 조회를 전부 실패시킨다. 둘 다 1~2단계에서 실제로 겪은 문제다.
+If Rectangle is running, it grabs the window again right after placement and contaminates the measurement. A locked screen makes every AX query fail. Both are problems actually hit in stages 1-2.
 
-- [ ] **Step 2: 단일 화면 config 작성과 실행**
+- [ ] **Step 2: Write and run a single-screen config**
 
 `examples/dev.yaml`:
 
@@ -1695,19 +1695,19 @@ screens:
 
 Run: `.build/debug/restage open examples/dev.yaml`
 
-Expected: Safari가 좌측 절반, Notion이 우측 절반에 배치되고 두 항목 모두 `placed`. 마지막에 Safari가 최전면.
+Expected: Safari is placed on the left half and Notion on the right half, and both items are `placed`. Safari is frontmost at the end.
 
-- [ ] **Step 3: 멱등성 확인**
+- [ ] **Step 3: Check idempotency**
 
-같은 명령을 한 번 더 실행한다.
+Run the same command once more.
 
 Run: `.build/debug/restage open examples/dev.yaml`
 
-Expected: 두 항목 모두 `alreadySatisfied`. 창이 움직이지 않는다.
+Expected: Both items are `alreadySatisfied`. No window moves.
 
-`placed`가 다시 나오면 `CurrentState.isPlaced`의 tolerance 판정이 어긋난 것이다. 실측 좌표와 목표 좌표를 비교한다. 1단계에서 관측했듯 일부 앱은 요청한 높이보다 1pt 작게 안착하므로, tolerance 2pt 안에 들어와야 한다.
+If `placed` appears again, the tolerance check of `CurrentState.isPlaced` is off. Compare the measured coordinates with the target coordinates. As observed in stage 1, some apps settle 1pt shorter than the requested height, so the result must fall within the 2pt tolerance.
 
-- [ ] **Step 4: 2화면 config 작성과 실행**
+- [ ] **Step 4: Write and run a two-screen config**
 
 `examples/two-screens.yaml`:
 
@@ -1731,13 +1731,13 @@ screens:
 
 Run: `.build/debug/restage open examples/two-screens.yaml`
 
-Expected: Chrome이 외장 디스플레이 전체를 채운다. 세 항목 모두 `placed`.
+Expected: Chrome fills the whole external display. All three items are `placed`.
 
-Chrome의 실측 좌표 y가 음수여야 한다. 외장 디스플레이가 주 디스플레이 위쪽에 있기 때문이다. 양수가 나오면 `DisplayCatalog`가 `primaryMaxY`를 잘못 계산한 것이다.
+The measured y of Chrome must be negative, because the external display is above the primary display. If it is positive, `DisplayCatalog` miscalculated `primaryMaxY`.
 
-- [ ] **Step 5: 부분 실패 확인**
+- [ ] **Step 5: Check partial failure**
 
-존재하지 않는 앱과 연결되지 않은 디스플레이를 포함한 config로 나머지가 완료되는지 확인한다. 임시 파일을 쓰고 커밋하지 않는다.
+Check that the rest completes with a config that includes a nonexistent app and a disconnected display. Use a temporary file and do not commit it.
 
 ```bash
 cat > /tmp/restage-partial.yaml <<'YAML'
@@ -1759,14 +1759,14 @@ YAML
 
 Expected:
 
-- Safari는 `placed`
-- `nonexistent-app`은 `failed`, 사유는 "레지스트리에 없는 앱입니다"
-- `missing` 화면은 `skipped`, 사유는 "외장 디스플레이 9번이 연결되어 있지 않습니다"
-- 종료 코드 1
+- Safari is `placed`
+- `nonexistent-app` is `failed`, with the reason "App is not in the registry"
+- The `missing` screen is `skipped`, with the reason "External display 9 is not connected"
+- Exit code 1
 
-한 항목의 실패가 나머지를 막지 않는 것이 이 단계의 확인 대상이다.
+What this step checks is that one item's failure does not block the rest.
 
-- [ ] **Step 6: 브라우저 항목 확인**
+- [ ] **Step 6: Check the browser item**
 
 ```bash
 cat > /tmp/restage-browser.yaml <<'YAML'
@@ -1784,11 +1784,11 @@ YAML
 .build/debug/restage open /tmp/restage-browser.yaml
 ```
 
-Expected: Safari는 `placed`, Chrome 항목은 `skipped`이며 사유가 "브라우저 탭 제어는 아직 구현되지 않았습니다".
+Expected: Safari is `placed` and the Chrome item is `skipped` with the reason "Browser tab control is not implemented yet".
 
-조용히 무시되지 않고 결과에 드러나는 것이 확인 대상이다.
+What is checked is that it is not silently ignored but shows up in the result.
 
-- [ ] **Step 7: 전체화면 확인 (1회만)**
+- [ ] **Step 7: Check full screen (once only)**
 
 ```bash
 cat > /tmp/restage-fs.yaml <<'YAML'
@@ -1803,43 +1803,43 @@ YAML
 .build/debug/restage open /tmp/restage-fs.yaml
 ```
 
-Expected: Safari가 전체화면이 되고 `placed`.
+Expected: Safari goes full screen and is `placed`.
 
-이어서 같은 명령을 한 번 더 실행한다.
+Then run the same command once more.
 
-Expected: `alreadySatisfied`. 이것이 전체화면 멱등성의 확인이다. AX로는 전체화면 앱의 창을 볼 수 없으므로, `CurrentState.isFullScreen`이 `CGWindowList`로 올바르게 판정해야만 통과한다.
+Expected: `alreadySatisfied`. This is the check of full screen idempotency. AX cannot see the window of a full screen app, so this passes only if `CurrentState.isFullScreen` decides correctly through `CGWindowList`.
 
-**이 단계는 Safari를 전체화면에 남긴다.** 확인 후 `ctrl+cmd+F`로 직접 해제한다. AX로는 해제할 수 없다.
+**This step leaves Safari in full screen.** After checking, exit it yourself with `ctrl+cmd+F`. It cannot be exited through AX.
 
-- [ ] **Step 8: 결과 기록**
+- [ ] **Step 8: Record results**
 
-`docs/superpowers/plans/2026-08-23-workspace-runner-results.md`에 다음을 적는다.
+Write the following in `docs/superpowers/plans/2026-08-23-workspace-runner-results.md`.
 
-- 각 단계의 실제 출력 표
-- 멱등성 확인 결과 (2회차가 전부 `alreadySatisfied`인지)
-- 외장 디스플레이 배치의 실측 좌표
-- 조정한 상수와 그 근거
-- 새로 발견한 제약
+- The actual output table of each step
+- The idempotency check result (whether the second run is all `alreadySatisfied`)
+- The measured coordinates of the external display placement
+- The constants adjusted and their basis
+- Newly found constraints
 
-- [ ] **Step 9: 커밋**
+- [ ] **Step 9: Commit**
 
 ```bash
 git add examples docs
-git commit -m "docs: 워크스페이스 실행 루프 통합 검증 결과 기록"
+git commit -m "docs: record workspace run loop integration verification results"
 ```
 
 ---
 
-## 완료 후 상태
+## State after completion
 
-- `restage open <config.yaml>`으로 워크스페이스를 복원할 수 있다.
-- 같은 명령을 반복해도 결과가 같고 창이 불필요하게 움직이지 않는다.
-- 멀티 디스플레이가 동작한다.
-- 순수 로직(파싱, 검증, 해석)이 단위 테스트로 덮여 있다.
+- `restage open <config.yaml>` can restore a workspace.
+- Repeating the same command gives the same result and windows do not move needlessly.
+- Multiple displays work.
+- The pure logic (parsing, validation, resolution) is covered by unit tests.
 
-## 후속 사이클로 넘기는 것
+## Deferred to later cycles
 
-- 브라우저 탭 제어 (4단계). Apple Events 권한이 대상 앱별로 필요하다.
-- 워크스페이스 이름 레지스트리와 `ws open <name>`, `ws list` (5단계). config 파일 위치 규약도 그때 정한다.
-- 메뉴바 UI (6단계), 단축키 (7단계).
-- Space 지정. yabai 선택 의존.
+- Browser tab control (stage 4). Apple Events permission is needed per target app.
+- Workspace name registry, `ws open <name>`, and `ws list` (stage 5). The config file location convention is also decided then.
+- Menu bar UI (stage 6), hotkeys (stage 7).
+- Space targeting. yabai as an optional dependency.

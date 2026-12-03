@@ -17,12 +17,12 @@ jobs:
       - name: Test
         run: swift test
 
-      # 화면에 보이는 문구가 소스에 박히면 번역할 방법이 없다. 주석과 언어 이름은 제외한다.
+      # User-visible text hardcoded in source cannot be translated. Comments and language names are excluded.
       - name: Check for hardcoded strings
         run: scripts/check-hardcoded-strings.sh
 
-      # 번들 조립이 깨지면 릴리스 때가 아니라 여기서 걸려야 한다.
-      # 서명은 러너에 인증서가 없으므로 adhoc으로 떨어진다.
+      # A broken bundle assembly should be caught here, not at release time.
+      # Signing falls back to adhoc because the runner has no certificate.
       - name: Check the app bundle
         run: |
           scripts/make-release.sh 0.0.0-ci
@@ -33,9 +33,10 @@ jobs:
           test -f "$RUNNER_TEMP/unzip/restage.app/Contents/Resources/ko.lproj/InfoPlist.strings"
           codesign --verify --strict "$RUNNER_TEMP/unzip/restage.app"
 
-      # 설치 스크립트와 수식은 bin/restage를 앱 번들 안으로 심볼릭 링크한다. 링크로
-      # 실행하면 Bundle.main이 링크가 놓인 폴더를 가리켜 번역 자원도 Info.plist도
-      # 찾지 못한다. 실제로 그렇게 죽었다. 링크로 한 번 불러 본다.
+      # The install script and formula symlink bin/restage into the app bundle. Running
+      # through the symlink makes Bundle.main point at the folder holding the link, so
+      # neither the localization resources nor Info.plist are found. It crashed exactly
+      # that way before. Invoke it once through a symlink.
       - name: Run through a symlink
         run: |
           mkdir -p "$RUNNER_TEMP/bin"

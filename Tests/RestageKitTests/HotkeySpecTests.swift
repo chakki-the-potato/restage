@@ -44,7 +44,7 @@ import Testing
 @Test func errorMessageNamesTheOffendingInput() {
     do {
         _ = try HotkeySpec.parse("hyper+1")
-        Issue.record("오류가 나지 않음")
+        Issue.record("no error was raised")
     } catch {
         #expect("\(error)".contains("hyper"))
     }

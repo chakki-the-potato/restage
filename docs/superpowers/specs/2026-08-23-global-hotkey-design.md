@@ -1,60 +1,60 @@
-# restage 7단계 설계 — 전역 단축키
+# restage Stage 7 Design — Global Hotkeys
 
-작성일: 2026-08-23
-스코프: 전체 스펙 8절 작업 순서의 7단계
-선행: `2026-08-23-menubar-ui-design.md` (6단계)
-상태: 승인됨
+Date: 2026-08-23
+Scope: Stage 7 of the work order in section 8 of the full spec
+Prerequisite: `2026-08-23-menubar-ui-design.md` (Stage 6)
+Status: Approved
 
-## 1. 목표
+## 1. Goal
 
-config의 `hotkey` 필드를 실제로 등록해 키 하나로 워크스페이스를 복원한다.
+Register the `hotkey` field in the config so one key restores a workspace.
 
 ```yaml
 workspace: dev
 hotkey: "ctrl+alt+cmd+1"
 ```
 
-완료 기준은 다음과 같다.
+Completion criteria:
 
-- 메뉴바가 떠 있는 동안 등록된 단축키가 동작한다.
-- 잘못된 `hotkey` 문자열은 조용히 무시되지 않고 오류로 보고된다.
-- 다른 앱과 충돌해 등록에 실패하면 그 워크스페이스만 건너뛰고 사유를 남긴다.
-- 메뉴에 등록된 단축키가 표시된다.
+- Registered hotkeys work while the menu bar is running.
+- An invalid `hotkey` string is reported as an error, not silently ignored.
+- If registration fails because of a conflict with another app, only that workspace is skipped and the reason is recorded.
+- The menu shows the registered hotkey.
 
-## 2. Carbon을 쓰는 이유
+## 2. Why Carbon
 
-`RegisterEventHotKey`(Carbon HIToolbox)로 등록한다. 이 머신에서 실제로 확인했다.
+Register with `RegisterEventHotKey` (Carbon HIToolbox). We confirmed this on this machine.
 
 ```
 InstallEventHandler status=0
 RegisterEventHotKey status=0 ref=true
->>> 단축키 눌림! id=1
+>>> hotkey pressed! id=1
 ```
 
-**추가 권한이 필요 없다.** 접근성 권한과 무관하게 동작한다.
+**No extra permission is needed.** It works regardless of the Accessibility permission.
 
-대안을 채택하지 않은 이유는 다음과 같다.
+Alternatives we did not adopt:
 
-- `NSEvent.addGlobalMonitorForEvents`는 접근성 권한이 필요하고 이벤트를 소비하지 못한다. 다른 앱에도 키가 전달된다.
-- `CGEvent` 탭은 접근성 권한이 필요하고 시스템 전체 키 입력을 가로채므로 과한 권한이다.
+- `NSEvent.addGlobalMonitorForEvents` needs the Accessibility permission and cannot consume events. The key is also delivered to other apps.
+- A `CGEvent` tap needs the Accessibility permission and intercepts all system-wide key input, which is excessive permission.
 
-Carbon API가 오래됐지만 전역 단축키에는 여전히 표준 경로이며, 대체 공개 API가 없다.
+The Carbon API is old, but it is still the standard path for global hotkeys, and there is no public replacement.
 
-### 2.1 합성 키 입력으로 발화한다
+### 2.1 Synthetic key input fires it
 
-검증 중 확인한 사실이다. 합성 키 입력(`osascript key code`)으로도 Carbon 단축키가 발화했다.
+We confirmed this during verification. Synthetic key input (`osascript key code`) also fired the Carbon hotkey.
 
-3단계에서 Space 전환 단축키는 합성 입력으로 동작하지 않았다. 그것은 시스템이 처리하는 단축키라 합성 이벤트를 무시하기 때문이다. Carbon 단축키는 앱 수준 등록이라 일반 이벤트 경로를 탄다.
+In Stage 3, the Space switch shortcut did not work with synthetic input. That is a system-handled shortcut, so it ignores synthetic events. A Carbon hotkey is an app-level registration, so it goes through the normal event path.
 
-덕분에 **7단계는 자동 검증이 가능하다.** 6단계 메뉴바처럼 사람이 클릭해야만 확인되는 부분이 없다.
+As a result, **Stage 7 can be verified automatically.** There is no part that can only be confirmed by a person clicking, as with the Stage 6 menu bar.
 
-## 3. 유효 범위
+## 3. Scope of validity
 
-단축키는 메뉴바가 떠 있는 동안만 유효하다. `restage menubar`가 실행 중이어야 한다.
+Hotkeys are valid only while the menu bar is running. `restage menubar` must be running.
 
-CLI(`restage open dev`)는 단축키를 등록하지 않는다. 명령이 끝나면 프로세스가 종료되므로 등록해도 의미가 없다.
+The CLI (`restage open dev`) does not register hotkeys. The process exits when the command finishes, so registering would be pointless.
 
-## 4. 문자열 형식
+## 4. String format
 
 ```
 ctrl+alt+cmd+1
@@ -62,31 +62,31 @@ cmd+shift+d
 opt+f5
 ```
 
-**수식키** — 순서와 대소문자를 가리지 않는다.
+**Modifiers** — Order and case do not matter.
 
-| 표기 | 의미 |
+| Notation | Meaning |
 |---|---|
 | `cmd`, `command` | Command |
 | `ctrl`, `control` | Control |
 | `alt`, `opt`, `option` | Option |
 | `shift` | Shift |
 
-**키** — 마지막 성분이다.
+**Key** — The last component.
 
-- `0`~`9`, `a`~`z`
-- `f1`~`f12`
+- `0` to `9`, `a` to `z`
+- `f1` to `f12`
 - `space`, `return`, `tab`, `escape`
 
-수식키가 하나도 없으면 오류다. 수식키 없는 전역 단축키는 일반 타이핑을 가로채므로 허용하지 않는다.
+No modifier at all is an error. A global hotkey without a modifier would intercept normal typing, so we do not allow it.
 
-## 5. 계층 분리
+## 5. Layer separation
 
-파싱 결과는 OS에 의존하지 않는 형태로 표현한다. Carbon 상수는 `RestageKitDarwin` 안쪽에만 존재한다.
+The parse result is represented in a form that does not depend on the OS. Carbon constants exist only inside `RestageKitDarwin`.
 
 ```swift
 public struct HotkeySpec: Equatable, Sendable {
     public let modifiers: Set<HotkeyModifier>
-    /// 정규화된 키 이름. "1", "a", "f1", "space" 등.
+    /// Normalized key name. "1", "a", "f1", "space", and so on.
     public let key: String
 
     public static func parse(_ raw: String) throws -> HotkeySpec
@@ -98,80 +98,80 @@ public enum HotkeyModifier: String, Sendable, CaseIterable {
 }
 ```
 
-`displayString`은 메뉴에 표시할 기호 문자열이다. 순서는 macOS 관례를 따라 `⌃⌥⇧⌘`이다.
+`displayString` is the symbol string shown in the menu. The order follows the macOS convention, `⌃⌥⇧⌘`.
 
-## 6. 등록과 충돌
+## 6. Registration and conflicts
 
-메뉴바 시작 시 등록된 워크스페이스를 순회하며 `hotkey`가 있는 것만 등록한다.
+At menu bar startup, iterate over the registered workspaces and register only those that have a `hotkey`.
 
-등록 결과는 셋으로 나뉜다.
+Registration results fall into three cases.
 
-| 결과 | 의미 |
+| Result | Meaning |
 |---|---|
-| 등록됨 | 메뉴 항목 오른쪽에 단축키 기호를 표시한다 |
-| 형식 오류 | config를 고쳐야 한다. 메뉴 툴팁에 사유를 넣는다 |
-| 충돌 | 다른 앱이 이미 쓰는 조합이다. 툴팁에 사유를 넣는다 |
+| Registered | Show the hotkey symbols on the right of the menu item |
+| Format error | The config needs fixing. Put the reason in the menu tooltip |
+| Conflict | Another app already uses the combination. Put the reason in the tooltip |
 
-**한 워크스페이스의 등록 실패가 나머지를 막지 않는다.** 1~6단계에서 지켜온 원칙 그대로다.
+**One workspace's registration failure does not block the rest.** This is the same principle we have kept since Stages 1 to 6.
 
-같은 단축키를 여러 워크스페이스가 쓰면 먼저 나오는 것만 등록되고 나머지는 충돌로 보고한다.
+If several workspaces use the same hotkey, only the first one is registered and the rest are reported as conflicts.
 
-## 7. config 변경 반영
+## 7. Reflecting config changes
 
-메뉴는 열 때마다 다시 만들지만 단축키는 그럴 수 없다. 등록은 프로세스 수명에 묶인 자원이기 때문이다.
+The menu is rebuilt every time it opens, but hotkeys cannot be. Registration is a resource tied to the process lifetime.
 
-메뉴를 열 때 config 목록을 다시 읽으므로, 그 시점에 **등록 상태와 config를 대조해 차이가 있으면 재등록**한다. 파일을 고치고 메뉴를 한 번 열면 반영된다.
+The config list is re-read when the menu opens, so at that point we **compare the registered state with the config and re-register if they differ**. Edit the file and open the menu once, and the change takes effect.
 
-전체를 해제하고 다시 등록하는 방식으로 한다. 워크스페이스가 수십 개를 넘지 않으므로 차이를 계산할 이유가 없다.
+We unregister everything and register again. There are never more than a few dozen workspaces, so there is no reason to compute a diff.
 
-## 8. 모듈 경계
+## 8. Module boundaries
 
 ```
 Sources/
   RestageKit/
-    HotkeySpec.swift          문자열 파싱과 표시 문자열 (순수)
-    ConfigError.swift         (수정) invalidHotkey 추가
+    HotkeySpec.swift          String parsing and display string (pure)
+    ConfigError.swift         (modified) add invalidHotkey
 
   restage/
-    HotkeyRegistry.swift      Carbon 등록·해제, 콜백 전달
-    MenuBarController.swift   (수정) 시작 시 등록, 메뉴에 표시
+    HotkeyRegistry.swift      Carbon register and unregister, callback delivery
+    MenuBarController.swift   (modified) register at startup, show in the menu
 ```
 
-`RestageKitDarwin`은 수정하지 않는다. 단축키는 메뉴바에만 필요하고 엔진과 무관하다.
+`RestageKitDarwin` is not modified. Hotkeys are needed only by the menu bar and are unrelated to the engine.
 
-`HotkeyRegistry`를 `restage` 타겟에 두는 이유는 메뉴바 전용이기 때문이다. 라이브러리 계층에 올리면 CLI도 링크하게 되는데 CLI는 쓰지 않는다.
+`HotkeyRegistry` lives in the `restage` target because it is menu-bar-only. Putting it in the library layer would make the CLI link it, and the CLI does not use it.
 
-## 9. 검증
+## 9. Verification
 
-### 9.1 단위 테스트
+### 9.1 Unit tests
 
 `HotkeySpec.parse`
 
-- 수식키 순서와 대소문자 무관
-- 별칭(`cmd`/`command`, `alt`/`opt`/`option`)
-- 숫자, 문자, 함수키, 특수키
-- 수식키 없음 → 오류
-- 알 수 없는 수식키 → 오류
-- 알 수 없는 키 → 오류
-- 빈 문자열 → 오류
+- Modifier order and case do not matter
+- Aliases (`cmd`/`command`, `alt`/`opt`/`option`)
+- Digits, letters, function keys, special keys
+- No modifier → error
+- Unknown modifier → error
+- Unknown key → error
+- Empty string → error
 
 `displayString`
 
 - `ctrl+alt+cmd+1` → `⌃⌥⌘1`
-- 순서가 입력과 달라도 `⌃⌥⇧⌘` 순으로 정렬
+- Sorted in `⌃⌥⇧⌘` order even if the input order differs
 
-### 9.2 통합 검증
+### 9.2 Integration verification
 
-메뉴바를 띄우고 합성 키 입력으로 발화를 확인한다. 사람 손이 필요 없다.
+Launch the menu bar and confirm firing with synthetic key input. No human hands are needed.
 
-- 등록 성공 여부
-- 합성 키 입력 후 워크스페이스가 실행되는지
-- 충돌하는 조합을 두 워크스페이스에 넣었을 때 하나만 등록되고 다른 하나에 사유가 붙는지
-- 잘못된 형식이 메뉴 툴팁에 드러나는지
+- Whether registration succeeds
+- Whether the workspace runs after synthetic key input
+- When a conflicting combination is put in two workspaces, only one is registered and the other gets a reason
+- Whether an invalid format shows up in the menu tooltip
 
-## 10. 후속 사이클에 남기는 것
+## 10. Left for follow-up cycles
 
-- 편집 화면. 앱 피커, slot 선택, 드래그 정렬.
-- 앱 번들, 로그인 시 자동 실행, 공증, Homebrew cask 배포.
-- 창이 여러 개인 앱에서 어느 창을 옮길지 지정하는 방법.
-- Space 지정. yabai 선택 의존.
+- Edit screen. App picker, slot selection, drag reordering.
+- App bundle, launch at login, notarization, Homebrew cask distribution.
+- A way to specify which window to move for apps with several windows.
+- Space assignment. Optional yabai dependency.

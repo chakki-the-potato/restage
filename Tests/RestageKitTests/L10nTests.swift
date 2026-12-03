@@ -9,7 +9,7 @@ private func table(_ code: String) -> [String: String] {
             contentsOf: URL(fileURLWithPath: lproj + "/Localizable.strings"))
             as? [String: String]
     else {
-        Issue.record("\(code).lproj/Localizable.strings를 읽지 못했습니다")
+        Issue.record("could not read \(code).lproj/Localizable.strings")
         return [:]
     }
     return dictionary
@@ -37,12 +37,12 @@ private func specifiers(_ text: String) -> [Int: String] {
     #expect(!english.isEmpty)
 
     let missing = Set(english.keys).subtracting(korean.keys).sorted()
-    #expect(missing.isEmpty, "번역이 빠진 키: \(missing.joined(separator: ", "))")
+    #expect(missing.isEmpty, "keys missing a translation: \(missing.joined(separator: ", "))")
 }
 
 @Test func koreanHasNoKeyMissingFromEnglish() {
     let extra = Set(table("ko").keys).subtracting(table("en").keys).sorted()
-    #expect(extra.isEmpty, "영어에 없는 키: \(extra.joined(separator: ", "))")
+    #expect(extra.isEmpty, "keys missing from English: \(extra.joined(separator: ", "))")
 }
 
 @Test func formatSpecifiersMatchAcrossLanguages() {
@@ -51,7 +51,7 @@ private func specifiers(_ text: String) -> [Int: String] {
         guard let translated = korean[key] else { continue }
         #expect(
             specifiers(english) == specifiers(translated),
-            "'\(key)'의 서식 지정자가 다릅니다: \(english) / \(translated)")
+            "'\(key)' has different format specifiers: \(english) / \(translated)")
     }
 }
 

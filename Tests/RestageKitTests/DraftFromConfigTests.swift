@@ -43,7 +43,7 @@ private let yaml = """
 @Test func browserItemKeepsTabs() throws {
     let draft = DraftFromConfig.draft(from: try WorkspaceConfig.decode(yaml: yaml))
     guard case .browser(let tabs) = draft.screens[1].items[0].kind else {
-        Issue.record("browser 항목이 아닙니다")
+        Issue.record("not a browser item")
         return
     }
     #expect(tabs == ["https://example.com", "https://example.org"])
@@ -70,7 +70,7 @@ private let yaml = """
     #expect(reparsed.screens[0].items.count == 2)
 
     guard case .app(let item) = reparsed.screens[0].items[0] else {
-        Issue.record("app 항목이 아닙니다")
+        Issue.record("not an app item")
         return
     }
     #expect(item.app == AppID("Safari"))

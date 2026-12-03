@@ -34,8 +34,8 @@ private let twoScreens = """
     #expect(resolved.screens[1].mode == .desktop)
 }
 
-/// 모니터가 하나면 그 화면을 버리지 않는다. 주 모니터에서 전체화면으로 열어
-/// macOS가 데스크탑을 하나씩 내주게 한다.
+/// With a single monitor, that screen is not dropped. Open it fullscreen on the primary
+/// monitor so macOS hands out one desktop each.
 @Test func aMissingDisplayFallsBackToFullScreenOnThePrimary() throws {
     let resolved = try resolve(twoScreens, displays: DisplayList(primary: laptop, externals: []))
     #expect(resolved.skipped.isEmpty)
@@ -46,7 +46,7 @@ private let twoScreens = """
     #expect(wide.items.count == 2)
 }
 
-/// whenMissing 을 적지 않으면 예전처럼 건너뛴다. 기존 설정이 깨지지 않아야 한다.
+/// Without whenMissing, it is skipped as before. Existing configs must not break.
 @Test func withoutThePolicyItStillSkips() throws {
     let yaml = """
         workspace: w
@@ -60,7 +60,7 @@ private let twoScreens = """
     #expect(resolved.skipped.map(\.id) == ["wide"])
 }
 
-/// 세 화면을 저장했는데 모니터가 둘이면, 세 번째만 주 모니터로 떨어진다.
+/// If three screens were saved but there are two monitors, only the third falls back to the primary monitor.
 @Test func onlyTheScreensWithoutADisplayFallBack() throws {
     let yaml = """
         workspace: w

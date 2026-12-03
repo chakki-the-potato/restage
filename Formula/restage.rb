@@ -1,10 +1,10 @@
-# restage Homebrew 수식.
+# restage Homebrew formula.
 #
-# 소스에서 빌드한다. 미리 빌드한 앱을 나눠주려면 Developer ID 인증서로 서명하고
-# 공증해야 하는데 유료 계정이 필요하다. 받는 사람이 직접 빌드하면 그 과정이 필요 없고
-# Gatekeeper 경고도 뜨지 않는다.
+# Builds from source. Distributing a prebuilt app requires signing with a Developer ID
+# certificate and notarizing, which needs a paid account. If the recipient builds it
+# themselves, none of that is needed and no Gatekeeper warning appears.
 #
-# Homebrew를 쓰는 사람은 이미 Xcode 명령줄 도구를 갖고 있으므로 Swift 컴파일러가 있다.
+# Homebrew users already have the Xcode command line tools, so a Swift compiler is present.
 class Restage < Formula
   desc "Restore a declared layout of apps and windows in one step"
   homepage "https://github.com/chakki-the-potato/restage"
@@ -17,16 +17,16 @@ class Restage < Formula
   depends_on xcode: :build
 
   def install
-    # Homebrew는 이미 샌드박스 안에서 빌드한다. SwiftPM이 자기 샌드박스를 또 걸면
-    # sandbox_apply가 거부되어 매니페스트 컴파일부터 실패한다.
+    # Homebrew already builds inside a sandbox. If SwiftPM applies its own sandbox too,
+    # sandbox_apply is denied and the build fails at manifest compilation.
     ENV["RESTAGE_SWIFT_FLAGS"] = "--disable-sandbox"
 
-    # 앱에 박을 버전을 넘긴다. 넘기지 않으면 앱이 자기 버전을 모르고, 업데이트 확인이
-    # 방금 설치한 것에도 새 버전이 있다고 답한다.
+    # Pass the version to embed in the app. Without it the app does not know its own
+    # version, and the update check reports a new version even for what was just installed.
     ENV["RESTAGE_VERSION"] = version.to_s
 
-    # 메뉴바 앱은 번들이어야 한다. SMAppService가 번들을 요구하고, Finder에서 여는
-    # 경로도 번들이어야 열린다.
+    # A menu bar app must be a bundle. SMAppService requires a bundle, and the path
+    # opened from Finder must be a bundle to open.
     system "./scripts/make-app.sh", buildpath/"build/restage.app"
 
     prefix.install "build/restage.app"

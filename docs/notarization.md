@@ -1,70 +1,70 @@
-# 서명과 공증
+# Signing and notarization
 
-받는 사람이 경고 없이 앱을 열게 하려면 Developer ID로 서명하고 Apple에 공증받아야 한다.
-유료 Apple Developer Program이 필요하다.
+To let recipients open the app without a warning, sign it with a Developer ID and have Apple notarize it.
+This requires a paid Apple Developer Program membership.
 
-파이프라인은 이미 붙어 있다. 계정이 생기면 아래 두 가지만 하면 된다.
+The pipeline is already wired up. Once you have an account, you only need to do the two steps below.
 
-## 1. Developer ID 인증서 만들기
+## 1. Create a Developer ID certificate
 
-Xcode → Settings → Accounts → 계정 선택 → Manage Certificates → `+` → **Developer ID Application**
+Xcode → Settings → Accounts → select the account → Manage Certificates → `+` → **Developer ID Application**
 
-만들어졌는지 확인한다.
+Check that it was created.
 
 ```bash
 security find-identity -v -p codesigning | grep "Developer ID"
 ```
 
-## 2. 공증 자격증명 저장하기
+## 2. Store the notarization credentials
 
-앱 암호를 [appleid.apple.com](https://appleid.apple.com)에서 만든다. 계정 비밀번호가 아니다.
+Create an app-specific password at [appleid.apple.com](https://appleid.apple.com). It is not your account password.
 
 ```bash
 xcrun notarytool store-credentials restage \
-  --apple-id <애플 계정> \
-  --team-id <팀 ID> \
-  --password <앱 암호>
+  --apple-id <Apple account> \
+  --team-id <team ID> \
+  --password <app-specific password>
 ```
 
-팀 ID는 [developer.apple.com/account](https://developer.apple.com/account) 상단에 있다.
+The team ID is at the top of [developer.apple.com/account](https://developer.apple.com/account).
 
-## 그다음은 같은 명령이다
+## After that, the command is the same
 
 ```bash
 ./scripts/make-release.sh 0.3.0
 ```
 
-`make-release.sh`가 알아서 갈라진다.
+`make-release.sh` picks the path on its own.
 
-| 상태 | 결과 |
+| State | Result |
 |---|---|
-| Developer ID 있음 + 자격증명 있음 | 서명·공증된 dmg. **바로 열림** |
-| Developer ID 있음 | 서명만. 우클릭 열기 필요 |
-| 둘 다 없음 | adhoc. 우클릭 열기 필요 |
+| Developer ID present + credentials present | Signed and notarized dmg. **Opens immediately** |
+| Developer ID present | Signed only. Right-click Open required |
+| Neither | Ad hoc. Right-click Open required |
 
-공증은 Apple 서버가 처리하므로 몇 분 걸린다.
+Notarization is processed on Apple's servers and takes a few minutes.
 
-## 왜 티켓을 앱에 박는가
+## Why staple the ticket into the app
 
-`stapler staple`이 공증 결과를 앱 안에 넣는다. 두 가지 이점이 있다.
+`stapler staple` embeds the notarization result in the app. It has two benefits.
 
-- 받는 사람이 인터넷 없이도 검증된다
-- **인증서가 만료된 뒤에도 이미 받아 간 앱은 계속 열린다**
+- Recipients can verify the app without an internet connection.
+- **Apps already downloaded keep opening after the certificate expires.**
 
-두 번째가 중요하다. 서명에 타임스탬프가 박히므로 나중에 계정을 갱신하지 않아도 배포된
-버전은 살아 있다. 갱신하지 않으면 **새 버전을 못 낼 뿐**이다.
+The second one matters. The signature carries a timestamp, so released versions stay valid even if
+you do not renew the account later. If you do not renew, you just **cannot ship new versions**.
 
-## 계정이 생기면 바뀌는 것
+## What changes once you have an account
 
-README의 설치 안내를 dmg 우선으로 바꾼다.
+Change the README install instructions to put the dmg first.
 
 ```
-1. Releases에서 dmg 받기
-2. 열어서 Applications로 드래그
-3. 실행 후 접근성 권한 켜기
+1. Download the dmg from Releases
+2. Open it and drag to Applications
+3. Launch and turn on the Accessibility permission
 ```
 
-터미널도, Xcode 명령줄 도구도 필요 없다. 지금 방식은 Swift 컴파일러를 요구하므로
-개발자가 아니면 사실상 쓸 수 없다. 그것이 계정으로 사는 가장 큰 것이다.
+No terminal and no Xcode command line tools are needed. The current method requires the Swift compiler,
+so anyone who is not a developer can hardly use it. That is the biggest thing the account buys.
 
-`Casks/restage.rb`를 tap 저장소에 올리면 `brew install --cask` 경로도 열린다.
+Uploading `Casks/restage.rb` to the tap repository also opens the `brew install --cask` path.

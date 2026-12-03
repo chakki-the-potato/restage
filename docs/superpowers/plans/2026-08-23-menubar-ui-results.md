@@ -1,84 +1,84 @@
-# 6단계 검증 결과 — 메뉴바 UI
+# Step 6 verification results — menu bar UI
 
-측정일: 2026-08-23
+Measured: 2026-08-23
 
-## 자동으로 확인한 것
+## Verified automatically
 
-프로세스 안에서 확인 가능한 범위다.
+This covers what can be checked inside the process.
 
 ```
 1s: button=true visible=true
 2s: button=true visible=true
 3s: button=true visible=true
-메뉴 항목 6개:
-  'broken' enabled=false tooltip=config 형식이 올바르지 않습니다. Path: screens[0].items[0].slot ...
+6 menu items:
+  'broken' enabled=false tooltip=Invalid config format. Path: screens[0].items[0].slot ...
   'dev' enabled=true
   'research' enabled=true
   ---
-  'config 폴더 열기' enabled=true
-  '종료' enabled=true
+  'Open config folder' enabled=true
+  'Quit' enabled=true
 ```
 
-`MenuContent`의 단위 테스트 6개가 메뉴 구성 로직을 덮는다. 목록, 깨진 config 비활성화, 빈 디렉토리 안내, 레지스트리 오류, 실패 요약 생성.
+Six unit tests on `MenuContent` cover the menu composition logic. They cover the list, disabling a broken config, the empty directory message, registry errors, and building the failure summary.
 
-## 사람이 확인한 것
+## Verified by a human
 
-메뉴가 정상적으로 뜨고 `dev`와 `research`가 실제로 실행됐다. 두 워크스페이스가 같은 우측 절반을 쓰므로 나중에 실행한 것이 앞에 온다.
+The menu appeared correctly and `dev` and `research` actually ran. The two workspaces share the same right half, so the one run later ends up in front.
 
-## 메뉴바 아이콘이 보이지 않던 문제
+## The menu bar icon that did not show
 
-가장 오래 걸린 부분이며, 결론부터 말하면 **코드 문제가 아니었다.**
+This took the longest, and the conclusion is that **it was not a code problem.**
 
-증상은 메뉴바에 아이콘이 보이지 않는 것이었다. AX로 조회하면 항목은 존재했다.
-
-```
-restage 항목: position=(-3666, -1467) size=40x24
-```
-
-디스플레이 범위와 대조하면 화면 밖이다.
+The symptom was that no icon appeared in the menu bar. Querying through AX showed the item existed.
 
 ```
-내장 메뉴바:  x 0..1728,    y 0..33
-외장 메뉴바:  x -419..2141, y -1440..-1407
-restage 항목: x -3666,      y -1467        <- 두 화면 모두 바깥
+restage item: position=(-3666, -1467) size=40x24
 ```
 
-우리 코드가 원인인지 가리려고 최소 코드로 별개의 상태바 항목을 만들어 좌표를 쟀다. 그것도 `x = -3705`로 같은 영역에 배치됐다. 새로 만드는 항목은 무엇이든 그리 간다는 뜻이다.
-
-`Hidden Bar`를 잠시 종료하고 다시 쟀다.
+Checked against the display bounds, it is off screen.
 
 ```
-Hidden Bar 종료 전:  x = -3666   (화면 밖)
-Hidden Bar 종료 후:  x = 1382    (화면 안)
+built-in menu bar:  x 0..1728,    y 0..33
+external menu bar:  x -419..2141, y -1440..-1407
+restage item:       x -3666,      y -1467        <- outside both screens
 ```
 
-Hidden Bar류 도구는 넓은 구분자를 넣어 항목들을 화면 밖으로 밀어내는 방식으로 숨긴다. 새 항목은 기존 것들 왼쪽에 붙는데 그곳이 숨김 영역이다.
+To rule out our own code, I made a separate status bar item with minimal code and measured its coordinates. It was also placed in the same region, at `x = -3705`. Any newly created item goes there.
 
-### 배포에 반영해야 할 것
+I quit `Hidden Bar` briefly and measured again.
 
-이 환경은 특수하지 않다. 노치 있는 MacBook에 메뉴바 관리 도구를 쓰는 구성은 흔하다. 첫 실행 안내에 다음이 필요하다.
+```
+Before quitting Hidden Bar:  x = -3666   (off screen)
+After quitting Hidden Bar:   x = 1382    (on screen)
+```
 
-- 메뉴바에서 아이콘이 보이지 않으면 Hidden Bar 같은 도구의 숨김 영역을 확인할 것
-- `cmd`를 누른 채 드래그해 위치를 옮길 수 있다는 것
+Tools like Hidden Bar hide items by inserting a wide separator that pushes them off screen. A new item attaches to the left of the existing ones, which is the hidden area.
 
-7단계의 단축키가 붙으면 이 문제의 무게가 줄어든다. 아이콘을 찾지 않아도 워크스페이스를 실행할 수 있기 때문이다.
+### What distribution must reflect
 
-## 실사용에서 드러난 한계
+This environment is not unusual. A notched MacBook with a menu bar manager is a common setup. The first-run guide needs the following.
 
-`dev`의 `safari: left-half`가 Safari의 **시작 페이지 창**을 옮겼다. 그 시점에 Safari에는 창이 둘(시작 페이지, research 전용)이었다.
+- If the icon is not visible in the menu bar, check the hidden area of a tool like Hidden Bar
+- You can move it by holding `cmd` and dragging
 
-1단계에서 "창이 여러 개면 가장 최근 활성 창을 배치한다"로 정한 규칙이 그대로 동작한 것이다. 다만 실사용에서는 **어느 창이 옮겨질지 예측하기 어렵다**는 점이 드러났다. 브라우저처럼 창을 여러 개 쓰는 앱에서 특히 그렇다.
+Once the step 7 hotkeys are in, this problem weighs less. A workspace can be run without finding the icon.
 
-지금 스코프에서 바꾸지 않는다. 대안(창 제목 매칭, 창 지정 문법)은 스키마 변경을 수반하므로 별도 결정이 필요하다.
+## Limit exposed by real use
 
-## 자동 검증의 한계
+`safari: left-half` in `dev` moved Safari's **start page window**. At that moment Safari had two windows (the start page and the research-only one).
 
-지금까지 5단계 내내 자동 검증으로 진행했으나 GUI는 그 방식이 통하지 않는다.
+The rule set in step 1, "if there are several windows, place the most recently active one", worked as written. Real use showed, though, that **it is hard to predict which window will move**. This is especially true for apps like browsers that use many windows.
 
-메뉴 항목 구성은 `NSMenu`를 만들어 검사할 수 있지만, 클릭해서 실제로 배치되는지는 사람이 봐야 한다. 이 한계를 감추지 않고 스펙과 이 문서에 명시한다.
+I am not changing it in the current scope. The alternatives (window title matching, a syntax to specify a window) change the schema, so they need a separate decision.
 
-## 남은 항목
+## Limit of automatic verification
 
-- 편집 화면. 앱 피커, slot 선택, 드래그 정렬. 이번 사이클에서 제외했다.
-- 로그인 시 자동 실행. 앱 번들이 필요하다.
-- 창이 여러 개인 앱에서 어느 창을 옮길지 지정하는 방법.
+Through step 5, verification was automatic, but that approach does not work for a GUI.
+
+The menu item composition can be checked by building an `NSMenu` and inspecting it, but whether a click really places windows needs a human to look. This limit is stated in the spec and in this document, not hidden.
+
+## Remaining items
+
+- Edit screen. App picker, slot selection, drag reordering. Excluded from this cycle.
+- Launch at login. Needs an app bundle.
+- A way to specify which window to move for apps with several windows.

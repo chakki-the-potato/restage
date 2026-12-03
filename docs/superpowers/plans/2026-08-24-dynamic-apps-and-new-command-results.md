@@ -1,140 +1,140 @@
-# 설치된 앱 동적 검색과 restage new — 검증 결과
+# Dynamic installed-app lookup and restage new — verification results
 
-측정일: 2026-08-24
+Measured: 2026-08-24
 
-1단계 설계에서 정한 `AppRegistry`를 없애고 `InstalledApps`로 대체했다. 그 문서를 읽을 때는 이 문서를 함께 봐야 한다.
+The `AppRegistry` set in the step 1 design is removed and replaced by `InstalledApps`. Read that document together with this one.
 
-## 왜 고정 목록을 버렸나
+## Why the fixed list was dropped
 
-1단계에서 `AppRegistry`에 논리 이름 10개를 매핑으로 두었다. 그때는 검증 표본을 고정해야 했으므로 맞는 선택이었다.
+Step 1 kept 10 logical names mapped in `AppRegistry`. That was the right choice then, because the verification sample had to be fixed.
 
-오픈소스로 공개하면서 전제가 깨졌다. 그 10개는 이 저장소를 만든 컴퓨터의 앱 목록이다. 받는 사람의 컴퓨터에는 다른 앱이 깔려 있고, 목록에 없는 앱을 쓰려면 소스를 고치고 다시 빌드해야 했다.
+Publishing as open source broke the premise. Those 10 are the app list of the computer that built this repository. The recipient's computer has other apps, and using an app not on the list meant editing the source and rebuilding.
 
-`probeSample`과 `protected`도 같은 문제였다. `protected`에 `cursor`와 `chrome`을 박아둔 것은 이 컴퓨터에서 개발 세션과 브라우저를 지키기 위한 것이지, 남의 컴퓨터에서는 아무 의미가 없다.
+`probeSample` and `protected` had the same problem. Baking `cursor` and `chrome` into `protected` was meant to protect the development session and the browser on this computer, and means nothing on anyone else's.
 
-`bundle ID는 한 파일에만 존재한다`는 규칙은 그대로다. 그 파일이 `AppRegistry.swift`에서 `InstalledApps.swift`로 옮겨졌을 뿐이다.
+The rule "bundle IDs exist in one file only" still holds. That file just moved from `AppRegistry.swift` to `InstalledApps.swift`.
 
-## 측정
+## Measurements
 
-### 표준 위치 109개, Spotlight 전체 388개
+### 109 in standard locations, 388 in all of Spotlight
 
-`/Applications`, `/System/Applications`, `~/Applications`와 각 Utilities, `/System/Library/CoreServices`를 훑으면 109개가 나온다. Spotlight로 `com.apple.application-bundle`을 전부 찾으면 388개다.
+Scanning `/Applications`, `/System/Applications`, `~/Applications` and their Utilities, and `/System/Library/CoreServices` gives 109. Searching Spotlight for every `com.apple.application-bundle` gives 388.
 
-차이 279개는 다른 앱 안에 들어 있는 도우미 앱, 개발 도구가 품은 내부 앱, 내려받기 폴더에 남은 것들이다. 사용자가 이름으로 부를 대상이 아니므로 표준 위치만 쓴다.
+The 279 difference is helper apps inside other apps, internal apps bundled in developer tools, and leftovers in the Downloads folder. They are not things a user calls by name, so only the standard locations are used.
 
-표시 이름이 겹치는 앱은 하나도 없었다. 파일 이름과 표시 이름이 다른 경우는 있다. `FindMy.app`의 표시 이름은 `Find My`다. 그래서 둘 다로 찾을 수 있게 했다.
+No two apps had the same display name. The file name and display name do differ in some cases. The display name of `FindMy.app` is `Find My`. So both can be used to look it up.
 
-### 이름 대응은 단계를 나눠야 한다
+### Name matching must be done in stages
 
-한 가지 규칙으로는 안 된다.
+One rule is not enough.
 
-| 입력 | 기대 | 단순 부분일치의 문제 |
+| Input | Expected | Problem with plain substring match |
 |---|---|---|
-| `chrome` | Google Chrome | 정확 일치가 없어 부분일치가 필요하다 |
-| `Claude` | Claude | `Claude Code Notifier`로 샌다 |
-| `microsoft` | 실패 | Edge와 Word 둘에 걸린다 |
+| `chrome` | Google Chrome | No exact match, so substring matching is needed |
+| `Claude` | Claude | Leaks into `Claude Code Notifier` |
+| `microsoft` | failure | Matches both Edge and Word |
 
-그래서 정확히 일치 → 정규화(영숫자만) 일치 → 단어 일치 순으로 좁히고, 여럿에 걸리면 후보를 알려주고 멈춘다. 이 판정은 파일 시스템을 건드리지 않는 순수 함수라 고정 목록으로 검증한다. 검증 결과가 검증하는 사람의 컴퓨터에 좌우되면 안 된다.
+So it narrows in the order exact match → normalized (alphanumeric only) match → word match, and if several match, it lists the candidates and stops. This decision is a pure function that does not touch the file system, so it is verified against a fixed list. Verification results must not depend on the verifier's computer.
 
-### 브라우저 판정에는 확실한 신호가 없다
+### There is no reliable signal for detecting browsers
 
-두 가지를 재봤다.
+I measured two things.
 
-| 앱 | https 열기 등록 | html 뷰어 등록 | 실제 브라우저 |
+| App | Registered to open https | Registered as html viewer | Actually a browser |
 |---|---|---|---|
-| Google Chrome | 예 | 예 | 예 |
-| Safari | 예 | **아니오** | 예 |
-| Chromium | 예 | 아니오 | 예 |
-| iTerm | **예** | **예** | 아니오 |
-| ChatGPT | **예** | 아니오 | 아니오 |
-| Notion | 아니오 | 아니오 | 아니오 |
+| Google Chrome | yes | yes | yes |
+| Safari | yes | **no** | yes |
+| Chromium | yes | no | yes |
+| iTerm | **yes** | **yes** | no |
+| ChatGPT | **yes** | no | no |
+| Notion | no | no | no |
 
-`CFBundleDocumentTypes`의 html 뷰어 여부는 Safari가 빠지고 iTerm이 들어와 더 나빴다.
+Whether `CFBundleDocumentTypes` lists an html viewer was worse, since Safari drops out and iTerm gets in.
 
-https 등록 여부를 느슨한 필요조건으로만 쓴다. Notion이나 카카오톡처럼 명백히 아닌 앱은 걸러지고, iTerm과 ChatGPT는 통과하지만 실제 탭 조회에서 실패한다. 최종 판정은 시도 결과에 맡긴다.
+Https registration is used only as a loose necessary condition. Clearly non-browser apps like Notion or KakaoTalk are filtered out. iTerm and ChatGPT pass but fail in the actual tab query. The final decision is left to the result of the attempt.
 
-## 브라우저를 목록이 아니라 두 갈래로
+## Browsers as two branches, not a list
 
-Safari만 독자 어휘를 쓰고 나머지는 Chromium 문법이 같다. 그래서 브라우저를 하나씩 등록하지 않고 Safari만 예외로 둔다. Edge, Brave, Arc, Whale, Vivaldi가 코드 수정 없이 같은 경로를 탄다.
+Only Safari uses its own vocabulary, and the rest share Chromium syntax. So browsers are not registered one by one. Only Safari is an exception. Edge, Brave, Arc, Whale, and Vivaldi take the same path with no code changes.
 
-**실제로 검증한 것은 Safari와 Chrome 둘뿐이다.** 나머지는 이 컴퓨터에 설치되어 있지 않아 확인할 수 없었다. 설계상 같은 경로지만 그것은 검증이 아니다.
+**Only Safari and Chrome were actually verified.** The others are not installed on this computer, so they could not be checked. By design they take the same path, but that is not verification.
 
-Firefox 계열은 탭 제어 어휘를 외부에 열어두지 않는다. 되는 척하지 않고 명확히 실패로 보고한다.
+Firefox-family browsers do not expose a tab-control vocabulary externally. We do not pretend it works, and report a clear failure.
 
 ## restage new
 
-### 캡처를 넣기로 한 결정
+### The decision to add capture
 
-전체 스펙은 "캡처 기능 없음, 사용자가 전부 선언한다"였다. 이 사이클에서 뒤집었다.
+The full spec said "no capture feature, the user declares everything". This cycle reversed that.
 
-원칙의 목적은 좌표를 저장하지 않는 것이었다고 보고, 좌표 대신 slot으로 분류해 저장하므로 목적은 지킨다. `SlotClassifier`가 창과 각 slot 영역의 교집합을 합집합으로 나눈 값으로 가장 가까운 것을 고른다.
+I take the purpose of the principle to be not storing coordinates. Capture classifies windows into slots instead of storing coordinates, so the purpose is kept. `SlotClassifier` picks the closest slot by the intersection of the window and each slot region divided by their union.
 
-교집합 비율만 쓰면 안 된다. 화면을 가득 채운 창이 모든 slot에서 만점을 받는다. 합집합으로 나누면 모자란 경우와 넘치는 경우가 함께 벌점을 받는다.
+The intersection ratio alone is not enough. A window filling the screen gets a perfect score on every slot. Dividing by the union penalizes both undersized and oversized windows.
 
-0.9 아래면 물음표를 붙여 되묻는다. 조용히 추측한 값을 저장하면 사용자가 의도하지 않은 config가 만들어진다.
+Below 0.9, it adds a question mark and asks again. Silently saving a guessed value would produce a config the user did not intend.
 
-### 창 짝짓기는 제목으로 안 된다
+### Pairing windows cannot use titles
 
-AX가 본 창과 브라우저가 아는 창을 맞춰야 하는데 공통된 id가 없다. 처음에는 제목으로 맞추려 했고 실패했다. 원인을 측정했다.
+The window AX sees must be matched to the window the browser knows, and there is no shared id. At first I tried matching by title and it failed. I measured the cause.
 
 ```
 AppleScript(name of w):  (15) Some Video Title - YouTube 🔊
 AX(AXTitle):             (15) Some Video Title - YouTube - Chrome
 ```
 
-Chrome은 소리가 나면 확성기 기호를 붙이고, AX 제목에는 앱 이름을 덧붙인다. 한쪽이 다른 쪽의 접두사도 아니라 접두사 매칭으로도 안 된다.
+Chrome adds a speaker symbol when sound plays, and the AX title appends the app name. Neither is a prefix of the other, so prefix matching fails too.
 
-Safari에서는 창 세 개의 제목이 전부 `Example Domain`으로 겹쳤다.
+In Safari, all three window titles collided as `Example Domain`.
 
-열거 순서도 다르다.
+The enumeration order differs as well.
 
 ```
 AppleScript:  시작 페이지, Example Domain, Example Domain
 AX:           Example Domain, Example Domain, 시작 페이지
 ```
 
-AX는 최근 활성 순인데 AppleScript는 그렇지 않다. 순서로도 안 된다.
+AX is in most-recently-active order and AppleScript is not. Order does not work either.
 
-반면 `bounds`는 AX의 위치·크기와 정확히 같은 값을 준다.
+`bounds`, on the other hand, gives exactly the same values as AX position and size.
 
 ```
 AppleScript bounds:  0,33,864,1059
 AX position/size:    0,33  864x1026
 ```
 
-`bounds`는 좌·상·우·하이므로 폭과 높이로 바꾸면 정확히 일치한다. 그래서 좌표로 맞춘다. 창이 완전히 겹쳐 있으면 여럿이 걸리지만 그때는 어느 것을 골라도 결과가 같다.
+`bounds` is left, top, right, bottom, so converting to width and height matches exactly. So windows are matched by coordinates. If windows overlap completely, several match, but then any choice gives the same result.
 
-### 브라우저 내부 페이지는 담지 않는다
+### Browser-internal pages are not captured
 
-Safari 시작 페이지는 `favorites://`, Chrome 새 탭은 `chrome://newtab/`으로 나온다. 그대로 config에 적으면 나중에 `restage open`이 열 수 없는 주소를 열려고 한다. http와 https만 담는다.
+The Safari start page appears as `favorites://` and a Chrome new tab as `chrome://newtab/`. Writing them to the config as is would make `restage open` later try to open addresses it cannot open. Only http and https are captured.
 
-스킴이 없으면 담는다. 사용자가 `example.com`이라고 적는 경로를 막지 않기 위해서다.
+If there is no scheme, it is captured. This is so the path where the user writes `example.com` is not blocked.
 
-### GUI 대신 터미널
+### Terminal instead of GUI
 
-메뉴바에 폼 창을 띄우는 안도 있었다. 터미널을 고른 이유는 GUI를 자동으로 검증할 수 없기 때문이다. 6단계 메뉴바에서 겪었다. 입력을 파이프로 흘려넣고 결과 파일을 검사할 수 있어야 "된다"고 말할 근거가 생긴다.
+There was also a proposal to show a form window from the menu bar. I chose the terminal because a GUI cannot be verified automatically. I ran into this with the step 6 menu bar. Only when input can be piped in and the result file inspected is there a basis to say "it works".
 
-이 흐름은 어차피 몇 줄 보고 Enter가 끝이라 GUI 이점이 크지 않다. 필요해지면 생성 로직을 그대로 재사용할 수 있다.
+This flow is just a few lines to read and Enter anyway, so a GUI adds little. If it becomes necessary, the generation logic can be reused as is.
 
-## probe의 강제 종료를 옵트인으로
+## Making probe's forced quit opt-in
 
-기존에는 콜드 스타트가 기본이었고 `protected` 목록으로 두 앱만 지켰다. 이제 `--cold`를 줄 때만 종료하고, `--app`으로 하나만 지정해야 하며, 실행 전에 확인을 받는다.
+Before, a cold start was the default and a `protected` list guarded two apps. Now it quits only when `--cold` is given, only one app can be given with `--app`, and it asks for confirmation before running.
 
-보호 목록을 코드에 두는 대신 파괴적 동작 자체를 기본에서 뺐다.
+Instead of keeping a protection list in code, the destructive action itself was removed from the default.
 
-## 검증
+## Verification
 
-단위 테스트 125개 통과, 빌드 경고 없음.
+125 unit tests pass, with no build warnings.
 
-순수 로직은 고정 입력으로 검증했다. slot 분류, YAML 왕복, 이름 대응, 창 좌표 대응, AppleScript 출력 파싱, 담을 주소 가리기.
+Pure logic was verified with fixed inputs. This covers slot classification, YAML round trip, name matching, window coordinate matching, AppleScript output parsing, and filtering which addresses to capture.
 
-끝단은 직접 돌렸다.
+The end-to-end path was run directly.
 
-1. 실제 창 배치를 캡처해 config 생성
-2. `restage open`으로 재현 확인
-3. 한 번 더 실행해 세 항목 모두 `alreadySatisfied` — 아무것도 움직이지 않음
+1. Capture a real window layout and generate a config
+2. Confirm reproduction with `restage open`
+3. Run once more, and all three items are `alreadySatisfied` — nothing moves
 
-## 남은 것
+## Remaining
 
-- Chrome 외 Chromium 브라우저 검증. 설치된 것이 없어 못 했다
-- 문서 표의 앱 이름 열 너비를 내용에 맞췄다. 이름이 고정 목록이 아니게 되면서 `Google Chrome`처럼 긴 이름에 표가 깨졌기 때문이다
+- Verification of Chromium browsers other than Chrome. None is installed, so it was not done
+- The app name column width in the doc tables was fitted to the content. The names are no longer a fixed list, so long names like `Google Chrome` broke the table

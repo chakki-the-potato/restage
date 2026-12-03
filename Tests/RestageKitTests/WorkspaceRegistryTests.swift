@@ -82,7 +82,7 @@ screens:
     let registry = WorkspaceRegistry(directory: directory)
     do {
         _ = try registry.resolve("devv")
-        Issue.record("오류가 나지 않음")
+        Issue.record("no error was raised")
     } catch let error as ConfigError {
         let text = "\(error)"
         #expect(text.contains("devv"))

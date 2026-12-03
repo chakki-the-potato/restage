@@ -1,105 +1,105 @@
-# 앱 번들과 로그인 시 자동 실행 — 검증 결과
+# App bundle and launch at login — verification results
 
-측정일: 2026-08-23
+Measured: 2026-08-23
 
-## 만든 것
+## What was built
 
-`scripts/make-app.sh`가 릴리스 바이너리를 빌드하고 `build/restage.app` 번들을 조립한다. SwiftPM은 앱 번들을 만들지 못하므로 구조를 직접 만든다.
+`scripts/make-app.sh` builds the release binary and assembles the `build/restage.app` bundle. SwiftPM cannot produce an app bundle, so the structure is built by hand.
 
-번들이 필요한 이유는 둘이다.
+The bundle is needed for two reasons.
 
-- 로그인 시 자동 실행(`SMAppService`)이 앱 번들을 요구한다.
-- Finder에서 더블클릭으로 실행하려면 번들이어야 한다.
+- Launch at login (`SMAppService`) requires an app bundle.
+- Double-clicking from Finder requires a bundle.
 
-`LSUIElement`를 켜서 Dock 아이콘 없이 메뉴바에만 뜬다.
+`LSUIElement` is on, so the app shows only in the menu bar, with no Dock icon.
 
-### 번들에서는 인자 없이 메뉴바로 뜬다
+### Launched from the bundle, it opens the menu bar with no arguments
 
-`LaunchContext.isInsideAppBundle`로 판별한다. Finder 더블클릭이나 로그인 항목으로 실행하면 인자가 오지 않기 때문이다. 터미널에서 실행하면 번들 밖이므로 기존대로 usage를 출력한다.
+`LaunchContext.isInsideAppBundle` decides this. A Finder double-click or a login item passes no arguments. A terminal run is outside the bundle, so it prints usage as before.
 
 ```
-open build/restage.app        → 메뉴바
+open build/restage.app        → menu bar
 .build/debug/restage          → usage
 ```
 
-### 메뉴에 추가된 것
+### Added to the menu
 
-- **접근성 권한을 허용하세요** — 승인 전에만 맨 위에 뜬다. 누르면 시스템 설정을 연다.
-- **로그인 시 자동 실행** — 번들에서 실행할 때만 보인다. 체크 상태가 현재 등록 여부를 나타낸다.
+- **Allow accessibility permission** — shown at the top only until approved. Clicking it opens System Settings.
+- **Launch at login** — shown only when running from the bundle. The check mark shows whether the app is currently registered.
 
-## 검증
+## Verification
 
-메뉴 내용을 AX로 직접 읽어 확인했다. 6단계에서는 사람이 봐야 했는데, 상태바 항목에 `AXPress`를 보내고 메뉴 항목을 열거하는 방법을 찾았다.
-
-```
-접근성 권한을 허용하세요 | enabled=true
-broken                  | enabled=false
-dev   ⌃⌥⌘1              | enabled=true
-research   ⌃⌥⌘2         | enabled=true
-로그인 시 자동 실행       | enabled=true
-config 폴더 열기         | enabled=true
-종료                    | enabled=true
-```
-
-단축키 표시, 깨진 config 비활성화, 로그인 항목 노출이 모두 확인된다.
-
-## 결정적 제약: adhoc 서명은 업데이트마다 승인이 날아간다
-
-### 1. 번들은 별도 TCC 주체다
-
-메뉴 맨 위에 "접근성 권한을 허용하세요"가 떴다. 터미널에서 실행하던 CLI는 터미널 앱의 승인을 상속했지만, 번들 앱은 자기 이름으로 승인을 받아야 한다.
-
-1단계에서 Swift 단일을 고른 근거가 "바이너리가 하나면 승인도 하나"였다. 번들 도입으로 그 전제가 바뀌었다. 다만 CLI와 번들이 같은 바이너리를 쓰므로 사용자가 실제로 승인할 대상은 여전히 하나다.
-
-### 2. 재빌드할 때마다 승인이 무효화된다
-
-`codesign --sign -`(adhoc)은 designated requirement가 코드 해시에 묶인다.
-
-처음에는 "코드가 바뀔 때만 해시가 바뀐다"고 기록했으나 **틀렸다.** 실제로는 컴파일이 일어나면 소스가 같아도 해시가 달라진다.
+The menu contents were read directly through AX. Step 6 needed a human to look, but this time a way turned up: send `AXPress` to the status bar item and enumerate the menu items.
 
 ```
-1차 빌드           a6ce3f61
-문자열 하나 변경    cd537b06
-소스 되돌린 뒤      926e74c5   <- 소스는 1차와 동일한데 해시가 다름
+Allow accessibility permission | enabled=true
+broken                         | enabled=false
+dev   ⌃⌥⌘1                     | enabled=true
+research   ⌃⌥⌘2                | enabled=true
+Launch at login                | enabled=true
+Open config folder             | enabled=true
+Quit                           | enabled=true
 ```
 
-처음 측정에서 "변경 없이 재빌드 → 동일"이 나온 것은 SwiftPM이 캐시를 써서 실제로 컴파일하지 않았기 때문이다. 바이너리가 그대로였으니 해시도 그대로였을 뿐이다.
+The hotkey display, the disabled broken config, and the login item are all confirmed.
 
-식별자를 `com.chakki.restage`로 고정해도 소용없다. 따라서 **재빌드할 때마다 사용자가 접근성 권한을 다시 켜야 한다.**
+## Decisive constraint: ad hoc signing loses approval on every update
 
-이 제약은 검증 중 실제로 겪었다. 실험용 빌드를 되돌린 뒤 재빌드하지 않은 상태에서 승인을 요청해, 승인된 신원과 실행 중인 앱이 어긋났다. `tccutil reset Accessibility com.chakki.restage`로 기록을 지우고 다시 승인해야 했다.
+### 1. The bundle is a separate TCC principal
 
-개발 중에는 번들 대신 CLI를 쓰는 편이 낫다. 터미널에서 실행하면 터미널 앱의 승인을 상속하므로 재빌드해도 유지된다.
+"Allow accessibility permission" appeared at the top of the menu. The CLI run from a terminal inherited the terminal app's approval, but the bundle app must be approved under its own name.
 
-실제 배포에는 Developer ID 인증서가 필요하다. 그것으로 서명하면 designated requirement가 팀 식별자 기반이 되어 업데이트해도 승인이 유지된다.
+Step 1 chose a single Swift binary on the grounds that one binary means one approval. The bundle changes that premise. The CLI and the bundle use the same binary, so the user still approves only one thing in practice.
 
-유료 Apple Developer 계정이 있어야 하므로 이 저장소에서는 해결할 수 없다.
+### 2. Every rebuild invalidates the approval
 
-## 하지 않은 것과 이유
+With `codesign --sign -` (ad hoc), the designated requirement is tied to the code hash.
 
-### 공증과 Homebrew cask
-
-Developer ID 인증서와 공개 릴리스가 필요하다. 위와 같은 이유로 불가하다.
-
-### yabai 선택 연동
-
-만들 수는 있으나 **검증이 전혀 불가능하다.** yabai가 설치되어 있지 않고, 동작하려면 SIP 부분 해제가 필요한데 그것은 사용자 결정이다.
-
-1단계 스펙에서 멀티 디스플레이를 미룬 근거가 "검증할 수 없는 경로이므로 구현하지 않는다"였고, 3단계에서 외장 모니터가 있어 검증 가능해졌을 때 넣었다. yabai 연동을 지금 넣으면 그 원칙을 깨는 첫 코드가 된다.
-
-순서는 SIP 해제 결정 → yabai 설치 → 연동이다. 앞의 둘이 선행되어야 한다.
-
-### 편집 화면
-
-앱 피커, slot 선택, 드래그 정렬을 포함한 스키마 CRUD 폼이다. 분량이 한 단계 전체와 맞먹고, 6단계에서 확인했듯 GUI는 자동 검증이 되지 않는다.
-
-얻는 것은 YAML 몇 줄 편집을 대신하는 것이다. `restage list`가 오류 위치를 정확히 짚고 메뉴에서 config 폴더도 열 수 있어 현재도 막히지 않는다. 비용 대비 값이 낮다고 판단했다.
-
-## 사용법
+I first recorded that the hash changes only when the code changes. **That was wrong.** Once compilation happens, the hash changes even if the source is identical.
 
 ```
-./scripts/make-app.sh          build/restage.app 생성
-open build/restage.app         메뉴바 실행
+first build            a6ce3f61
+one string changed     cd537b06
+after reverting source 926e74c5   <- same source as the first build, different hash
 ```
 
-`build/`는 `.gitignore`에 넣었다.
+The first measurement showed "rebuild without changes → identical" only because SwiftPM used its cache and did not actually compile. The binary was unchanged, so the hash was unchanged.
+
+Pinning the identifier to `com.chakki.restage` does not help. So **the user must re-enable accessibility permission after every rebuild.**
+
+I hit this constraint during verification. After reverting an experimental build, I requested approval without rebuilding, and the approved identity no longer matched the running app. I had to clear the record with `tccutil reset Accessibility com.chakki.restage` and approve again.
+
+During development, use the CLI instead of the bundle. Run from a terminal, it inherits the terminal app's approval, which survives rebuilds.
+
+Real distribution needs a Developer ID certificate. Signing with it makes the designated requirement team-identifier based, so approval survives updates.
+
+That requires a paid Apple Developer account, so this repository cannot solve it.
+
+## What was not done, and why
+
+### Notarization and Homebrew cask
+
+These need a Developer ID certificate and a public release. They are not possible for the reason above.
+
+### Optional yabai integration
+
+It can be built, but **it cannot be verified at all.** yabai is not installed, and it needs SIP to be partially disabled, which is the user's decision.
+
+The step 1 spec deferred multi-display support on the grounds that "a path that cannot be verified is not implemented". Step 3 added it once an external monitor made verification possible. Adding yabai integration now would be the first code to break that principle.
+
+The order is: decide on disabling SIP → install yabai → integrate. The first two must come first.
+
+### Edit screen
+
+This is a schema CRUD form with an app picker, slot selection, and drag reordering. It is about as much work as a whole step, and as step 6 showed, a GUI cannot be verified automatically.
+
+What it buys is a replacement for editing a few lines of YAML. `restage list` points at the exact error location and the menu can open the config folder, so users are not blocked today. I judged the value low for the cost.
+
+## Usage
+
+```
+./scripts/make-app.sh          create build/restage.app
+open build/restage.app         launch the menu bar app
+```
+
+`build/` is added to `.gitignore`.

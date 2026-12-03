@@ -115,7 +115,7 @@ private func firstPlacement(_ screen: ScreenPlan) -> Placement? {
     """, singleDisplay)
     #expect(result.screens[0].items.count == 2)
     guard case .tabs(let plan) = result.screens[0].items[1] else {
-        Issue.record("tabs 항목이 아님")
+        Issue.record("not a tabs item")
         return
     }
     #expect(plan.app == AppID("chrome"))
@@ -138,7 +138,7 @@ private func firstPlacement(_ screen: ScreenPlan) -> Placement? {
             tabs: [https://example.com]
     """, singleDisplay)
     guard case .tabs(let plan) = result.screens[0].items[0] else {
-        Issue.record("tabs 항목이 아님")
+        Issue.record("not a tabs item")
         return
     }
     #expect(plan.window == .shared)
@@ -211,7 +211,7 @@ private func firstPlacement(_ screen: ScreenPlan) -> Placement? {
     """, singleDisplay)
     guard case .place(let first) = result.screens[0].items[0],
           case .place(let second) = result.screens[0].items[1] else {
-        Issue.record("place 항목이 아님")
+        Issue.record("not a place item")
         return
     }
     #expect(first.selector.titleContains == "alpha")

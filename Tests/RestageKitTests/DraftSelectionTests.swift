@@ -99,7 +99,7 @@ private let draft = WorkspaceDraft(
     let result = DraftSelection.apply(excluding: [], slots: [2: .centered], to: draft)
     let config = try WorkspaceConfig.decode(yaml: ConfigWriter.yaml(for: result))
     guard case .app(let item) = config.screens[1].items[0] else {
-        Issue.record("app 항목이 아닙니다")
+        Issue.record("not an app item")
         return
     }
     #expect(item.slot == .centered)
@@ -115,7 +115,7 @@ private let draft = WorkspaceDraft(
     let result = DraftSelection.apply(excluding: [], fullscreen: [0: true], to: draft)
     let config = try WorkspaceConfig.decode(yaml: ConfigWriter.yaml(for: result))
     guard case .app(let item) = config.screens[0].items[0] else {
-        Issue.record("app 항목이 아닙니다")
+        Issue.record("not an app item")
         return
     }
     #expect(item.fullscreen)
@@ -148,7 +148,7 @@ private let draft = WorkspaceDraft(
         excluding: [], added: [.app("Figma", slot: .full, fullscreen: true)], to: draft)
     let config = try WorkspaceConfig.decode(yaml: ConfigWriter.yaml(for: result))
     guard case .app(let item) = config.screens[0].items.last else {
-        Issue.record("app 항목이 아닙니다")
+        Issue.record("not an app item")
         return
     }
     #expect(item.app == AppID("Figma"))
@@ -165,7 +165,7 @@ private let draft = WorkspaceDraft(
               - {type: app, app: Safari, slot: full}
         """)
     guard case .app(let item) = config.screens[0].items[0] else {
-        Issue.record("app 항목이 아닙니다")
+        Issue.record("not an app item")
         return
     }
     #expect(!item.fullscreen)

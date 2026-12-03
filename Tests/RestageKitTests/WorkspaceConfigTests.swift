@@ -33,7 +33,7 @@ screens:
     let items = config.screens[0].items
     #expect(items.count == 2)
     guard case .app(let first) = items[0], case .app(let second) = items[1] else {
-        Issue.record("app 항목이 아님")
+        Issue.record("not an app item")
         return
     }
     #expect(first.app == AppID("cursor"))
@@ -45,7 +45,7 @@ screens:
 @Test func decodesBrowserItemWithTabs() throws {
     let config = try WorkspaceConfig.decode(yaml: sample)
     guard case .browser(let browser) = config.screens[1].items[0] else {
-        Issue.record("browser 항목이 아님")
+        Issue.record("not a browser item")
         return
     }
     #expect(browser.app == AppID("chrome"))
@@ -121,7 +121,7 @@ screens:
     """
     do {
         _ = try WorkspaceConfig.decode(yaml: yaml)
-        Issue.record("오류가 나지 않음")
+        Issue.record("no error was raised")
     } catch {
         #expect("\(error)".contains("slot"))
     }
@@ -154,7 +154,7 @@ screens:
     """
     let items = try WorkspaceConfig.decode(yaml: yaml).screens[0].items
     guard case .browser(let safari) = items[0], case .browser(let chrome) = items[1] else {
-        Issue.record("브라우저 항목이 아닙니다")
+        Issue.record("not a browser item")
         return
     }
     #expect(safari.fullscreen)

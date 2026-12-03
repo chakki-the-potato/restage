@@ -1,194 +1,194 @@
-# restage 4단계 설계 — 브라우저 탭 제어
+# restage Stage 4 Design — Browser Tab Control
 
-작성일: 2026-08-23
-스코프: 전체 스펙 8절 작업 순서의 4단계
-선행: `2026-08-23-workspace-runner-design.md` (3단계, PR #2)
-상태: 승인됨
+Date: 2026-08-23
+Scope: Stage 4 of the work order in section 8 of the full spec
+Prerequisite: `2026-08-23-workspace-runner-design.md` (Stage 3, PR #2)
+Status: Approved
 
-## 1. 목표
+## 1. Goal
 
-config의 `type: browser` 항목을 실행한다. 선언한 URL들을 브라우저 탭으로 열고, 필요하면 그 창도 배치한다.
+Run the `type: browser` items in the config. Open the declared URLs as browser tabs and, if requested, place that window too.
 
-완료 기준은 다음과 같다.
+Completion criteria:
 
-- config에 선언한 URL이 브라우저 탭으로 열린다.
-- 같은 명령을 두 번 실행해도 창이 늘지 않고 탭이 중복되지 않는다.
-- 이미 열려 있던 탭과 사용자가 따로 연 탭은 그대로 남는다.
-- Apple Events 권한이 없으면 그 사실을 사유로 밝히고 나머지 항목은 계속 진행한다.
+- The URLs declared in the config open as browser tabs.
+- Running the same command twice does not add windows or duplicate tabs.
+- Tabs that were already open and tabs the user opened separately stay as they are.
+- If the Apple Events permission is missing, report that as the reason and continue with the remaining items.
 
-## 2. 스코프
+## 2. Scope
 
-**포함**
+**Included**
 
-- Chrome과 Safari의 탭 열기
-- `window: shared | separate` 처리
-- 브라우저 창의 선택적 배치
-- Apple Events 권한 오류 판별과 안내
+- Opening tabs in Chrome and Safari
+- Handling `window: shared | separate`
+- Optional placement of the browser window
+- Detecting and explaining Apple Events permission errors
 
-**제외**
+**Excluded**
 
-- 그 외 브라우저(Firefox, Arc 등). AppleScript 방언이 각기 달라 검증 없이 넣지 않는다.
-- 탭 순서의 사후 보정. 아래 4절 참조.
-- 워크스페이스 이름 레지스트리 (5단계), 메뉴바 UI (6단계), 단축키 (7단계)
+- Other browsers (Firefox, Arc, and so on). Their AppleScript dialects differ, so we do not add them without verification.
+- Fixing tab order after the fact. See section 4 below.
+- Workspace name registry (Stage 5), menu bar UI (Stage 6), hotkeys (Stage 7)
 
-## 3. 스키마 변경
+## 3. Schema changes
 
-`BrowserItem`에 두 필드를 추가한다.
+Add two fields to `BrowserItem`.
 
 ```yaml
 - type: browser
   app: chrome
-  window: separate      # shared | separate. 기본값 separate
-  slot: right-half      # 선택. 없으면 창 크기와 위치를 건드리지 않는다
+  window: separate      # shared | separate. Default is separate
+  slot: right-half      # Optional. If absent, window size and position are left alone
   tabs:
     - https://example.com/a
     - https://example.com/b
 ```
 
-`slot`을 선택 사항으로 둔 이유는 `window: shared`일 때 사용자 창을 멋대로 리사이즈하지 않기 위해서다. 앱 항목처럼 기본값을 `full`로 두면 빌려 쓰는 창의 크기를 바꾸게 된다.
+`slot` is optional so that a user's window is not resized without asking when `window: shared`. Defaulting it to `full`, as app items do, would resize a window we are only borrowing.
 
-## 4. 비파괴 원칙
+## 4. Non-destructive principle
 
-**아무것도 닫지 않는다.** 이미 열린 탭, 사용자가 따로 연 탭, 다른 창 모두 그대로 둔다.
+**Nothing is closed.** Tabs already open, tabs the user opened separately, and other windows all stay as they are.
 
-동작은 이렇다.
+The behavior is as follows.
 
-1. 대상 창을 찾는다.
-2. 그 창에 이미 열려 있는 URL을 읽는다.
-3. config에 있는데 없는 URL만 새 탭으로 추가한다.
-4. 대상 창이 없으면 새로 만들고 config의 탭을 순서대로 연다.
+1. Find the target window.
+2. Read the URLs already open in that window.
+3. Add as new tabs only the URLs that are in the config but not in the window.
+4. If there is no target window, create one and open the config's tabs in order.
 
-이 결정의 대가는 **탭 순서가 첫 실행에만 정확하다**는 것이다. 나중에 추가되는 탭은 창 끝에 붙는다. 순서를 보장하려면 기존 탭을 닫고 재구성해야 하는데, 그러면 사용자가 열어둔 작업이 사라진다. 순서보다 사용자 작업을 지키는 쪽을 택했다.
+The cost of this decision is that **tab order is correct only on the first run**. Tabs added later are appended to the end of the window. Guaranteeing order would require closing the existing tabs and rebuilding them, which would destroy work the user has open. We chose protecting the user's work over order.
 
-이는 전체 스펙이 정한 "config에 없는 것은 건드리지 않는다"의 연장이다. 1단계에서 "config에 선언되지 않은 앱은 숨기거나 종료하지 않는다"고 정한 것과 같은 원칙을 탭에 적용한 것이다.
+This extends the rule in the full spec that "anything not in the config is left alone". It applies to tabs the same principle Stage 1 set: "apps not declared in the config are never hidden or quit".
 
-## 5. 대상 창 식별
+## 5. Identifying the target window
 
-`window` 값에 따라 다르다.
+It depends on the `window` value.
 
-**`separate` (기본값)** — 워크스페이스 전용 창이다. config의 첫 URL을 첫 탭으로 가진 창을 찾는다. 없으면 새 창을 만든다.
+**`separate` (default)** — A dedicated workspace window. Find the window whose first tab is the config's first URL. If none exists, create a new window.
 
-첫 탭 URL을 표식으로 쓰는 이유는 브라우저가 창에 임의의 표식을 달 방법을 주지 않기 때문이다. 창 id는 브라우저를 재시작하면 무효가 되고, 창 제목은 탭 내용에 따라 바뀐다. 첫 탭 URL은 우리가 만든 창에서 안정적으로 유지된다.
+The first tab URL serves as the marker because the browser offers no way to attach an arbitrary marker to a window. Window ids become invalid when the browser restarts, and window titles change with tab content. The first tab URL stays stable in a window we created.
 
-한계는 명확하다. 첫 URL이 같은 워크스페이스가 둘이면 서로를 자기 창으로 착각한다. config를 쓰는 사람이 알아야 할 제약이므로 문서화한다.
+The limitation is clear. If two workspaces share the same first URL, each mistakes the other's window for its own. This is a constraint config authors need to know, so we document it.
 
-**`shared`** — 사용자 창을 빌려 쓴다. 브라우저의 맨 앞 창을 대상으로 삼고, 없으면 새 창을 만든다.
+**`shared`** — Borrow the user's window. Target the frontmost browser window, and create a new window if there is none.
 
-## 6. URL 비교
+## 6. URL comparison
 
-"이미 열려 있는가"를 판정하려면 URL을 비교해야 하는데, 브라우저가 돌려주는 URL은 config에 적힌 것과 문자열이 다를 수 있다.
+Deciding "is it already open" requires comparing URLs, and the URL the browser returns may differ as a string from what the config says.
 
-정규화 규칙은 다음과 같다.
+The normalization rules are:
 
-- 스킴이 없으면 `https://`를 붙인다. config에 `example.com`이라고 적을 수 있다.
-- 끝의 `/`를 제거한다. 브라우저는 `https://example.com`을 `https://example.com/`으로 돌려준다.
-- 호스트를 소문자로 만든다.
-- 쿼리와 프래그먼트는 그대로 둔다. 서로 다른 페이지일 수 있다.
+- If there is no scheme, prepend `https://`. The config may say `example.com`.
+- Remove a trailing `/`. The browser returns `https://example.com` as `https://example.com/`.
+- Lowercase the host.
+- Leave the query and fragment untouched. They may identify different pages.
 
-이 정규화는 순수 함수이며 단위 테스트로 덮는다.
+This normalization is a pure function and is covered by unit tests.
 
-## 7. 모듈 경계
+## 7. Module boundaries
 
 ```
 Sources/
   RestageKit/
-    WorkspaceConfig.swift     (수정) BrowserItem에 window, slot 추가
-    ScreenPlan.swift          (수정) TabPlan 추가
-    URLNormalizer.swift       URL 정규화 (순수)
-    WorkspaceResolver.swift   (수정) 브라우저 항목을 TabPlan으로 해석
+    WorkspaceConfig.swift     (modified) add window and slot to BrowserItem
+    ScreenPlan.swift          (modified) add TabPlan
+    URLNormalizer.swift       URL normalization (pure)
+    WorkspaceResolver.swift   (modified) resolve browser items into TabPlan
 
   RestageKitDarwin/
-    AppleScriptRunner.swift   NSAppleScript 실행과 권한 오류 판별
-    BrowserDialect.swift      Chrome과 Safari의 AppleScript 문법 차이
-    TabController.swift       탭 조회, 창 식별, 탭 추가
-    WorkspaceRunner.swift     (수정) 브라우저 항목 처리
+    AppleScriptRunner.swift   Runs NSAppleScript and classifies permission errors
+    BrowserDialect.swift      AppleScript syntax differences between Chrome and Safari
+    TabController.swift       Tab lookup, window identification, tab insertion
+    WorkspaceRunner.swift     (modified) handle browser items
 ```
 
-브라우저별 방언 차이는 `BrowserDialect` 한 곳에 가둔다. Safari는 `current tab`, Chrome은 `active tab`을 쓰는 등 어휘가 다르다. 새 브라우저를 추가하려면 이 파일만 손대면 된다.
+Per-browser dialect differences are confined to `BrowserDialect`. The vocabulary differs, for example Safari uses `current tab` and Chrome uses `active tab`. Adding a new browser touches only this file.
 
-`AppleScriptRunner`는 `NSAppleScript`로 스크립트를 실행하고 결과나 오류를 돌려준다. ScriptingBridge를 쓰지 않는 이유는 브라우저마다 생성 헤더가 필요하고, 우리가 쓰는 동작이 몇 개뿐이라 이득이 없기 때문이다.
+`AppleScriptRunner` runs scripts through `NSAppleScript` and returns the result or error. We do not use ScriptingBridge because each browser needs generated headers, and we use only a few operations, so it gains nothing.
 
-## 8. 실행 흐름
+## 8. Execution flow
 
-브라우저 항목 하나에 대해 다음을 수행한다.
+For each browser item:
 
-1. 앱을 실행하거나 기존 프로세스를 찾는다. 3단계의 `AppLauncher`를 그대로 쓴다.
-2. 창이 나타날 때까지 기다린다. 3단계의 `WindowWaiter`를 쓴다.
-3. 대상 창을 식별한다. `separate`면 첫 URL로, `shared`면 맨 앞 창으로.
-4. 그 창의 현재 탭 URL 목록을 읽는다.
-5. config에 있는데 없는 URL만 순서대로 새 탭으로 연다.
-6. `slot`이 있으면 그 창을 배치한다.
+1. Launch the app or find the existing process. Use Stage 3's `AppLauncher` as is.
+2. Wait for a window to appear. Use Stage 3's `WindowWaiter`.
+3. Identify the target window. By first URL for `separate`, by frontmost window for `shared`.
+4. Read the current tab URL list of that window.
+5. Open, in order, only the URLs that are in the config but not in the window, as new tabs.
+6. If `slot` is present, place that window.
 
-`slot` 배치는 3단계의 `WindowPlacer`를 그대로 쓴다. 다만 배치 대상 창은 AX 창 목록의 첫 번째가 아니라 **탭 작업을 한 그 창**이어야 한다. AppleScript로 식별한 창과 AX 창을 맞춰야 하므로, 탭 작업 후 그 창을 맨 앞으로 올린 뒤 AX 창 목록의 첫 번째를 쓴다.
+`slot` placement uses Stage 3's `WindowPlacer` as is. However, the window to place must be **the one we did the tab work in**, not the first entry of the AX window list. The window identified through AppleScript has to be matched with an AX window, so after the tab work we raise that window to the front and then use the first entry of the AX window list.
 
-## 9. 실패 처리
+## 9. Failure handling
 
-3단계의 `OutcomeStatus`를 그대로 쓰고 사유만 브라우저 맥락으로 채운다.
+Use Stage 3's `OutcomeStatus` as is and fill in the reason in a browser context.
 
-| 상황 | 결과 | 사유 |
+| Situation | Result | Reason |
 |---|---|---|
-| 모든 탭이 이미 열려 있음 | `alreadySatisfied` | 이미 목표 상태 |
-| 일부 탭을 새로 열었음 | `placed` | 열린 탭 수 |
-| Apple Events 권한 없음 | `failed` | 자동화 권한 안내 |
-| 지원하지 않는 브라우저 | `skipped` | 지원 목록 안내 |
-| 앱 실행 실패 | `failed` | 3단계와 동일 |
+| All tabs already open | `alreadySatisfied` | Already in the target state |
+| Some tabs newly opened | `placed` | Number of tabs opened |
+| No Apple Events permission | `failed` | Automation permission guidance |
+| Unsupported browser | `skipped` | Supported list guidance |
+| App launch failed | `failed` | Same as Stage 3 |
 
-Apple Events 권한 거부는 AppleScript 오류 `-1743`으로 온다. 이를 별도로 판별해 다음을 안내한다.
+An Apple Events permission denial arrives as AppleScript error `-1743`. We detect it separately and show the following.
 
 ```
-시스템 설정 > 개인정보 보호 및 보안 > 자동화에서
-restage가 <브라우저>를 제어하도록 허용하세요.
+Allow restage to control <browser> in
+System Settings > Privacy & Security > Automation.
 ```
 
-3단계에서 화면 잠금을 별도로 판별한 것과 같은 이유다. 사유를 감추면 사용자가 고칠 수 없다.
+The reason is the same as for detecting a locked screen separately in Stage 3. If we hide the reason, the user cannot fix it.
 
-권한 거부가 나도 다른 항목은 계속 진행한다.
+Other items continue even when a permission denial occurs.
 
-## 10. 테스트
+## 10. Tests
 
-### 10.1 단위 테스트 (순수 함수)
+### 10.1 Unit tests (pure functions)
 
 `URLNormalizer`
 
-- 스킴 없는 URL에 `https://` 추가
-- 끝 슬래시 제거
-- 호스트 소문자화
-- 쿼리와 프래그먼트 보존
-- 이미 정규형인 URL은 그대로
+- Add `https://` to a URL without a scheme
+- Remove the trailing slash
+- Lowercase the host
+- Preserve the query and fragment
+- Leave an already normalized URL unchanged
 
 `BrowserDialect`
 
-- Chrome과 Safari 각각에 대해 생성되는 AppleScript 문자열
-- URL에 따옴표가 들어갔을 때 이스케이프
+- The AppleScript string generated for each of Chrome and Safari
+- Escaping when a URL contains a quote
 
 `WorkspaceResolver`
 
-- 브라우저 항목이 `TabPlan`으로 해석되는지
-- `window`와 `slot` 기본값
-- 여러 브라우저 항목의 순서 보존
+- A browser item is resolved into a `TabPlan`
+- Defaults for `window` and `slot`
+- Order of multiple browser items is preserved
 
-### 10.2 통합 검증
+### 10.2 Integration verification
 
-Safari로만 한다. Chrome은 사용자가 작업 중이다.
+Use Safari only. The user is working in Chrome.
 
-- 새 워크스페이스 → 전용 창에 탭이 순서대로 생성
-- 2회 실행 → 창이 늘지 않고 탭도 중복되지 않음, `alreadySatisfied`
-- 사용자가 탭을 추가한 뒤 재실행 → 추가한 탭이 그대로 남음
-- config에 URL을 하나 추가한 뒤 재실행 → 그것만 새로 열림
-- `window: shared` → 맨 앞 창에 추가
-- `slot` 지정 시 창이 배치되는지
+- New workspace → tabs are created in order in a dedicated window
+- Run twice → no new windows and no duplicate tabs, `alreadySatisfied`
+- Re-run after the user adds a tab → the added tab stays
+- Add one URL to the config and re-run → only that one opens
+- `window: shared` → added to the frontmost window
+- With `slot` set, the window is placed
 
-검증 중에는 `caffeinate`로 화면 잠금을 막는다. 3단계에서 확인했듯 잠긴 화면에서는 AX가 아무 창도 보지 못한다.
+During verification, use `caffeinate` to prevent the screen from locking. As confirmed in Stage 3, AX sees no windows on a locked screen.
 
-## 11. 알려진 한계
+## 11. Known limitations
 
-- 탭 순서는 첫 실행에만 정확하다. 이후 추가되는 탭은 창 끝에 붙는다.
-- 첫 URL이 같은 워크스페이스가 둘이면 `separate` 모드에서 서로의 창을 자기 것으로 착각한다.
-- Chrome과 Safari 외의 브라우저는 지원하지 않는다.
-- Apple Events 권한은 대상 앱별로 최초 1회 팝업이 뜬다. 자동 승인할 방법은 없다.
+- Tab order is correct only on the first run. Tabs added later are appended to the end of the window.
+- If two workspaces share the same first URL, in `separate` mode each mistakes the other's window for its own.
+- Browsers other than Chrome and Safari are not supported.
+- The Apple Events permission shows a one-time popup per target app. There is no way to auto-approve it.
 
-## 12. 후속 사이클에 남기는 것
+## 12. Left for follow-up cycles
 
-- 워크스페이스 이름 레지스트리와 `ws open <name>`, `ws list` (5단계)
-- 메뉴바 UI (6단계), 단축키 (7단계)
-- Space 지정. yabai 선택 의존.
+- Workspace name registry, `ws open <name>`, and `ws list` (Stage 5)
+- Menu bar UI (Stage 6) and hotkeys (Stage 7)
+- Space assignment. Optional yabai dependency.
