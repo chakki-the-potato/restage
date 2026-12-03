@@ -13,3 +13,9 @@ Korean belongs only where Korean users read it:
 - Korean strings that tests use as input data or expected values
 
 When English text that has a Korean counterpart changes, update the Korean one in the same commit.
+
+## Comments
+
+Don't write comments in code, scripts, CI files, Homebrew files, or `.strings` files. Explain
+the why in the commit message or in `docs/` instead. Only lines the tools need stay, such as
+`// swift-tools-version` in `Package.swift` and a script's `#!` line.
