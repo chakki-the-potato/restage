@@ -37,10 +37,14 @@ mkdir -p "$OUT"
 #
 # An identity passed by environment variable is trusted. CI uses it to point at the one it
 # put into the keychain.
+#
+# Otherwise only the restage team's Developer ID is taken. A Mac can hold Developer ID
+# certificates of other teams, and signing with one of those would ship under their name.
+TEAM_ID="${RESTAGE_TEAM_ID:-6SRJGADD4X}"
 IDENTITY="${RESTAGE_SIGN_IDENTITY:-}"
 if [ -z "$IDENTITY" ]; then
   IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null \
-    | sed -n 's/.*"\(Developer ID Application: .*\)".*/\1/p' | head -1)"
+    | sed -n "s/.*\"\(Developer ID Application: .* ($TEAM_ID)\)\".*/\1/p" | head -1)"
 fi
 
 if [ -n "$IDENTITY" ] && [ "$IDENTITY" != "-" ]; then
