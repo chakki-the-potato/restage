@@ -361,13 +361,13 @@ it and in the bundle's `Resources`.
 argument-less form reads the main bundle's language list and a binary run from
 the terminal has an empty one.
 
-## 접근성 API와 Space
+## Accessibility API and Spaces
 
-**`kAXWindows`는 다른 Space에 있는 창을 반환하지 않는다.** 오류가 아니라 성공
-(`AXError` 0)인데 목록이 빈다. 현재 Space에 창이 하나도 없는 앱은 창 개수가 0으로
-나온다. 실측:
+**`kAXWindows` does not return windows on other Spaces.** The call succeeds
+(`AXError` 0) but the list is empty. An app with no window on the current Space
+reports a window count of 0. Measured:
 
-| 앱 | 숨김 | CGWindowList 전체 | 현재 Space | `kAXWindows` |
+| App | Hidden | CGWindowList total | Current Space | `kAXWindows` |
 | --- | --- | --- | --- | --- |
 | Buzz | false | 1 | 0 | 0 |
 | Claude | false | 3 | 0 | 0 |
@@ -375,21 +375,22 @@ the terminal has an empty one.
 | Docker Desktop | false | 1 | 0 | 0 |
 | Finder | false | 2 | 0 | 1 |
 | Google Chrome | false | 3 | 0 | 0 |
-| 카카오톡 | false | 1 | 0 | 0 |
+| KakaoTalk | false | 1 | 0 | 0 |
 
-배제한 원인들. `NSRunningApplication.isHidden`은 전부 false라 숨김(⌘H)이 아니다.
-`AXUIElementSetMessagingTimeout`을 10초로 올려도 결과가 같아서 타임아웃도 아니다.
-Finder가 2개 중 1개를 돌려주는 것으로 보아 앱이 한 번 그 Space에 있었던 창은 남기도
-한다.
+Ruled-out causes. `NSRunningApplication.isHidden` is false for every app, so none is hidden (⌘H).
+Raising `AXUIElementSetMessagingTimeout` to 10 seconds gives the same result, so it is not a timeout.
+Finder returns 1 of its 2 windows, which suggests that windows an app once had on a
+Space can persist.
 
-**그 Space로 이동하면 그때 나타난다.** 같은 Claude 프로세스를 대상으로 이동 전후를
-쟀다.
+**Moving to that Space makes them appear.** The same Claude process was measured
+before and after the move.
 
 ```
 BEFORE switch: axWindows=0
-AFTER  switch: axWindows=2, AXCloseButton 있음
+AFTER  switch: axWindows=2, AXCloseButton present
 ```
 
-그래서 창을 열거하려면 CGWindowList를 써야 하고, 다른 Space의 창을 개별로 닫으려면
-`CGSManagedDisplaySetCurrentSpace`로 그 Space에 들렀다 와야 한다. 앱을 통째로
-종료하는 것은 `NSRunningApplication.terminate()`라 Space와 무관하게 동작한다.
+So enumerating windows requires CGWindowList, and closing a single window on another
+Space requires visiting that Space with `CGSManagedDisplaySetCurrentSpace` and coming
+back. Quitting a whole app uses `NSRunningApplication.terminate()`, which works
+regardless of Space.

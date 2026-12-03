@@ -1,56 +1,56 @@
-# 열린 창 닫기 구현 계획
+# Close Open Windows Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 패널 왼쪽 하단 버튼으로 지금 열린 창을 목록에서 골라 닫고, 창이 전부 선택된 앱은 종료한다.
+**Goal:** Let the user pick open windows from a list with a bottom-left panel button and close them. An app whose windows are all selected quits.
 
-**Architecture:** CGWindowList로 창을 열거하고(Task 9에서 접근성 열거를 대체했다), 닫을 때 창 번호로 접근성 요소를 다시 찾아 누른다. 순수 분류·라벨 로직은 `RestageKit`(플랫폼 무관, 테스트 대상), AX 호출과 앱 종료는 `RestageKitDarwin`, 다이얼로그와 패널 버튼은 `restage` 실행 타깃에 둔다. 앱의 창이 전부 선택되면 창을 하나씩 닫는 대신 앱에 일반 종료를 요청한다.
+**Architecture:** Enumerate windows with CGWindowList (Task 9 replaced the Accessibility enumeration), and at close time look the Accessibility element up again by window number and press it. The pure classification and label logic lives in `RestageKit` (platform independent, tested). AX calls and app quitting live in `RestageKitDarwin`. The dialog and the panel button live in the `restage` executable target. When all windows of an app are selected, the app is asked to quit normally instead of closing its windows one by one.
 
 **Tech Stack:** Swift 6, SwiftUI, AppKit, ApplicationServices(AXUIElement), swift-testing(`import Testing`, `@Test`, `#expect`)
 
-설계 문서: [docs/superpowers/specs/2026-08-31-close-running-programs-design.md](../specs/2026-08-31-close-running-programs-design.md)
+Design doc: [docs/superpowers/specs/2026-08-31-close-running-programs-design.md](../specs/2026-08-31-close-running-programs-design.md)
 
 ---
 
-## 파일 구성
+## File layout
 
-**새로 만들 것**
+**New files**
 
-| 경로 | 책임 |
+| Path | Responsibility |
 | --- | --- |
-| `Sources/RestageKit/CloseSelection.swift` | 순수 로직. 창 목록 → 행 라벨, 선택 → 앱 종료 / 창 닫기 분류 |
-| `Tests/RestageKitTests/CloseSelectionTests.swift` | 위 로직의 테스트 |
-| `Sources/RestageKitDarwin/OpenWindows.swift` | CGWindowList로 열린 창 열거(Task 9). `OpenWindow` 값 타입 |
-| `Sources/RestageKitDarwin/WindowCloser.swift` | 분류 결과 실행과 남은 것 보고 |
-| `Sources/restage/CloseWindowsView.swift` | 체크박스 목록 뷰와 뷰모델 |
-| `Sources/restage/CloseWindowsDialog.swift` | 다이얼로그 조립, 결과 알림 |
+| `Sources/RestageKit/CloseSelection.swift` | Pure logic. Window list → row labels, selection → app quit / window close classification |
+| `Tests/RestageKitTests/CloseSelectionTests.swift` | Tests for the logic above |
+| `Sources/RestageKitDarwin/OpenWindows.swift` | Enumerates open windows with CGWindowList (Task 9). The `OpenWindow` value type |
+| `Sources/RestageKitDarwin/WindowCloser.swift` | Executes the classification and reports what remains |
+| `Sources/restage/CloseWindowsView.swift` | Checkbox list view and view model |
+| `Sources/restage/CloseWindowsDialog.swift` | Dialog assembly, result alert |
 
-**고칠 것**
+**Changed files**
 
-| 경로 | 변경 |
+| Path | Change |
 | --- | --- |
-| `Sources/RestageKitDarwin/AXAttributes.swift` | `closeButton` 상수 |
+| `Sources/RestageKitDarwin/AXAttributes.swift` | `closeButton` constant |
 | `Sources/RestageKitDarwin/AXWindow.swift` | `pressCloseButton()` |
-| `Sources/restage/WorkspaceIcons.swift` | bundleID로 아이콘 찾기 |
-| `Sources/restage/WorkspacePanel.swift` | 하단 행 좌우 배치, 진입 버튼 |
-| `Sources/RestageKit/Resources/en.lproj/Localizable.strings` | 문자열 |
-| `Sources/RestageKit/Resources/ko.lproj/Localizable.strings` | 문자열 |
+| `Sources/restage/WorkspaceIcons.swift` | Look up an icon by bundleID |
+| `Sources/restage/WorkspacePanel.swift` | Left/right layout for the bottom row, entry button |
+| `Sources/RestageKit/Resources/en.lproj/Localizable.strings` | Strings |
+| `Sources/RestageKit/Resources/ko.lproj/Localizable.strings` | Strings |
 
-**테스트 방침**
+**Testing policy**
 
-이 저장소는 순수 함수만 유닛 테스트하고, AX·AppKit 브리지는 수동 검증한다 (`Tests/RestageKitDarwinTests`에 있는 것은 `WindowCensus`, `BrowserDialect` 같은 순수 헬퍼뿐이다). 이 계획도 같은 방침을 따른다. Task 1만 TDD로 가고, Task 2~7은 컴파일 통과 후 Task 8의 수동 검증 체크리스트로 확인한다.
+This repository unit-tests only pure functions and verifies AX and AppKit bridges by hand (the only things in `Tests/RestageKitDarwinTests` are pure helpers such as `WindowCensus` and `BrowserDialect`). This plan follows the same policy. Only Task 1 goes through TDD. Tasks 2 to 7 are checked by compiling, then by the manual checklist in Task 8.
 
 ---
 
-## Task 1: CloseSelection — 순수 분류·라벨 로직
+## Task 1: CloseSelection — pure classification and label logic
 
 **Files:**
 - Create: `Sources/RestageKit/CloseSelection.swift`
 - Test: `Tests/RestageKitTests/CloseSelectionTests.swift`
 
-- [x] **Step 1: 실패하는 테스트를 쓴다**
+- [x] **Step 1: Write the failing tests**
 
-`Tests/RestageKitTests/CloseSelectionTests.swift` 를 새로 만든다.
+Create `Tests/RestageKitTests/CloseSelectionTests.swift`.
 
 ```swift
 import Testing
@@ -166,14 +166,14 @@ private let cursorTwo = windows([
 }
 ```
 
-- [x] **Step 2: 실패를 확인한다**
+- [x] **Step 2: Confirm the failure**
 
 Run: `swift test --filter CloseSelection`
-Expected: 컴파일 실패. `cannot find 'CloseSelection' in scope`
+Expected: compile failure. `cannot find 'CloseSelection' in scope`
 
-- [x] **Step 3: CloseSelection을 구현한다**
+- [x] **Step 3: Implement CloseSelection**
 
-`Sources/RestageKit/CloseSelection.swift` 를 새로 만든다.
+Create `Sources/RestageKit/CloseSelection.swift`.
 
 ```swift
 public enum CloseSelection {
@@ -295,16 +295,16 @@ public enum CloseSelection {
 }
 ```
 
-- [x] **Step 4: 통과를 확인한다**
+- [x] **Step 4: Confirm the tests pass**
 
 Run: `swift test --filter CloseSelection`
-Expected: 위 12개 테스트 전부 PASS
+Expected: all 12 tests above PASS
 
-- [x] **Step 5: 커밋**
+- [x] **Step 5: Commit**
 
 ```bash
 git add Sources/RestageKit/CloseSelection.swift Tests/RestageKitTests/CloseSelectionTests.swift
-git commit -m "feat: 닫을 창을 고르는 순수 로직을 추가한다"
+git commit -m "feat: add pure logic for choosing windows to close"
 ```
 
 ---
@@ -315,20 +315,20 @@ git commit -m "feat: 닫을 창을 고르는 순수 로직을 추가한다"
 - Modify: `Sources/RestageKitDarwin/AXAttributes.swift`
 - Modify: `Sources/RestageKitDarwin/AXWindow.swift`
 
-AX 브리지라 유닛 테스트를 붙이지 않는다. Task 8의 수동 검증에서 확인한다.
+This is an AX bridge, so no unit test is attached. It is verified by hand in Task 8.
 
-- [x] **Step 1: 상수를 추가한다**
+- [x] **Step 1: Add the constant**
 
-`Sources/RestageKitDarwin/AXAttributes.swift` 에서 `fullScreenButton` 줄 바로 아래에 한 줄을 넣는다.
+In `Sources/RestageKitDarwin/AXAttributes.swift`, add one line directly below the `fullScreenButton` line.
 
 ```swift
     static let fullScreenButton = "AXFullScreenButton"
     static let closeButton = "AXCloseButton"
 ```
 
-- [x] **Step 2: 닫기 버튼을 누르는 동작을 추가한다**
+- [x] **Step 2: Add the action that presses the close button**
 
-`Sources/RestageKitDarwin/AXWindow.swift`. `AXWindow`는 생성 시점의 메시징 타임아웃을 들고 있는다 — 버튼을 누를 때 그 값을 다시 쓰기 위해서다.
+`Sources/RestageKitDarwin/AXWindow.swift`. `AXWindow` holds the messaging timeout from the time it was created, so that the value can be reused when a button is pressed.
 
 ```swift
     let element: AXUIElement
@@ -343,7 +343,7 @@ AX 브리지라 유닛 테스트를 붙이지 않는다. Task 8의 수동 검증
     }
 ```
 
-`windows(ofPID:)`는 `OpenWindows`(Task 3)가 넘기는 선택적 메시징 타임아웃을 받는다. 앱 요소, 각 창 요소, 그리고 그 창에서 파생되는 버튼 요소까지 — 문서상 부모에 건 타임아웃이 자식 요소까지 미친다는 보장이 없어서, 셋 다 따로 건다.
+`windows(ofPID:)` takes an optional messaging timeout passed in by `OpenWindows` (Task 3). It is set separately on the app element, on each window element, and on the button element derived from that window, because the documentation does not guarantee that a timeout set on a parent reaches its child elements.
 
 ```swift
     public static func windows(ofPID pid: Int32, timeout: Float? = nil) throws -> [AXWindow] {
@@ -361,7 +361,7 @@ AX 브리지라 유닛 테스트를 붙이지 않는다. Task 8의 수동 검증
     }
 ```
 
-버튼을 누르는 동작은 `pressFullScreenButton()`과 같은 방식이라 `press(_:)` 공용 private 헬퍼로 묶는다. 버튼 요소는 창과 별개의 객체라 메시징 타임아웃을 물려받지 않으므로, `press(_:)`가 `AXWindow`에 저장된 타임아웃을 버튼에 직접 건다.
+Pressing a button works the same way as `pressFullScreenButton()`, so both share a private `press(_:)` helper. A button element is a separate object from its window and does not inherit the messaging timeout, so `press(_:)` sets the timeout stored in `AXWindow` directly on the button.
 
 ```swift
     @discardableResult
@@ -383,28 +383,28 @@ AX 브리지라 유닛 테스트를 붙이지 않는다. Task 8의 수동 검증
     }
 ```
 
-- [x] **Step 3: 빌드를 확인한다**
+- [x] **Step 3: Confirm the build**
 
 Run: `swift build`
-Expected: 오류 없이 빌드 성공
+Expected: build succeeds with no errors
 
-- [x] **Step 4: 커밋**
+- [x] **Step 4: Commit**
 
 ```bash
 git add Sources/RestageKitDarwin/AXAttributes.swift Sources/RestageKitDarwin/AXWindow.swift
-git commit -m "feat: 접근성 API로 창을 닫는 동작을 추가한다"
+git commit -m "feat: add closing a window through the Accessibility API"
 ```
 
 ---
 
-## Task 3: OpenWindows — 열린 창 열거
+## Task 3: OpenWindows — enumerate open windows
 
 **Files:**
 - Create: `Sources/RestageKitDarwin/OpenWindows.swift`
 
-`OpenWindow`는 닫을 때 쓸 `AXWindow`를 그대로 들고 있어야 하므로 `Sendable`이 아니고 `@MainActor`다. `AXWindow`가 이미 `@MainActor public struct`라 같은 규칙을 따른다.
+`OpenWindow` must hold the `AXWindow` it uses to close, so it is not `Sendable` and is `@MainActor`. `AXWindow` is already a `@MainActor public struct`, so it follows the same rule.
 
-- [x] **Step 1: 파일을 만든다**
+- [x] **Step 1: Create the file**
 
 `Sources/RestageKitDarwin/OpenWindows.swift`
 
@@ -487,34 +487,34 @@ public enum OpenWindows {
 }
 ```
 
-`isOpen(_:)`은 창이 아직 열려 있는지 판정하는 내부 API다. `number`가 있으면 창 번호로, 없으면 제목으로 판정하고, 둘 다 없으면 "아직 열려 있다"로 본다 — 닫힘을 잘못 보고하는 쪽보다 안전하다. Task 4의 `WindowCloser`가 닫기 시도 후 이 함수로 폴링한다.
+`isOpen(_:)` is an internal API that decides whether a window is still open. It uses the window number if there is one, otherwise the title, and if neither exists it treats the window as "still open", which is safer than wrongly reporting it closed. `WindowCloser` in Task 4 polls it after a close attempt.
 
-- [x] **Step 2: 빌드를 확인한다**
+- [x] **Step 2: Confirm the build**
 
 Run: `swift build`
-Expected: 오류 없이 빌드 성공
+Expected: build succeeds with no errors
 
-- [x] **Step 3: 커밋**
+- [x] **Step 3: Commit**
 
 ```bash
 git add Sources/RestageKitDarwin/OpenWindows.swift
-git commit -m "feat: 접근성 API로 열린 창을 열거한다"
+git commit -m "feat: enumerate open windows through the Accessibility API"
 ```
 
 ---
 
-## Task 4: WindowCloser — 실행
+## Task 4: WindowCloser — execution
 
 **Files:**
 - Create: `Sources/RestageKitDarwin/WindowCloser.swift`
 
-- [x] **Step 1: 파일을 만든다**
+- [x] **Step 1: Create the file**
 
 `Sources/RestageKitDarwin/WindowCloser.swift`
 
-앱 전체 선택은 `NSRunningApplication.terminate()`로 일반 종료를 요청한다. 시간이 지나도 살아 있으면 강제 종료하지 않고 남은 것으로 기록한다. 기존 `AppLauncher.terminate`는 `forceTerminate`로 넘어가므로 여기서 쓰지 않는다.
+Selecting every window of an app requests a normal quit with `NSRunningApplication.terminate()`. If the app is still alive after the wait, it is recorded as remaining and is not force quit. The existing `AppLauncher.terminate` falls through to `forceTerminate`, so it is not used here.
 
-종료 요청은 앱을 하나씩 순서대로 처리하지 않고, 창이 전부 선택된 앱 전체에 한 번에 보낸다. `OtherAppsHider.hide()`가 모든 대상에 `hide()`를 먼저 보내고 `settle`을 한 번만 부르는 방식과 같다. 대기 한도는 둘로 나뉜다. 종료는 3초(`WindowWaiter`가 쓰는 값과 같다), 창 닫기는 1.5초다. 종료는 프로세스 하나를 통째로 정리하는 무거운 동작이라 더 길게 잡았고, 창 닫기는 닫힐 창이면 거의 즉시 닫히고 저장 대화상자가 뜬 창은 아무리 기다려도 안 닫히므로 짧게 잡아도 충분하다.
+Quit requests are not handled app by app in sequence. They go out to every fully selected app at once. This matches how `OtherAppsHider.hide()` sends `hide()` to every target first and calls `settle` only once. The wait limit is split in two: 3 seconds for quitting (the same value `WindowWaiter` uses) and 1.5 seconds for closing a window. Quitting tears down a whole process, which is heavy, so it gets the longer limit. A window that is going to close does so almost immediately, and a window with a save dialog never closes however long the wait, so a short limit is enough for closing.
 
 ```swift
 import AppKit
@@ -570,34 +570,34 @@ public enum WindowCloser {
 }
 ```
 
-- [x] **Step 2: 빌드를 확인한다**
+- [x] **Step 2: Confirm the build**
 
 Run: `swift build`
-Expected: 오류 없이 빌드 성공
+Expected: build succeeds with no errors
 
-- [x] **Step 3: 커밋**
+- [x] **Step 3: Commit**
 
 ```bash
 git add Sources/RestageKitDarwin/WindowCloser.swift
-git commit -m "feat: 고른 창을 닫고 비게 된 앱을 종료한다"
+git commit -m "feat: close the chosen windows and quit apps left with none"
 ```
 
 ---
 
-## Task 5: 문자열
+## Task 5: Strings
 
 **Files:**
 - Modify: `Sources/RestageKit/Resources/en.lproj/Localizable.strings`
 - Modify: `Sources/RestageKit/Resources/ko.lproj/Localizable.strings`
 
-두 파일 모두 343줄이고 마지막 블록이 `/* 사용법 */`의 `cli.usage` 한 줄이다. 그 앞, `/* 초안 편집 */` 블록 다음에 새 블록을 넣는다.
+Both files are 343 lines, and the last block is the single `cli.usage` line under `/* Usage */`. Insert the new block before it, after the `/* Draft editing */` block.
 
-- [x] **Step 1: 영어 문자열을 넣는다**
+- [x] **Step 1: Add the English strings**
 
-`Sources/RestageKit/Resources/en.lproj/Localizable.strings` 의 `/* 사용법 */` 줄 바로 앞에 붙인다.
+Append to `Sources/RestageKit/Resources/en.lproj/Localizable.strings`, directly before the `/* Usage */` line.
 
 ```
-/* 열린 창 닫기 */
+/* Close open windows */
 "close.button" = "Close Open Windows";
 "close.help" = "Close the windows that are open right now";
 "close.title" = "Close Open Windows";
@@ -616,9 +616,9 @@ git commit -m "feat: 고른 창을 닫고 비게 된 앱을 종료한다"
 
 ```
 
-- [x] **Step 2: 한국어 문자열을 넣는다**
+- [x] **Step 2: Add the Korean strings**
 
-`Sources/RestageKit/Resources/ko.lproj/Localizable.strings` 의 `/* 사용법 */` 줄 바로 앞에 붙인다.
+Append to `Sources/RestageKit/Resources/ko.lproj/Localizable.strings`, directly before the `/* Usage */` line.
 
 ```
 /* 열린 창 닫기 */
@@ -640,34 +640,34 @@ git commit -m "feat: 고른 창을 닫고 비게 된 앱을 종료한다"
 
 ```
 
-`draft.other_desktop`("Another desktop" / "다른 데스크탑")은 이미 있으므로 새로 만들지 않고 재사용한다.
+`draft.other_desktop` ("Another desktop") already exists, so it is reused instead of creating a new key.
 
-- [x] **Step 3: 두 파일의 키가 같은지 확인한다**
+- [x] **Step 3: Check that both files have the same keys**
 
 Run:
 ```bash
 diff <(grep -o '^"[^"]*"' Sources/RestageKit/Resources/en.lproj/Localizable.strings | sort) <(grep -o '^"[^"]*"' Sources/RestageKit/Resources/ko.lproj/Localizable.strings | sort)
 ```
-Expected: 출력 없음 (두 파일의 키 집합이 동일)
+Expected: no output (the two files have the same key set)
 
-- [x] **Step 4: 커밋**
+- [x] **Step 4: Commit**
 
 ```bash
 git add Sources/RestageKit/Resources/en.lproj/Localizable.strings Sources/RestageKit/Resources/ko.lproj/Localizable.strings
-git commit -m "feat: 열린 창 닫기 문자열을 추가한다"
+git commit -m "feat: add strings for closing open windows"
 ```
 
 ---
 
-## Task 6: 다이얼로그 뷰
+## Task 6: Dialog view
 
 **Files:**
 - Modify: `Sources/restage/WorkspaceIcons.swift`
 - Create: `Sources/restage/CloseWindowsView.swift`
 
-- [x] **Step 1: bundleID로 아이콘을 찾는 경로를 추가한다**
+- [x] **Step 1: Add a path that finds an icon by bundleID**
 
-`Sources/restage/WorkspaceIcons.swift` 의 `private static var icons: [AppID: NSImage] = [:]` 바로 아래에 캐시를 하나 더 두고, `mark(for:)` 아래에 함수를 추가한다.
+Below `private static var icons: [AppID: NSImage] = [:]` in `Sources/restage/WorkspaceIcons.swift`, add one more cache, and add a function below `mark(for:)`.
 
 ```swift
     private static var icons: [AppID: NSImage] = [:]
@@ -688,11 +688,11 @@ git commit -m "feat: 열린 창 닫기 문자열을 추가한다"
     }
 ```
 
-- [x] **Step 2: 뷰와 뷰모델을 만든다**
+- [x] **Step 2: Create the view and view model**
 
 `Sources/restage/CloseWindowsView.swift`
 
-`details`는 인덱스별 부가 표시(`최소화됨`, `다른 데스크탑`)를 미리 계산해 넘긴 값이다. 뷰가 `OpenWindow`를 몰라도 되게 하기 위해 클로저 대신 딕셔너리로 받는다.
+`details` holds the per-index extra markers (`Minimized`, `Another desktop`), computed in advance and passed in. It is a dictionary rather than a closure so the view does not need to know about `OpenWindow`.
 
 ```swift
 import AppKit
@@ -821,21 +821,21 @@ struct CloseWindowsView: View {
 }
 ```
 
-- [x] **Step 3: 빌드를 확인한다**
+- [x] **Step 3: Confirm the build**
 
 Run: `swift build`
-Expected: 오류 없이 빌드 성공
+Expected: build succeeds with no errors
 
-- [x] **Step 4: 커밋**
+- [x] **Step 4: Commit**
 
 ```bash
 git add Sources/restage/WorkspaceIcons.swift Sources/restage/CloseWindowsView.swift
-git commit -m "feat: 닫을 창을 고르는 목록 뷰를 추가한다"
+git commit -m "feat: add the list view for choosing windows to close"
 ```
 
 ---
 
-## Task 7: 다이얼로그 조립과 패널 버튼
+## Task 7: Dialog assembly and panel button
 
 **Files:**
 - Create: `Sources/restage/CloseWindowsDialog.swift`
@@ -843,11 +843,11 @@ git commit -m "feat: 닫을 창을 고르는 목록 뷰를 추가한다"
 - Modify: `Sources/restage/Prompt.swift`
 - Modify: `Sources/restage/PanelStore.swift`
 
-- [x] **Step 1: 다이얼로그를 만든다**
+- [x] **Step 1: Create the dialog**
 
 `Sources/restage/CloseWindowsDialog.swift`
 
-`Prompt.confirm`은 `확인 / 대체 / 취소` 세 버튼을 이미 지원한다. 대체 버튼이 "전부 닫기"다.
+`Prompt.confirm` already supports three buttons: confirm / alternate / cancel. The alternate button is "Close All".
 
 ```swift
 import AppKit
@@ -931,11 +931,11 @@ enum CloseWindowsDialog {
 }
 ```
 
-- [x] **Step 2: Prompt.swift에 destructive 옵션을 추가한다**
+- [x] **Step 2: Add a destructive option to Prompt.swift**
 
-`닫기`는 파괴적 동작인데 `Prompt.confirm`은 첫 버튼을 기본 버튼(Return에 반응)으로 둔 채였다. 이 다이얼로그는 목록이 전부 체크된 채로 뜨므로, Return 한 번으로 전체가 닫힐 위험이 있다. `Prompt.confirmDestructive`가 이미 쓰는 방식을 `confirm`에도 적용한다. 기본값은 `false`라 기존 호출자(`DraftDialog`)는 그대로 컴파일된다.
+`Close` is a destructive action, but `Prompt.confirm` made the first button the default button (it responds to Return). This dialog opens with the whole list checked, so a single Return could close everything. Apply to `confirm` the approach `Prompt.confirmDestructive` already uses. The default is `false`, so the existing caller (`DraftDialog`) still compiles unchanged.
 
-`Sources/restage/Prompt.swift` 의 `confirm` 함수. 지금 코드는 이렇다.
+The `confirm` function in `Sources/restage/Prompt.swift`. The current code is this.
 
 ```swift
     static func confirm(
@@ -953,7 +953,7 @@ enum CloseWindowsDialog {
         switch alert.runModal() {
 ```
 
-이렇게 바꾼다.
+Change it to this.
 
 ```swift
     static func confirm(
@@ -975,36 +975,36 @@ enum CloseWindowsDialog {
         switch alert.runModal() {
 ```
 
-`CloseWindowsDialog.run()`은 이미 Step 1에서 `destructive: true`를 넘긴다.
+`CloseWindowsDialog.run()` already passes `destructive: true` in Step 1.
 
-- [x] **Step 3: PanelStore.swift에 실행 중 플래그를 추가한다**
+- [x] **Step 3: Add a running flag to PanelStore.swift**
 
-패널을 닫고 `CloseWindowsDialog.run()`을 기다리는 동안 `WindowCloser.run`이 폴링하며 메인 런루프를 놓아준다. 그 틈에 메뉴바 아이콘으로 패널을 다시 열고 버튼을 한 번 더 누르면 두 번째 실행이 겹칠 수 있다. `PanelStore.run(_:)`이 `runningName`으로 같은 문제를 막는 것과 같은 방식으로 막는다.
+While the panel is closed and `CloseWindowsDialog.run()` is awaited, `WindowCloser.run` polls and yields the main run loop. In that gap, the user could reopen the panel from the menu bar icon and press the button again, and a second run could overlap the first. Block it the same way `PanelStore.run(_:)` blocks the same problem with `runningName`.
 
-`Sources/restage/PanelStore.swift` 의 `cycleWarning` 선언 바로 아래에 한 줄을 추가한다.
+Add one line directly below the `cycleWarning` declaration in `Sources/restage/PanelStore.swift`.
 
 ```swift
     @Published private(set) var cycleWarning: String?
     @Published var isClosingWindows = false
 ```
 
-다른 `@Published` 필드와 달리 `private(set)`을 붙이지 않는다. `WorkspacePanel`이 이 값을 직접 켜고 끄기 때문이다.
+Unlike the other `@Published` fields, do not add `private(set)`, because `WorkspacePanel` turns this value on and off directly.
 
-- [x] **Step 4: 패널 하단을 좌우 배치로 바꾼다**
+- [x] **Step 4: Change the bottom of the panel to a left/right layout**
 
-`Sources/restage/WorkspacePanel.swift` 의 `isBusy`가 닫기 실행 중도 바쁜 것으로 보게 한다. 지금 코드는 이렇다.
+In `Sources/restage/WorkspacePanel.swift`, make `isBusy` treat a running close as busy too. The current code is this.
 
 ```swift
     private var isBusy: Bool { store.runningName != nil }
 ```
 
-이렇게 바꾼다.
+Change it to this.
 
 ```swift
     private var isBusy: Bool { store.runningName != nil || store.isClosingWindows }
 ```
 
-`languageRow`는 통째로 아래 세 조각으로 바꾼다. 지금 코드는 이렇다.
+Replace `languageRow` as a whole with the three pieces below. The current code is this.
 
 ```swift
     private var languageRow: some View {
@@ -1017,7 +1017,7 @@ enum CloseWindowsDialog {
     }
 ```
 
-이렇게 바꾼다.
+Change it to this.
 
 ```swift
     private var bottomRow: some View {
@@ -1059,13 +1059,13 @@ enum CloseWindowsDialog {
     }
 ```
 
-`store.reload()`는 부르지 않는다. 창을 닫아도 디스크의 워크스페이스 설정은 바뀌지 않는데, `reload()`는 레지스트리를 다시 읽고 전역 단축키를 전부 재등록한다. 창 닫기의 부수효과로 단축키를 다시 등록할 이유가 없다. `closeWindowsButton`은 이미 `isBusy`로 비활성화되고 `isClosingWindows`가 `@Published`라, 실행 중 패널이 다시 열려도 버튼은 비활성 상태로 그려진다 — `closeWindows()` 안에 별도의 재진입 방지 `guard`를 추가하지 않는다.
+`store.reload()` is not called. Closing windows does not change the workspace configuration on disk, but `reload()` re-reads the registry and re-registers every global shortcut. There is no reason to re-register shortcuts as a side effect of closing windows. `closeWindowsButton` is already disabled by `isBusy` and `isClosingWindows` is `@Published`, so even if the panel reopens during a run, the button is drawn disabled. No separate re-entry `guard` is added inside `closeWindows()`.
 
-- [x] **Step 5: content가 새 이름을 쓰게 한다**
+- [x] **Step 5: Make content use the new names**
 
-같은 파일의 `content` 안, `ForEach`/`createButton` 아래 줄을 바꾼다.
+In `content` in the same file, change the line below `ForEach`/`createButton`.
 
-바꾸기 전.
+Before.
 
 ```swift
             languageRow
@@ -1073,7 +1073,7 @@ enum CloseWindowsDialog {
         .padding(12)
 ```
 
-바꾼 뒤.
+After.
 
 ```swift
             bottomRow
@@ -1081,119 +1081,119 @@ enum CloseWindowsDialog {
         .padding(12)
 ```
 
-- [x] **Step 6: 빌드와 전체 테스트를 돌린다**
+- [x] **Step 6: Run the build and the full tests**
 
 Run: `swift build && swift test`
-Expected: 빌드 성공, 모든 테스트 PASS
+Expected: build succeeds, all tests PASS
 
-- [x] **Step 7: CI가 도는 검사를 미리 돌린다**
+- [x] **Step 7: Run in advance the checks that CI runs**
 
-`.github/workflows/ci.yml`이 이 스크립트를 돌린다. 화면에 보이는 문구가 Swift 소스에 박히면 실패한다. 이 계획의 사용자 문구는 전부 `L10n.string`을 거치므로 통과해야 한다.
+`.github/workflows/ci.yml` runs this script. It fails if text shown on screen is hard-coded in Swift sources. All user-facing text in this plan goes through `L10n.string`, so it should pass.
 
 Run: `scripts/check-hardcoded-strings.sh`
-Expected: 종료 코드 0, 위반 목록 없음
+Expected: exit code 0, no violations listed
 
-- [x] **Step 8: 커밋**
+- [x] **Step 8: Commit**
 
 ```bash
 git add Sources/restage/CloseWindowsDialog.swift Sources/restage/WorkspacePanel.swift
-git commit -m "feat: 패널에서 열린 창 닫기를 실행한다"
+git commit -m "feat: run closing open windows from the panel"
 ```
 
 ---
 
-## Task 8: 실제 앱으로 검증
+## Task 8: Verify with the real app
 
-**Files:** 없음. 실행과 확인만 한다.
+**Files:** none. Run and check only.
 
-> **Task 9 이후 다시 돌려야 한다.** Task 9가 열거 방식을 바꿔서 목록에 나오는 창 자체가 달라졌다. 이제 다른 Space의 창이 전부 목록에 들어오고, 제목은 화면 기록 권한이 있어야 채워진다. 아래 Step 3~13은 Task 3 기준으로 쓰인 것이라 새 목록을 대상으로 다시 확인해야 하고, 다른 Space 관련 확인은 Task 9의 수동 검증 목록이 이어받는다.
+> **Run again after Task 9.** Task 9 changed the enumeration method, so the windows that appear in the list are different. Windows on every other Space now enter the list, and titles are filled in only with the Screen Recording permission. Steps 3 to 13 below were written against Task 3, so they must be checked again against the new list. The checks involving other Spaces are taken over by the manual verification list in Task 9.
 
-- [ ] **Step 1: 앱 번들을 만들어 실행한다**
+- [ ] **Step 1: Build the app bundle and run it**
 
-`scripts/make-app.sh`가 `build/restage.app`을 조립한다. 접근성 권한은 번들 단위로 붙으므로 번들로 실행해야 실제 동작과 같다.
+`scripts/make-app.sh` assembles `build/restage.app`. Accessibility permission is attached per bundle, so run the bundle to match real behavior.
 
 ```bash
 scripts/make-app.sh && open build/restage.app
 ```
 
-메뉴바에 아이콘이 뜬다. 접근성 권한을 아직 안 줬으면 시스템 설정에서 `build/restage.app`을 추가한다.
+An icon appears in the menu bar. If Accessibility permission has not been granted yet, add `build/restage.app` in System Settings.
 
-- [ ] **Step 2: 창을 준비한다**
+- [ ] **Step 2: Prepare the windows**
 
-Cursor 창 2개(서로 다른 프로젝트), Safari 창 1개, 저장하지 않은 내용이 있는 메모(TextEdit) 창 1개를 열어둔다. 창 하나는 다른 데스크탑에, 창 하나는 최소화해 둔다.
+Open 2 Cursor windows (different projects), 1 Safari window, and 1 Notes (TextEdit) window with unsaved content. Put one window on another desktop and minimize one.
 
-- [ ] **Step 3: 목록을 확인한다**
+- [ ] **Step 3: Check the list**
 
-메뉴바 아이콘 → 패널 왼쪽 하단 "열린 창 닫기" 클릭.
+Menu bar icon → click "Close Open Windows" at the bottom left of the panel.
 
-확인할 것.
-- 목록에 `Cursor · <프로젝트A>`, `Cursor · <프로젝트B>` 두 줄이 서로 다른 이름으로 보인다
-- 각 줄에 앱 아이콘이 있다
-- 최소화한 창에 "최소화됨", 다른 데스크탑의 창에 "다른 데스크탑"이 붙는다
-- 헤더 카운트가 전체 개수와 같고, 체크를 해제하면 줄어든다
-- restage 자신의 창은 목록에 없다
+Check the following.
+- The list shows two rows, `Cursor · <projectA>` and `Cursor · <projectB>`, with different names
+- Each row has an app icon
+- The minimized window is marked "Minimized" and the window on another desktop is marked "Another desktop"
+- The header count equals the total number of windows and decreases when a box is unchecked
+- restage's own window is not in the list
 
-- [ ] **Step 4: 일부만 닫는다**
+- [ ] **Step 4: Close only some**
 
-Safari 줄의 체크를 해제하고 "닫기"를 누른다.
+Uncheck the Safari row and press "Close".
 
-확인할 것.
-- Safari는 그대로 살아 있다
-- Cursor는 창 두 개가 모두 선택됐으므로 앱이 종료된다
-- TextEdit이 저장 여부를 묻는 대화상자를 띄운다
+Check the following.
+- Safari stays alive
+- Cursor quits, because both of its windows were selected
+- TextEdit shows a dialog asking whether to save
 
-- [ ] **Step 5: 저장 대화상자에서 취소한다**
+- [ ] **Step 5: Cancel in the save dialog**
 
-TextEdit 대화상자에서 취소를 누른다.
+Press Cancel in the TextEdit dialog.
 
-확인할 것.
-- TextEdit이 살아 있고 내용이 그대로다
-- restage가 "닫히지 않은 창이 있습니다" 알림에 TextEdit을 보여준다
-- 패널이 다시 열린다
+Check the following.
+- TextEdit is alive and its content is intact
+- restage shows TextEdit in the "Some windows may still be open" alert
+- The panel opens again
 
-- [ ] **Step 6: 전체화면 창으로 반복한다**
+- [ ] **Step 6: Repeat with a full-screen window**
 
-앱 하나를 전체화면으로 만든 뒤 Step 3~4를 다시 한다. 전체화면 창도 닫히는지 확인한다.
+Put one app in full screen, then repeat Steps 3 and 4. Check that a full-screen window closes too.
 
-- [ ] **Step 7: "전부 닫기"를 확인한다**
+- [ ] **Step 7: Check "Close All"**
 
-목록에서 몇 개의 체크를 해제한 뒤 "전부 닫기"를 누른다. 체크 해제와 무관하게 전부 닫히는지 확인한다.
+Uncheck a few items in the list, then press "Close All". Check that everything closes regardless of the unchecked items.
 
-- [ ] **Step 8: Finder를 확인한다**
+- [ ] **Step 8: Check Finder**
 
-Finder 창을 두 개 열고 둘 다 체크한 채로 닫는다. 창은 닫히고 Finder는 계속 실행 중인지 확인한다.
+Open two Finder windows and close them with both checked. Check that the windows close and Finder keeps running.
 
-- [ ] **Step 9: 최소화된 창을 확인한다**
+- [ ] **Step 9: Check a minimized window**
 
-아무 앱의 창 하나를 최소화한 채로 목록을 연다. 그 창을 체크한 채로 닫는다.
+Open the list with one window of any app minimized. Close it while it is checked.
 
-확인할 것.
-- `AXCloseButton`을 눌렀을 때 최소화된 창이 실제로 닫히는지, 반응 없이 그대로 남는지
-- 남아 있다면 "닫히지 않은 창이 있습니다" 알림에 그 창이 나오는지
+Check the following.
+- Whether pressing `AXCloseButton` actually closes the minimized window, or it stays with no response
+- If it stays, whether that window appears in the "Some windows may still be open" alert
 
-- [ ] **Step 10: 보조 창을 확인한다**
+- [ ] **Step 10: Check auxiliary windows**
 
-인스펙터 팔레트, 정보 보기(Get Info), 정보 패널(About) 같은 보조 창을 하나 띄운 채로 목록을 연다.
+Open the list with one auxiliary window up, such as an inspector palette, Get Info, or an About panel.
 
-확인할 것.
-- `AXRole`이 `AXWindow`라 그 창도 목록에 행으로 나오는지
-- 나온다면 사용자 입장에서 이상하게 보이는지
+Check the following.
+- Whether that window also appears as a row, since its `AXRole` is `AXWindow`
+- If it does, whether it looks odd to the user
 
-- [ ] **Step 11: 빈 목록을 확인한다**
+- [ ] **Step 11: Check the empty list**
 
-모든 앱을 닫은 상태에서 버튼을 누른다. "열린 창이 없습니다" 알림이 뜨는지 확인한다.
+Press the button with every app closed. Check that the "No open windows" alert appears.
 
-- [ ] **Step 12: 알림이 앞에 뜨는지 확인한다**
+- [ ] **Step 12: Check that the alert comes to the front**
 
-실행이 끝나면 macOS가 그 시점에 맨 앞에 있던 앱을 활성화한다. 닫히지 않은 창이 있어 "닫히지 않은 창이 있습니다" 알림이 뜨는 경우, 그 알림이 다른 앱의 창 뒤에 가려지지 않고 실제로 화면 맨 앞에 뜨는지 확인한다.
+When the run ends, macOS activates whichever app was frontmost at that moment. When some windows did not close and the "Some windows may still be open" alert appears, check that it actually comes to the front of the screen instead of being hidden behind another app's window.
 
-- [ ] **Step 13: Escape로 다이얼로그가 취소되는지 확인한다**
+- [ ] **Step 13: Check that Escape cancels the dialog**
 
-`NSAlert`는 버튼 제목이 "Cancel"일 때 Escape 키를 그 버튼에 자동으로 묶는다. 한국어에서는 버튼 제목이 "취소"라 이 자동 바인딩이 적용되지 않을 수 있다. 두 언어 모두에서 다이얼로그가 뜬 상태로 Escape를 눌러 취소되는지 확인한다.
+`NSAlert` automatically binds the Escape key to a button whose title is "Cancel". In Korean the button title is not "Cancel", so this automatic binding may not apply. In both languages, check that pressing Escape with the dialog showing cancels it.
 
-- [ ] **Step 14: 결과를 기록하고 커밋한다**
+- [ ] **Step 14: Record the results and commit**
 
-Step 3~13에서 어긋난 동작이 있으면 고치고 그 커밋을 남긴다. 전부 맞으면 커밋할 것이 없다.
+If any behavior is off in Steps 3 to 13, fix it and commit the fix. If everything is correct, there is nothing to commit.
 
 ```bash
 git status --short
@@ -1201,16 +1201,16 @@ git status --short
 
 ---
 
-## Task 9: 모든 Space의 창을 다룬다
+## Task 9: Handle windows on every Space
 
 **Files:**
 - Modify: `Sources/RestageKitDarwin/OpenWindows.swift`
 - Modify: `Sources/RestageKitDarwin/WindowCloser.swift`
 - Modify: `docs/superpowers/specs/2026-08-31-close-running-programs-design.md`
 
-Task 8을 손으로 돌려 보니 다른 데스크탑에 둔 창이 목록에 아예 없었다. 원인은 Task 3이 고른 열거 방식이다. **`kAXWindows`는 다른 Space에 있는 창을 반환하지 않는다.** 오류가 아니라 성공(`AXError` 0)인데 목록이 빈다. 실측은 이랬다.
+Running Task 8 by hand showed that a window placed on another desktop was missing from the list entirely. The cause is the enumeration method chosen in Task 3. **`kAXWindows` does not return windows on other Spaces.** The call succeeds (`AXError` 0) but the list is empty. The measurements were these.
 
-| 앱 | 숨김 | CGWindowList 전체 | 현재 Space | `kAXWindows` |
+| App | Hidden | CGWindowList total | Current Space | `kAXWindows` |
 | --- | --- | --- | --- | --- |
 | Buzz | false | 1 | 0 | 0 |
 | Claude | false | 3 | 0 | 0 |
@@ -1218,17 +1218,17 @@ Task 8을 손으로 돌려 보니 다른 데스크탑에 둔 창이 목록에 �
 | Docker Desktop | false | 1 | 0 | 0 |
 | Finder | false | 2 | 0 | 1 |
 | Google Chrome | false | 3 | 0 | 0 |
-| 카카오톡 | false | 1 | 0 | 0 |
+| KakaoTalk | false | 1 | 0 | 0 |
 
-`NSRunningApplication.isHidden`은 전부 false라 ⌘H 숨김이 아니고, 메시징 타임아웃을 10초로 올려도 결과가 같아 타임아웃도 아니다. 그 Space로 이동하면 그때 나타난다 — 같은 Claude 프로세스가 이동 전 `axWindows=0`, 이동 후 `axWindows=2`에 `AXCloseButton`까지 있었다. 전체 기록은 `docs/findings.md`의 "접근성 API와 Space"에 있다.
+`NSRunningApplication.isHidden` is false for every app, so none is hidden with ⌘H, and raising the messaging timeout to 10 seconds gives the same result, so it is not a timeout. Moving to that Space makes them appear — the same Claude process had `axWindows=0` before the move and `axWindows=2` after it, with `AXCloseButton` present. The full record is in `docs/findings.md`, under "Accessibility API and Spaces".
 
-Task 3이 접근성 열거를 고르며 받아들인 대가는 "접근성 창을 노출하지 않는 앱은 목록에 나타나지 않는다"였고, 드문 예외로 봤다. 드물지 않았다. 현재 Space 밖의 모든 창이 여기 해당한다. 그래서 열거를 CGWindowList로 옮기고, 대신 화면 기록 권한이 없으면 제목이 비는 것을 받아들인다(그때 라벨은 `앱 1`, `앱 2`로 떨어진다).
+The price Task 3 accepted when it chose Accessibility enumeration was "apps that expose no accessibility windows do not appear in the list", which it treated as a rare exception. It was not rare. Every window outside the current Space falls under it. So enumeration moves to CGWindowList, and in exchange we accept that titles come back empty without the Screen Recording permission (labels then fall back to `App 1`, `App 2`).
 
-닫는 쪽은 세 갈래 중 하나만 고장나 있었다. 앱 통째 종료(`NSRunningApplication.terminate()`)는 프로세스 단위 API라 Space와 무관하고, 현재 Space의 개별 창은 원래도 잘 닫혔다. 다른 Space의 개별 창만 새로 다룬다 — 그 Space로 이동해 닫고 돌아온다.
+On the closing side, only one of the three paths was broken. Quitting a whole app (`NSRunningApplication.terminate()`) is a per-process API and independent of Spaces, and single windows on the current Space already closed fine. Only single windows on other Spaces are new work: move to that Space, close, and come back.
 
-- [x] **Step 1: 열거를 CGWindowList로 바꾼다**
+- [x] **Step 1: Switch the enumeration to CGWindowList**
 
-`Sources/RestageKitDarwin/OpenWindows.swift` 를 통째로 바꾼다. `OpenWindow`는 `AXWindow`를 더 이상 들고 있지 않다. 다른 Space의 창에는 들고 있을 요소가 없기 때문이다. 그래서 평범한 값 타입으로 돌아가고, 접근성 요소는 닫을 때 창 번호로 다시 찾는다(Step 4).
+Replace `Sources/RestageKitDarwin/OpenWindows.swift` as a whole. `OpenWindow` no longer holds an `AXWindow`, because a window on another Space has no element to hold. So it goes back to being a plain value type, and the Accessibility element is looked up again by window number at close time (Step 4).
 
 ```swift
 import AppKit
@@ -1340,33 +1340,33 @@ public enum OpenWindows {
 }
 ```
 
-읽어 둘 것.
+Things to keep in mind.
 
-`isOpen`은 이제 창 번호로 CGWindowList를 찾는 조회 하나뿐이다. 모든 Space를 보고 접근성이 전혀 필요 없으므로, 제목으로 맞춰보던 대체 경로와 "모르겠으면 열려 있음"이라는 안전 규칙을 없앤다. 답이 정확해졌으니 대체 경로를 다시 넣지 않는다.
+`isOpen` is now a single lookup of the window number in CGWindowList. It sees every Space and needs no Accessibility at all, so the title-matching fallback and the "if unsure, assume open" safety rule are removed. The answer is exact now, so the fallback is not put back.
 
-`isCurrent`는 여전히 모르면 현재 Space라고 답한다. 그래야 Space를 못 읽는 상황에서 멀쩡한 창에 "다른 데스크탑"이 잘못 붙지 않는다.
+`isCurrent` still answers "current Space" when it does not know. That way, when the Space cannot be read, a healthy window is not wrongly marked "Another desktop".
 
-`isMinimized`는 접근성으로 읽으므로 현재 Space의 창에만 정확하다. 다른 Space의 창은 false로 오고 대신 "다른 데스크탑"이 붙는다. `CloseWindowsDialog.details(of:)`에서 두 표시는 어차피 배타적이라 이대로 맞다.
+`isMinimized` is read through Accessibility, so it is accurate only for windows on the current Space. Windows on other Spaces come back false and get "Another desktop" instead. In `CloseWindowsDialog.details(of:)` the two markers are mutually exclusive anyway, so this is correct as is.
 
-정렬은 앱 표시 이름 순, 같은 앱 안에서는 CGWindowList 순서(앞에서 뒤로)다. Swift의 `Array.sorted`는 stable하지 않아서 원래 인덱스를 따로 들고 다닌다.
+Sorting is by app display name, and within the same app by CGWindowList order (front to back). Swift's `Array.sorted` is not stable, so the original index is carried along separately.
 
-- [x] **Step 2: 빌드를 확인한다**
+- [x] **Step 2: Confirm the build**
 
 Run: `swift build`
-Expected: 오류 없이 빌드 성공
+Expected: build succeeds with no errors
 
-- [x] **Step 3: 커밋**
+- [x] **Step 3: Commit**
 
 ```bash
 git add Sources/RestageKitDarwin/OpenWindows.swift Sources/RestageKitDarwin/WindowCloser.swift
-git commit -m "fix: 모든 Space의 창을 열거하도록 CGWindowList로 바꾼다"
+git commit -m "fix: switch to CGWindowList to enumerate windows on every Space"
 ```
 
-`WindowCloser`가 같이 들어간다. `OpenWindow`에서 `AXWindow`가 빠지면 `close(_:)`가 컴파일되지 않으므로, 요소를 창 번호로 다시 찾는 `element(for:)`까지가 이 커밋의 최소 단위다.
+`WindowCloser` goes in with it. Once `AXWindow` is removed from `OpenWindow`, `close(_:)` no longer compiles, so the minimum unit for this commit includes `element(for:)`, which looks the element up again by window number.
 
-- [x] **Step 4: 다른 Space의 창을 닫는 경로를 추가한다**
+- [x] **Step 4: Add the path that closes windows on other Spaces**
 
-`Sources/RestageKitDarwin/WindowCloser.swift`. `Report`와 `quit`은 그대로 두고, 상수 한 줄과 `run`, 그리고 `closeElsewhere`/`arrive`를 추가한다.
+`Sources/RestageKitDarwin/WindowCloser.swift`. Leave `Report` and `quit` alone, and add one constant, `run`, and `closeElsewhere`/`arrive`.
 
 ```swift
     private static let spaceSwitchTimeout: Duration = .seconds(2)
@@ -1445,107 +1445,107 @@ git commit -m "fix: 모든 Space의 창을 열거하도록 CGWindowList로 바�
     }
 ```
 
-읽어 둘 것.
+Things to keep in mind.
 
-현재 Space의 창을 **먼저** 닫는다. 그래야 흔한 경우에 화면이 한 번도 움직이지 않고, 다른 Space 작업이 중간에 실패해도 아무것도 못 한 상태로 끝나지 않는다.
+Windows on the current Space are closed **first**. That way the screen never moves in the common case, and if work on another Space fails midway, the run does not end with nothing done.
 
-다른 Space의 창은 Space별로 묶어서 한 Space를 한 번만 방문한다.
+Windows on other Spaces are grouped by Space, and each Space is visited once.
 
-`arrive(at:)`는 고정 시간을 자는 대신 접근성 요소가 나타날 때까지 폴링한다. 실측은 1초 남짓이었고, 폴링은 더 빠를 때 그만큼 이득이다.
+`arrive(at:)` polls until the Accessibility element appears instead of sleeping for a fixed time. It took a bit over a second in measurements, and polling gains that much whenever it is faster.
 
-`HomeSpace.capture()` / `restore()`는 이 저장소가 이미 쓰는 짝이다(워크스페이스 실행). `defer`라 중간에 이동이 실패해도 사용자는 원래 Space로 돌아온다.
+`HomeSpace.capture()` / `restore()` is a pair this repository already uses (workspace launch). Because it is in a `defer`, the user returns to the original Space even if a move fails midway.
 
-Space를 모르는 창은 시도하지 않고 바로 `remaining`으로 간다. 갈 곳을 모르면 갈 수 없다.
+A window whose Space is unknown is not attempted and goes straight to `remaining`. Without knowing where to go, it cannot be reached.
 
-`close`는 "요소가 없음"과 "누르기 실패"를 한데 묶어 `isOpen`에 물어본다. 그 사이 스스로 사라진 창은 성공으로 친다.
+`close` groups "no element" and "press failed" together and asks `isOpen`. A window that disappeared by itself in the meantime counts as success.
 
-- [x] **Step 5: 빌드와 전체 테스트를 돌린다**
+- [x] **Step 5: Run the build and the full tests**
 
 Run: `swift build && swift test`
-Expected: 빌드 성공, 3개 스위트 294개 테스트 전부 PASS. `CloseSelection`은 손대지 않았으므로 12개가 그대로 통과해야 한다
+Expected: build succeeds, all 294 tests in 3 suites PASS. `CloseSelection` was not touched, so the 12 tests must still pass unchanged
 
-- [x] **Step 6: CI가 도는 검사를 미리 돌린다**
+- [x] **Step 6: Run in advance the checks that CI runs**
 
 Run: `LC_ALL=en_US.UTF-8 scripts/check-hardcoded-strings.sh`
-Expected: 종료 코드 0
+Expected: exit code 0
 
 Run: `scripts/make-app.sh`
-Expected: `build/restage.app` 조립 성공
+Expected: `build/restage.app` assembles successfully
 
-- [x] **Step 7: 커밋**
+- [x] **Step 7: Commit**
 
 ```bash
 git add Sources/RestageKitDarwin/WindowCloser.swift
-git commit -m "feat: 다른 Space의 창은 그 Space로 이동해 닫는다"
+git commit -m "feat: close a window on another Space by moving to that Space"
 ```
 
-- [x] **Step 8: 설계 문서를 새 열거 방식에 맞춘다**
+- [x] **Step 8: Align the design doc with the new enumeration**
 
 `docs/superpowers/specs/2026-08-31-close-running-programs-design.md`.
 
-- 3절 — 열거를 CGWindowList로 다시 쓴다. `kAXWindows`가 다른 Space의 창을 못 본다는 실측을 근거로 대고 `docs/findings.md`를 가리킨다. 새로 지불하는 대가(제목에 화면 기록 권한이 필요하고, 없으면 라벨이 `앱 1`, `앱 2`로 떨어진다)를 적는다. 제외 목록에서 "제목도 없고 크기도 없는 창"을 최소 크기 필터로 바꾼다
-- 4절 — 세 번째 닫기 갈래를 넣는다. 현재 Space 먼저, Space별 한 번씩, `HomeSpace`로 복귀
-- 8절 — `OpenWindow` 스케치를 `Sendable`/`Equatable`, `number` 비옵셔널, `space` 추가로 바꾸고, `@MainActor`였던 이유를 설명하던 문단을 다시 쓴다
-- 9절 — Space를 모르거나 이동하지 못한 창은 시도하지 않고 "남음"으로 기록한다는 줄을 넣는다
+- Section 3 — rewrite the enumeration as CGWindowList. Base it on the measurement that `kAXWindows` cannot see windows on other Spaces and point to `docs/findings.md`. Record the new cost (titles need the Screen Recording permission, and without it labels fall back to `App 1`, `App 2`). In the exclusion list, replace "a window with no title and no size" with the minimum-size filter
+- Section 4 — add the third close path. Current Space first, once per Space, return via `HomeSpace`
+- Section 8 — change the `OpenWindow` sketch to `Sendable`/`Equatable`, non-optional `number`, and an added `space`, and rewrite the paragraph that explained why it was `@MainActor`
+- Section 9 — add the line saying a window whose Space is unknown or cannot be moved to is not attempted and is recorded as "remaining"
 
-2절·5절·7절에 남아 있던 "접근성 API로 열거"라는 한 줄짜리 서술도 같이 고친다. 같은 문서 안에서 3절과 어긋난 채로 두지 않는다.
+The one-line statements that still said "enumerate through the Accessibility API" in sections 2, 5, and 7 are fixed too. The doc must not be left disagreeing with section 3.
 
-- [x] **Step 9: 커밋**
+- [x] **Step 9: Commit**
 
 ```bash
 git add docs/superpowers/specs/2026-08-31-close-running-programs-design.md docs/superpowers/plans/2026-08-31-close-running-programs.md
-git commit -m "docs: 계획과 설계를 새 열거 방식에 맞춘다"
+git commit -m "docs: align the plan and design with the new enumeration"
 ```
 
-**수동 검증**
+**Manual verification**
 
-AX와 Space 이동은 살아 있는 윈도 서버가 있어야 해서 손으로 확인한다. 이 저장소 방침대로 테스트를 새로 붙이지 않는다.
+AX and Space switching need a live window server, so they are checked by hand. Per this repository's policy, no new tests are added.
 
-- [ ] **Step 10: 다른 Space의 창이 목록에 나오는지 확인한다**
+- [ ] **Step 10: Check that windows on other Spaces appear in the list**
 
-데스크탑 2에 Chrome 창 하나, 데스크탑 3에 Claude 창 하나를 두고 데스크탑 1에서 목록을 연다.
+Put one Chrome window on desktop 2 and one Claude window on desktop 3, and open the list from desktop 1.
 
-확인할 것.
-- 두 창이 모두 목록에 있다. Task 8 때는 없었다
-- 두 줄에 "다른 데스크탑"이 붙는다
-- 화면 기록 권한이 있으면 제목이 보이고, 없으면 `Chrome 1` 같은 순번으로 떨어진다
+Check the following.
+- Both windows are in the list. They were not at the time of Task 8
+- Both rows are marked "Another desktop"
+- With the Screen Recording permission the titles show, and without it they fall back to numbers such as `Chrome 1`
 
-- [ ] **Step 11: 다른 Space의 창이 실제로 닫히는지 확인한다**
+- [ ] **Step 11: Check that windows on other Spaces actually close**
 
-Step 10의 두 창만 체크하고 닫는다.
+Check only the two windows from Step 10 and close them.
 
-확인할 것.
-- 화면이 데스크탑 2 → 3으로 갔다가 데스크탑 1로 돌아온다
-- 두 창이 실제로 닫혔다
-- "닫히지 않은 창이 있습니다" 알림이 뜨지 않는다
+Check the following.
+- The screen goes desktop 2 → 3 and then back to desktop 1
+- Both windows actually closed
+- The "Some windows may still be open" alert does not appear
 
-- [ ] **Step 12: 현재 Space가 먼저인지 확인한다**
+- [ ] **Step 12: Check that the current Space goes first**
 
-현재 Space에 창 하나, 다른 Space에 창 하나를 체크하고 닫는다. 현재 Space의 창이 닫힌 다음에 화면이 움직이는지 본다.
+Check one window on the current Space and one on another Space, and close them. Watch whether the screen moves only after the window on the current Space has closed.
 
-- [ ] **Step 13: 다른 Space의 창만 있는 앱을 통째로 종료해 본다**
+- [ ] **Step 13: Quit an app whose windows are all on other Spaces**
 
-다른 데스크탑에만 창이 있는 앱을 전부 체크하고 닫는다. 화면 이동 없이 그 앱이 종료되는지 확인한다 — 종료 경로는 Space를 타지 않아야 한다.
+Check every window of an app that has windows only on another desktop, and close. Check that the app quits with no screen movement — the quit path must not involve Spaces.
 
-- [ ] **Step 14: 저장 대화상자가 다른 Space에서 떠도 되는지 확인한다**
+- [ ] **Step 14: Check that a save dialog appearing on another Space is acceptable**
 
-다른 데스크탑에 저장하지 않은 TextEdit 창을 두고 닫는다.
+Put an unsaved TextEdit window on another desktop and close it.
 
-확인할 것.
-- 그 Space에서 저장 대화상자가 뜬다
-- 1.5초 안에 안 닫히므로 restage가 원래 Space로 돌아온다
-- 결과 알림에 그 창이 "남음"으로 나온다
-- 대화상자는 그 Space에 그대로 남아 있다
+Check the following.
+- The save dialog appears on that Space
+- It does not close within 1.5 seconds, so restage returns to the original Space
+- The result alert shows that window as "remaining"
+- The dialog stays on that Space
 
-- [ ] **Step 15: Task 8을 다시 돌린다**
+- [ ] **Step 15: Run Task 8 again**
 
-목록 내용이 달라졌으므로 Task 8의 Step 3~13을 새 목록 기준으로 다시 확인한다.
+The list contents changed, so check Steps 3 to 13 of Task 8 again against the new list.
 
 ---
 
-## 남은 제안 (이번 범위 밖)
+## Remaining suggestions (outside this scope)
 
-- "레이어 0 + 최소 100pt" 창 필터가 이제 세 군데에 각각 있다. `WindowInventory.isRealWindow`(private, 알파까지 본다), `WindowSnapshot.current()`(레이아웃 캡처), `OpenWindows.entries()`. 세 곳의 기준이 미묘하게 다르고(`WindowInventory`는 `>`, 나머지는 `>=`) 캡처 쪽은 전체화면 타일과 디스플레이 경계까지 따진다. 합치면 출시된 캡처 동작이 깨질 위험이 있어 이번에는 손대지 않았다. 합친다면 `WindowInventory.isRealWindow`를 internal로 올려 공용 기준으로 삼는 쪽이 자연스럽다.
-- `OpenWindows.regularApps()`와 `WindowSnapshot.regularApps()`는 이제 반환 모양까지 같은 `[Int32: AppInfo]`다. `AppInfo`가 두 파일에 각각 private으로 선언되어 있다. 위 항목과 같이 다루면 된다.
-- 자주 남기는 앱을 기억해 두는 기능(예: Music은 항상 체크 해제)은 이번 범위에서 뺐다.
-- 다른 Space를 방문하는 순서가 `ManagedSpaceID` 오름차순이다. 이 값은 생성 순서라 사용자가 보는 데스크탑 배치 순서와 다를 수 있다. `SpaceMap.position(of:)`으로 정렬하면 화면 이동이 덜 튈 것이다.
+- The "layer 0 + minimum 100pt" window filter now exists in three places: `WindowInventory.isRealWindow` (private, also looks at alpha), `WindowSnapshot.current()` (layout capture), and `OpenWindows.entries()`. The criteria differ slightly across the three (`WindowInventory` uses `>`, the others `>=`), and the capture side also considers full-screen tiles and display bounds. Merging them risks breaking the shipped capture behavior, so it was left alone this time. If merged, the natural approach is to raise `WindowInventory.isRealWindow` to internal and use it as the shared criterion.
+- `OpenWindows.regularApps()` and `WindowSnapshot.regularApps()` now even return the same shape, `[Int32: AppInfo]`. `AppInfo` is declared privately in each of the two files. Handle it together with the item above.
+- A feature that remembers apps the user often keeps (for example, Music is always unchecked) was left out of this scope.
+- The order in which other Spaces are visited is ascending `ManagedSpaceID`. That value is creation order, so it may differ from the desktop layout order the user sees. Sorting with `SpaceMap.position(of:)` would make the screen jump less.
