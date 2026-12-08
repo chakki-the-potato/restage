@@ -54,4 +54,6 @@ jobs:
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/release/*.zip build/release/*.dmg --generate-notes
+        run: |
+          cp "build/release/restage-$VERSION.dmg" build/release/restage.dmg
+          gh release create "$GITHUB_REF_NAME" build/release/*.zip build/release/*.dmg --generate-notes

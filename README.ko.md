@@ -9,6 +9,8 @@
 [![macOS](https://img.shields.io/badge/macOS-13%2B-lightgrey)](https://www.apple.com/macos/)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
+[![macOS용 다운로드](https://img.shields.io/badge/macOS%EC%9A%A9_%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-restage.dmg-black?style=for-the-badge&logo=apple)](https://github.com/chakki-the-potato/restage/releases/latest/download/restage.dmg)
+
 [English](README.md) · 한국어
 
 <picture>
@@ -52,7 +54,7 @@ $ restage open dev
 
 ## 설치
 
-**[최신 dmg](https://github.com/chakki-the-potato/restage/releases/latest)**를 내려받아 열고,
+**[restage.dmg](https://github.com/chakki-the-potato/restage/releases/latest/download/restage.dmg)**를 내려받아 열고,
 restage를 응용 프로그램 폴더로 끌어다 놓는다. Apple의 서명과 공증을 받은 앱이라 Gatekeeper
 경고 없이 바로 열린다. macOS 13 이상이 필요하다.
 
@@ -116,6 +118,11 @@ Enter를 누르면 `~/.config/restage/dev.yaml`이 만들어진다. 그다음부
 카드를 누르면 실행된다. 카드는 그 안에 무엇이 들었는지 보여준다. 실제 앱 아이콘을 세 개까지
 겹쳐 놓고 넘으면 `+2`로 세며, 이름 아래에 배치 모양을 그린다. 마우스를 올리면 편집과 더보기가
 나오고, 원하는 키 조합을 누르면 그 카드의 단축키가 된다.
+
+패널 왼쪽 아래의 **열린 창 닫기**를 누르면 지금 열린 창이 앱별로 모두 체크된 채 나온다. 남길
+창만 체크를 풀고 닫기를 누른다. 한 앱의 창이 전부 체크돼 있으면 그 앱이 종료되고, 일부만
+체크돼 있으면 그 창만 닫힌다. 저장하지 않은 작업이 있는 앱은 닫기 전에 직접 묻고, 강제
+종료는 하지 않는다.
 
 톱니에는 로그인 시 자동 실행, 화면 모드, 순환 단축키, 업데이트 확인, config 폴더 열기,
 종료가 있다.
@@ -354,7 +361,7 @@ restage가 이를 감지해 사유를 밝히고 멈춘다.
 
 ```bash
 swift build
-swift test        # 273개
+swift test        # 294개
 ```
 
 실행 중인 앱을 대상으로 배치 성공률을 측정한다.

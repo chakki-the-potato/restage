@@ -9,6 +9,8 @@
 [![macOS](https://img.shields.io/badge/macOS-13%2B-lightgrey)](https://www.apple.com/macos/)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
+[![Download for macOS](https://img.shields.io/badge/Download_for_macOS-restage.dmg-black?style=for-the-badge&logo=apple)](https://github.com/chakki-the-potato/restage/releases/latest/download/restage.dmg)
+
 English · [한국어](README.ko.md)
 
 <picture>
@@ -55,7 +57,7 @@ ones are added. The one exception is `hideOthers`, which you turn on yourself.
 
 ## Install
 
-Download the **[latest dmg](https://github.com/chakki-the-potato/restage/releases/latest)**,
+Download **[restage.dmg](https://github.com/chakki-the-potato/restage/releases/latest/download/restage.dmg)**,
 open it, and drag restage into Applications. The app is signed and notarized by
 Apple, so it opens without a Gatekeeper warning. macOS 13 or later.
 
@@ -122,6 +124,12 @@ Click a card to run it. A card shows what's inside: up to three real app icons,
 counted as `+2` beyond that, and the shape of the arrangement drawn under the
 name. Hover a card for Edit and More, or press a key combination to give it a
 shortcut.
+
+**Close Open Windows**, at the bottom left of the panel, lists every open
+window grouped by app, all checked. Uncheck the ones you want to keep and press
+Close. An app whose windows are all checked quits; otherwise only the checked
+windows close. Apps with unsaved work still ask before closing, and nothing is
+force quit.
 
 The gear holds Open at Login, Appearance, Cycle Shortcut, Check for Updates,
 Open Config Folder, and Quit.
@@ -393,7 +401,7 @@ windows then. restage detects this, says so, and stops.
 
 ```bash
 swift build
-swift test        # 273 tests
+swift test        # 294 tests
 ```
 
 Measure placement against the apps you have running:
