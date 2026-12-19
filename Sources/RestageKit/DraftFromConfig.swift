@@ -8,7 +8,10 @@ public enum DraftFromConfig {
                 ScreenDraft(
                     id: screen.id,
                     display: screen.display,
-                    items: screen.items.map(item(from:)))
+                    items: screen.items.map(item(from:)),
+                    mode: screen.mode,
+                    anchor: screen.anchor?.rawValue,
+                    whenMissing: screen.whenMissing)
             })
     }
 
@@ -19,9 +22,11 @@ public enum DraftFromConfig {
                 app: app.app.rawValue, slot: app.slot, kind: .app(title: app.title),
                 fullscreen: app.fullscreen, open: app.open)
         case .browser(let browser):
-            return ItemDraft(
+            var draft = ItemDraft(
                 app: browser.app.rawValue, slot: browser.slot,
                 kind: .browser(tabs: browser.tabs), fullscreen: browser.fullscreen)
+            draft.window = browser.window
+            return draft
         }
     }
 }

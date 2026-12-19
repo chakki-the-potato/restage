@@ -119,3 +119,60 @@ private let yaml = """
     #expect(draft.screens[0].items[0].fullscreen)
     #expect(ConfigWriter.yaml(for: draft).contains("fullscreen: true"))
 }
+
+private let fullSchemaYAML = """
+    workspace: full
+    screens:
+      - id: focus
+        display: builtin
+        mode: fullscreen
+        anchor: Safari
+        items:
+          - {type: app, app: Safari, slot: full}
+      - id: side
+        display: external-1
+        whenMissing: skip
+        items:
+          - type: browser
+            app: Google Chrome
+            window: separate
+            slot: left-half
+            tabs:
+              - https://example.com
+      - id: extra
+        display: external-2
+        whenMissing: fullscreen
+        items:
+          - type: browser
+            app: Safari
+            window: shared
+            tabs:
+              - https://example.org
+          - type: browser
+            app: Arc
+    """
+
+private func expectSameSchema(_ lhs: WorkspaceConfig, _ rhs: WorkspaceConfig) {
+    #expect(lhs.screens.count == rhs.screens.count)
+    for (left, right) in zip(lhs.screens, rhs.screens) {
+        #expect(left.mode == right.mode)
+        #expect(left.anchor == right.anchor)
+        #expect(left.whenMissing == right.whenMissing)
+        #expect(left.items.count == right.items.count)
+        for (leftItem, rightItem) in zip(left.items, right.items) {
+            if case .browser(let leftBrowser) = leftItem,
+               case .browser(let rightBrowser) = rightItem {
+                #expect(leftBrowser.window == rightBrowser.window)
+            }
+        }
+    }
+}
+
+@Test func fullSchemaSurvivesRoundTripThroughWriter() throws {
+    let original = try WorkspaceConfig.decode(yaml: fullSchemaYAML)
+    let draft = DraftFromConfig.draft(from: original)
+    expectSameSchema(original, try WorkspaceConfig.decode(yaml: ConfigWriter.yaml(for: draft)))
+
+    let untouched = DraftSelection.apply(excluding: [], to: draft)
+    expectSameSchema(original, try WorkspaceConfig.decode(yaml: ConfigWriter.yaml(for: untouched)))
+}

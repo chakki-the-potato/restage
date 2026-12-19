@@ -13,7 +13,13 @@ public enum ConfigWriter {
             if index > 0 { lines.append("") }
             lines.append("  - id: \(scalar(screen.id))")
             lines.append("    display: \(screen.display.yamlValue)")
-            if case .external = screen.display {
+            if screen.mode == .fullscreen {
+                lines.append("    mode: \(ScreenMode.fullscreen.rawValue)")
+            }
+            if let anchor = screen.anchor {
+                lines.append("    anchor: \(scalar(anchor))")
+            }
+            if writesFullScreenFallback(screen) {
                 lines.append("    whenMissing: \(MissingDisplayPolicy.fullscreen.rawValue)")
             }
             lines.append("    items:")
@@ -21,6 +27,12 @@ public enum ConfigWriter {
         }
 
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    private static func writesFullScreenFallback(_ screen: ScreenDraft) -> Bool {
+        if let policy = screen.whenMissing { return policy == .fullscreen }
+        if case .external = screen.display { return true }
+        return false
     }
 
     private static func itemLines(_ item: ItemDraft) -> [String] {
@@ -38,6 +50,9 @@ public enum ConfigWriter {
                 "      - type: browser",
                 "        app: \(scalar(item.app))",
             ]
+            if let window = item.window, window != .existing {
+                lines.append("        window: \(window.rawValue)")
+            }
             if let slot = item.slot { lines.append("        slot: \(slot.rawValue)") }
             if item.fullscreen { lines.append("        fullscreen: true") }
             if !tabs.isEmpty {

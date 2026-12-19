@@ -319,13 +319,14 @@ struct WorkspacePanel: View {
     }
 
     private func editWorkspace(_ name: String) -> String? {
-        let existing: WorkspaceDraft
+        var existing: WorkspaceDraft
         do {
             let path = try WorkspaceRegistry().resolve(name)
             existing = DraftFromConfig.draft(from: try ConfigLoader.load(path: path))
         } catch {
             return L10n.string("error.read_failed", name, "\(error)")
         }
+        existing.name = name
 
         guard case .saved(let edited) = DraftDialog.edit(
             existing, title: L10n.string("dialog.edit.title", name), notes: [])

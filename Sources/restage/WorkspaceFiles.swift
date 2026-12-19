@@ -39,7 +39,11 @@ enum WorkspaceFiles {
             return L10n.string("error.file.name_taken", target)
         }
         do {
-            try FileManager.default.moveItem(atPath: source, toPath: destination)
+            let original = try String(contentsOfFile: source, encoding: .utf8)
+            let renamed = WorkspaceNameLine.apply(target, to: original)
+            WorkspaceBackups.snapshot(path: source)
+            try renamed.write(toFile: destination, atomically: true, encoding: .utf8)
+            try FileManager.default.removeItem(atPath: source)
             return nil
         } catch {
             return L10n.string("error.file.rename_failed", error.localizedDescription)
@@ -81,9 +85,13 @@ enum WorkspaceFiles {
         path(for: name) != nil
     }
 
+    nonisolated static func savePath(name: String, existing: String?, directory: String) -> String {
+        existing ?? "\(directory)/\(name).yaml"
+    }
+
     static func save(_ draft: WorkspaceDraft) -> Failure {
         let directory = WorkspaceRegistry.defaultDirectory
-        let path = "\(directory)/\(draft.name).yaml"
+        let path = savePath(name: draft.name, existing: path(for: draft.name), directory: directory)
         WorkspaceBackups.snapshot(path: path)
         do {
             try FileManager.default.createDirectory(

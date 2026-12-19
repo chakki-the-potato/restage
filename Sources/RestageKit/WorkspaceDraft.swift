@@ -22,11 +22,20 @@ public struct ScreenDraft: Sendable, Equatable {
     public var id: String
     public var display: DisplaySelector
     public var items: [ItemDraft]
+    public var mode: ScreenMode
+    public var anchor: String?
+    public var whenMissing: MissingDisplayPolicy?
 
-    public init(id: String, display: DisplaySelector, items: [ItemDraft]) {
+    public init(
+        id: String, display: DisplaySelector, items: [ItemDraft], mode: ScreenMode = .desktop,
+        anchor: String? = nil, whenMissing: MissingDisplayPolicy? = nil
+    ) {
         self.id = id
         self.display = display
         self.items = items
+        self.mode = mode
+        self.anchor = anchor
+        self.whenMissing = whenMissing
     }
 }
 
@@ -38,6 +47,7 @@ public struct ItemDraft: Sendable, Equatable {
 
     public var fullscreen = false
     public var open: String?
+    public var window: BrowserWindowMode?
 
     public var app: String
     public var slot: Slot?

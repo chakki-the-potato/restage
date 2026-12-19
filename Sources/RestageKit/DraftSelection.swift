@@ -77,7 +77,9 @@ public enum DraftSelection {
                 kept.append(updated)
             }
             guard !kept.isEmpty else { continue }
-            screens.append(ScreenDraft(id: screen.id, display: screen.display, items: kept))
+            var updatedScreen = screen
+            updatedScreen.items = kept
+            screens.append(updatedScreen)
         }
 
         var result = draft
