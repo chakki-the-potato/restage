@@ -20,6 +20,7 @@ enum OpenCommand {
             return 1
         case .ready(let config, let resolved):
             CycleSettings.lastOpened = target
+            AutoArrangeController.record(resolved.workspace, .run)
             let outcomes = await WorkspaceRunner().run(resolved)
             let hidden = await HideOthers.run(config, resolved)
 
