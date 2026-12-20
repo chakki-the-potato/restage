@@ -1,30 +1,39 @@
 import CoreGraphics
 
+public struct ActiveScreen: Sendable {
+    public let kind: ScreenKind
+    public let display: DisplayInfo
+    public let frame: CGRect
+
+    public init(kind: ScreenKind, display: DisplayInfo, frame: CGRect) {
+        self.kind = kind
+        self.display = display
+        self.frame = frame
+    }
+}
+
 public struct DisplayList: Sendable {
-    public let primary: DisplayInfo
-    public let externals: [DisplayInfo]
+    public let screens: [ActiveScreen]
 
-    public init(primary: DisplayInfo, externals: [DisplayInfo]) {
-        self.primary = primary
-        self.externals = externals
+    public init(screens: [ActiveScreen]) {
+        self.screens = screens.sorted { lhs, rhs in
+            if lhs.kind != rhs.kind { return lhs.kind < rhs.kind }
+            if lhs.frame.minX != rhs.frame.minX { return lhs.frame.minX < rhs.frame.minX }
+            return lhs.frame.minY < rhs.frame.minY
+        }
     }
 
-    public func selector(containing frame: CGRect) -> DisplaySelector {
+    public var configuration: DisplayConfiguration {
+        DisplayConfiguration(kinds: screens.map(\.kind))
+    }
+
+    public func screens(of kind: ScreenKind) -> [ActiveScreen] {
+        screens.filter { $0.kind == kind }
+    }
+
+    public func index(containing frame: CGRect) -> Int? {
         let center = CGPoint(x: frame.midX, y: frame.midY)
-        if primary.axBounds.contains(center) { return .builtin }
-        for (offset, display) in externals.enumerated() where display.axBounds.contains(center) {
-            return .external(index: offset + 1)
-        }
-        return .builtin
-    }
-
-    public func info(for selector: DisplaySelector) -> DisplayInfo? {
-        switch selector {
-        case .builtin, .any: return primary
-        case .external(let index):
-            let position = index - 1
-            return externals.indices.contains(position) ? externals[position] : nil
-        }
+        return screens.firstIndex { $0.display.axBounds.contains(center) }
     }
 }
 

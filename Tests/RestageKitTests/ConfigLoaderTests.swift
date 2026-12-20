@@ -8,46 +8,108 @@ private func load(_ yaml: String) throws -> WorkspaceConfig {
 
 @Test func acceptsValidConfig() throws {
     let config = try load("""
+    format: 2
     workspace: dev
-    screens:
-      - id: code
-        anchor: cursor
-        items:
-          - {type: app, app: cursor, slot: left-half}
-          - {type: app, app: iterm, slot: right-half}
+    versions:
+      - configuration: L
+        editedAt: 2026-12-20T09:00:00Z
+        screens:
+          - kind: L
+            area: [1512, 982]
+            center: [756, 491]
+            anchor: cursor
+            items:
+              - {type: app, app: cursor, cell: left-half}
+              - {type: app, app: iterm, cell: right-half}
     """)
-    #expect(config.screens.count == 1)
+    #expect(config.versions.count == 1)
+    #expect(config.versions[0].screens.count == 1)
 }
 
-@Test func rejectsEmptyScreens() {
+@Test func rejectsEmptyVersions() {
     #expect(throws: ConfigError.self) {
         try load("""
+        format: 2
         workspace: dev
-        screens: []
+        versions: []
         """)
     }
 }
 
-@Test func rejectsEmptyItems() {
+@Test func rejectsVersionWithoutItems() {
     #expect(throws: ConfigError.self) {
         try load("""
+        format: 2
         workspace: dev
+        versions:
+          - configuration: L
+            editedAt: 2026-12-20T09:00:00Z
+            screens:
+              - kind: L
+                area: [1512, 982]
+                center: [756, 491]
+                items: []
+        """)
+    }
+}
+
+@Test func acceptsAnEmptyScreenNextToAFullOne() throws {
+    let config = try load("""
+    format: 2
+    workspace: dev
+    versions:
+      - configuration: L+H
+        editedAt: 2026-12-20T09:00:00Z
         screens:
-          - id: code
+          - kind: L
+            area: [1512, 982]
+            center: [756, 491]
             items: []
+          - kind: H
+            area: [2560, 1440]
+            center: [2792, 0]
+            items: [{type: app, app: safari}]
+    """)
+    #expect(config.versions[0].screens[0].items.isEmpty)
+}
+
+@Test func rejectsConfigurationThatDoesNotMatchScreens() {
+    #expect(throws: ConfigError.self) {
+        try load("""
+        format: 2
+        workspace: dev
+        versions:
+          - configuration: L+H
+            editedAt: 2026-12-20T09:00:00Z
+            screens:
+              - kind: L
+                area: [1512, 982]
+                center: [756, 491]
+                items: [{type: app, app: safari}]
         """)
     }
 }
 
-@Test func rejectsDuplicateScreenID() {
+@Test func rejectsTwoVersionsForOneConfiguration() {
     #expect(throws: ConfigError.self) {
         try load("""
+        format: 2
         workspace: dev
-        screens:
-          - id: code
-            items: [{type: app, app: safari}]
-          - id: code
-            items: [{type: app, app: iterm}]
+        versions:
+          - configuration: L
+            editedAt: 2026-12-20T09:00:00Z
+            screens:
+              - kind: L
+                area: [1512, 982]
+                center: [756, 491]
+                items: [{type: app, app: safari}]
+          - configuration: L
+            editedAt: 2026-12-19T09:00:00Z
+            screens:
+              - kind: L
+                area: [1512, 982]
+                center: [756, 491]
+                items: [{type: app, app: iterm}]
         """)
     }
 }
@@ -55,27 +117,39 @@ private func load(_ yaml: String) throws -> WorkspaceConfig {
 @Test func rejectsAnchorNotInItems() {
     #expect(throws: ConfigError.self) {
         try load("""
+        format: 2
         workspace: dev
-        screens:
-          - id: code
-            anchor: notion
-            items: [{type: app, app: safari}]
+        versions:
+          - configuration: L
+            editedAt: 2026-12-20T09:00:00Z
+            screens:
+              - kind: L
+                area: [1512, 982]
+                center: [756, 491]
+                anchor: notion
+                items: [{type: app, app: safari}]
         """)
     }
 }
 
 @Test func acceptsAnchorPointingToBrowserItem() throws {
     let config = try load("""
+    format: 2
     workspace: dev
-    screens:
-      - id: web
-        anchor: chrome
-        items:
-          - type: browser
-            app: chrome
-            tabs: [https://example.com]
+    versions:
+      - configuration: L
+        editedAt: 2026-12-20T09:00:00Z
+        screens:
+          - kind: L
+            area: [1512, 982]
+            center: [756, 491]
+            anchor: chrome
+            items:
+              - type: browser
+                app: chrome
+                tabs: [https://example.com]
     """)
-    #expect(config.screens[0].anchor == AppID("chrome"))
+    #expect(config.versions[0].screens[0].anchor == AppID("chrome"))
 }
 
 @Test func reportsMissingFile() {
@@ -90,10 +164,16 @@ private func load(_ yaml: String) throws -> WorkspaceConfig {
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     let file = directory.appendingPathComponent("workspace.yaml")
     try """
+    format: 2
     workspace: dev
-    screens:
-      - id: code
-        items: [{type: app, app: safari, slot: left-half}]
+    versions:
+      - configuration: L
+        editedAt: 2026-12-20T09:00:00Z
+        screens:
+          - kind: L
+            area: [1512, 982]
+            center: [756, 491]
+            items: [{type: app, app: safari, cell: left-half}]
     """.write(to: file, atomically: true, encoding: .utf8)
     defer { try? FileManager.default.removeItem(at: directory) }
 

@@ -26,13 +26,19 @@ Every time you sit down to work you open the same apps and drag the same windows
 into the same corners. Write it down once instead.
 
 ```yaml
+format: 2
 workspace: dev
 hotkey: "ctrl+alt+cmd+1"
-screens:
-  - id: main
-    items:
-      - {type: app, app: cursor, slot: left-half}
-      - {type: app, app: iterm,  slot: right-half}
+versions:
+  - configuration: L
+    editedAt: 2026-12-20T09:00:00Z
+    screens:
+      - kind: L
+        area: [1512, 982]
+        center: [756, 491]
+        items:
+          - {type: app, app: cursor, cell: left-half}
+          - {type: app, app: iterm,  cell: right-half}
 ```
 
 ```console
@@ -102,10 +108,10 @@ It reads what you have open and shows it back to you:
 ```
 Read the current window layout.
 
-  main
+  Built-in display
     1. Safari · Docs        Left half    2 tabs
     2. Safari · Mail        Right half
-  external-1
+  Landscape monitor
     3. iTerm                Bottom left? [another desktop]
 
   ? means the position is ambiguous. Press its number to choose one yourself.
@@ -113,7 +119,15 @@ Read the current window layout.
 ```
 
 Press Enter and `~/.config/restage/dev.yaml` is written. From then on `restage
-open dev` brings it back. The menu bar's **New from Current Layout** does the
+open dev` brings it back.
+
+A workspace keeps one layout per display setup: how many screens are on and
+what kind each is (the built-in display `L`, a landscape monitor `H`, a portrait
+monitor `V`). Saving stores the layout under the setup you have now and keeps
+the layouts saved for other setups, so save once at your desk and once on the
+laptop alone. Running picks the layout for the current setup. When there is
+none, restage says so and asks you to save the current screens. You are asked
+before a save replaces a layout only when this setup already has one. The menu bar's **New from Current Layout** does the
 same thing with checkboxes and dropdowns.
 
 <img src="docs/images/editor-light.png" width="460" alt="The editor listing windows, with duplicates numbered and a browser without addresses">
@@ -143,53 +157,65 @@ Configs live in `~/.config/restage/<name>.yaml`. `examples/` has a single
 screen, browser tabs, and a dual monitor setup.
 
 ```yaml
+format: 2                 # required. files without it are from an older restage
 workspace: dev            # required. the workspace name
 hideOthers: false         # optional. hide apps not listed here when this runs
 hotkey: "ctrl+alt+cmd+1"  # optional. only works while the menu bar app runs
 
-screens:
-  - id: main              # required. it appears in the report
-    display: builtin      # builtin | external-N | any. defaults to any
-    mode: desktop         # desktop | fullscreen. defaults to desktop
-    anchor: cursor        # optional. the app to focus after this screen
-    items:
-      - {type: app, app: cursor, slot: left-half}
-      - {type: app, app: iterm,  slot: right-half}
+versions:
+  - configuration: L+H    # required. one layout per display setup
+    editedAt: 2026-12-20T09:00:00Z
+    screens:
+      - kind: L           # L | H | V
+        area: [1512, 982] # the screen size in points
+        center: [756, 491]
+        mode: desktop     # desktop | fullscreen. defaults to desktop
+        anchor: cursor    # optional. the app to focus after this screen
+        items:
+          - {type: app, app: cursor, cell: left-half}
+          - {type: app, app: iterm,  cell: right-half}
 
-  - id: web
-    display: external-1
-    items:
-      - type: browser
-        app: safari
-        window: existing  # existing | separate | shared. defaults to existing
-        slot: full        # optional. without it the window size is left alone
-        tabs:
-          - https://example.com
-          - https://example.org
+      - kind: H
+        area: [2560, 1440]
+        center: [2792, -229]
+        items:
+          - type: browser
+            app: safari
+            window: existing  # existing | separate | shared. defaults to existing
+            cell: full        # optional. without it the window size is left alone
+            tabs:
+              - https://example.com
+              - https://example.org
+
+  - configuration: L
+    editedAt: 2026-12-19T18:30:00Z
+    screens:
+      - kind: L
+        area: [1512, 982]
+        center: [756, 491]
+        items:
+          - {type: app, app: cursor, cell: full}
 ```
 
-**slot** — `full`, `left-half`, `right-half`, `top-half`, `bottom-half`,
-`q1`–`q4`, `centered`. The quadrants follow reading order: `q1` top left, `q2`
+**configuration** — the display setup a layout belongs to: the kinds of the
+screens that are on, sorted `L`, `H`, `V` and joined by `+`, such as `L+H+V`,
+`H+V` or `L`. `L` is the built-in display; with the lid closed there is no `L`.
+An external screen is `H` when it is at least as wide as it is tall and `V`
+otherwise. Mirrored screens count as one. Each configuration appears once, and
+its `screens` must have exactly those kinds. Screen order and size in inches
+don't matter; screens of one kind are matched left to right.
+
+**area** and **center** — the screen size in points and its center in global
+points, recorded when the layout is saved.
+
+**cell** — `full`, `left-half`, `right-half`, `top-half`, `bottom-half`,
+`q1`–`q4`, `center`. The quadrants follow reading order: `q1` top left, `q2`
 top right, `q3` bottom left, `q4` bottom right. Omitted on `type: app` it means
 `full`; omitted on `type: browser` the window size is left alone.
 
-**display** — `builtin` is the primary display. `external-N` sorts external
-displays by frame origin and takes the Nth, from 1. `any` behaves like `builtin`
-today.
-
-**whenMissing** — what to do when that display isn't connected. `skip` is the
-default: the screen is dropped and the reason reported, so its apps never open.
-`fullscreen` puts the screen on the primary display instead, with every item full
-screen, so macOS gives each one its own desktop rather than piling them on top of
-the layout that is already there. Saving a workspace writes `fullscreen` for
-external screens, because arriving with fewer monitors than you left with is the
-normal case.
-
-```yaml
-- id: wide
-  display: external-1
-  whenMissing: fullscreen
-```
+A file saved by an older restage, without `format: 2`, shows as an error until
+you open the apps and save again under the same name. The old file goes to the
+backups.
 
 **hideOthers** — off unless you say otherwise. On, every visible app that the
 file does not list is hidden once the workspace has run, so what is left on
@@ -201,7 +227,7 @@ click it. The report says how many were hidden and which.
 "Enter Full Screen" in the window menu.
 
 ```yaml
-- {type: app, app: Cursor, slot: full, fullscreen: true}
+- {type: app, app: Cursor, cell: full, fullscreen: true}
 ```
 
 Full screen items are opened one at a time, in the order they are listed, so
@@ -223,8 +249,8 @@ windows.
 
 ```yaml
 items:
-  - {type: app, app: safari, slot: left-half,  title: Start Page}
-  - {type: app, app: safari, slot: right-half, title: Work}
+  - {type: app, app: safari, cell: left-half,  title: Start Page}
+  - {type: app, app: safari, cell: right-half, title: Work}
 ```
 
 **A project per window** — `open` names a folder for the app to open, and the
@@ -324,8 +350,8 @@ restage --help                # this list
 
 ```
 SCREEN   APP      RESULT            EXPECTED         ACTUAL           NOTE
-main     safari   placed            0,33 864x1027    0,33 864x1027
-main     notion   alreadySatisfied  864,33 864x1027  -                Already where it should be
+L        safari   placed            0,33 864x1027    0,33 864x1027
+L        notion   alreadySatisfied  864,33 864x1027  -                Already where it should be
 ```
 
 | Result | Meaning |

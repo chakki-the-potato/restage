@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 
 public struct WorkspaceDraft: Sendable, Equatable {
     public var name: String
@@ -16,26 +17,60 @@ public struct WorkspaceDraft: Sendable, Equatable {
     }
 
     public var itemCount: Int { screens.reduce(0) { $0 + $1.items.count } }
+
+    public var configuration: DisplayConfiguration {
+        DisplayConfiguration(kinds: screens.map(\.kind))
+    }
+
+    public var screenNames: [ScreenName] { ScreenName.names(for: screens.map(\.kind)) }
 }
 
 public struct ScreenDraft: Sendable, Equatable {
-    public var id: String
-    public var display: DisplaySelector
+    public var kind: ScreenKind
+    public var area: CGSize
+    public var center: CGPoint
     public var items: [ItemDraft]
     public var mode: ScreenMode
     public var anchor: String?
-    public var whenMissing: MissingDisplayPolicy?
 
     public init(
-        id: String, display: DisplaySelector, items: [ItemDraft], mode: ScreenMode = .desktop,
-        anchor: String? = nil, whenMissing: MissingDisplayPolicy? = nil
+        kind: ScreenKind, area: CGSize, center: CGPoint, items: [ItemDraft],
+        mode: ScreenMode = .desktop, anchor: String? = nil
     ) {
-        self.id = id
-        self.display = display
+        self.kind = kind
+        self.area = area
+        self.center = center
         self.items = items
         self.mode = mode
         self.anchor = anchor
-        self.whenMissing = whenMissing
+    }
+}
+
+public struct VersionDraft: Sendable, Equatable {
+    public var editedAt: Date
+    public var screens: [ScreenDraft]
+
+    public init(editedAt: Date, screens: [ScreenDraft]) {
+        self.editedAt = editedAt
+        self.screens = screens
+    }
+
+    public var configuration: DisplayConfiguration {
+        DisplayConfiguration(kinds: screens.map(\.kind))
+    }
+}
+
+public struct SettingDraft: Sendable, Equatable {
+    public var name: String
+    public var hotkey: String?
+    public var hideOthers: Bool
+    public var versions: [VersionDraft]
+
+    public init(name: String, hotkey: String?, hideOthers: Bool, versions: [VersionDraft]) {
+        self.name = name
+        self.hotkey = hotkey
+        self.hideOthers = hideOthers
+        self.versions = versions
     }
 }
 
@@ -48,6 +83,8 @@ public struct ItemDraft: Sendable, Equatable {
     public var fullscreen = false
     public var open: String?
     public var window: BrowserWindowMode?
+    public var profile: String?
+    public var frame: RatioFrame?
 
     public var app: String
     public var slot: Slot?

@@ -19,7 +19,7 @@ final class PanelStore: ObservableObject {
 
         var subtitle: String {
             if let error { return firstLine(of: error) }
-            guard let summary else { return "" }
+            guard let summary else { return L10n.string("run.no_version.title") }
             return LayoutSummaryLabel.text(summary)
         }
 
@@ -72,7 +72,7 @@ final class PanelStore: ObservableObject {
 
         let entries: [WorkspaceEntry]
         do {
-            entries = try WorkspaceRegistry().list()
+            entries = try WorkspaceRegistry().list(current: DisplayCatalog.current()?.configuration)
             listError = nil
         } catch {
             entries = []

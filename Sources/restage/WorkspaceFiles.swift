@@ -89,14 +89,19 @@ enum WorkspaceFiles {
         existing ?? "\(directory)/\(name).yaml"
     }
 
-    static func save(_ draft: WorkspaceDraft) -> Failure {
+    static func savePath(for name: String) -> String {
+        savePath(
+            name: name, existing: path(for: name), directory: WorkspaceRegistry.defaultDirectory)
+    }
+
+    static func save(_ setting: SettingDraft) -> Failure {
         let directory = WorkspaceRegistry.defaultDirectory
-        let path = savePath(name: draft.name, existing: path(for: draft.name), directory: directory)
+        let path = savePath(for: setting.name)
         WorkspaceBackups.snapshot(path: path)
         do {
             try FileManager.default.createDirectory(
                 atPath: directory, withIntermediateDirectories: true)
-            try ConfigWriter.yaml(for: draft).write(
+            try ConfigWriter.yaml(for: setting).write(
                 toFile: path, atomically: true, encoding: .utf8)
         } catch {
             return L10n.string("error.file.save_failed", error.localizedDescription)

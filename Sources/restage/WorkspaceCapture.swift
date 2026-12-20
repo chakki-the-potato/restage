@@ -28,32 +28,29 @@ enum WorkspaceCapture {
         })
 
         var tabsByApp: [String: [CapturedBrowserWindow]] = [:]
-        var itemsByScreen: [String: [ItemDraft]] = [:]
-        var order: [DisplaySelector] = []
+        var itemsByScreen: [Int: [ItemDraft]] = [:]
         var withoutTabs: [String: String] = [:]
         var withoutURLs: [String] = []
 
         for (position, window) in windows.enumerated() {
-            let selector = displays.selector(containing: window.frame)
-            guard let display = displays.info(for: selector) else { continue }
-            let key = screenID(for: selector)
-            if itemsByScreen[key] == nil {
-                itemsByScreen[key] = []
-                order.append(selector)
-            }
+            guard let index = displays.index(containing: window.frame)
+                    ?? displays.screens.indices.first else { continue }
+            let display = displays.screens[index].display
 
             let match = SlotClassifier.classify(frame: window.frame, in: display)
             let item = draft(
                 for: window, slot: match?.slot, overlap: match?.overlap,
                 title: needsTitle.contains(position) ? WindowIdentity.stableTitle(window.title) : nil,
                 tabsByApp: &tabsByApp, withoutTabs: &withoutTabs, withoutURLs: &withoutURLs)
-            itemsByScreen[key]?.append(item)
+            itemsByScreen[index, default: []].append(item)
         }
 
-        let screens = order.sorted { rank($0) < rank($1) }.map { selector in
+        let screens = displays.screens.enumerated().map { index, screen in
             ScreenDraft(
-                id: screenID(for: selector), display: selector,
-                items: itemsByScreen[screenID(for: selector)] ?? [])
+                kind: screen.kind,
+                area: screen.frame.size,
+                center: CGPoint(x: screen.frame.midX, y: screen.frame.midY),
+                items: itemsByScreen[index] ?? [])
         }
         return Result(
             draft: WorkspaceDraft(name: name, screens: screens),
@@ -101,19 +98,5 @@ enum WorkspaceCapture {
             wasOnCurrentSpace: window.isOnCurrentSpace, fullscreen: window.isFullScreen)
         browser.sourceFrame = window.frame
         return browser
-    }
-
-    private static func rank(_ selector: DisplaySelector) -> Int {
-        switch selector {
-        case .builtin, .any: return 0
-        case .external(let index): return index
-        }
-    }
-
-    static func screenID(for selector: DisplaySelector) -> String {
-        switch selector {
-        case .builtin, .any: return "main"
-        case .external(let index): return "external-\(index)"
-        }
     }
 }

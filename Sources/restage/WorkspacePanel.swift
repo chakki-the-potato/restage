@@ -319,10 +319,16 @@ struct WorkspacePanel: View {
     }
 
     private func editWorkspace(_ name: String) -> String? {
+        guard let displays = DisplayCatalog.current() else {
+            return L10n.string("error.display.unavailable")
+        }
         var existing: WorkspaceDraft
         do {
             let path = try WorkspaceRegistry().resolve(name)
-            existing = DraftFromConfig.draft(from: try ConfigLoader.load(path: path))
+            let config = try ConfigLoader.load(path: path)
+            guard let version = VersionPicker.pick(from: config, for: displays.configuration)
+            else { return RunPreparation.noVersionMessage }
+            existing = DraftFromConfig.draft(from: config, version: version)
         } catch {
             return L10n.string("error.read_failed", name, "\(error)")
         }
@@ -332,13 +338,15 @@ struct WorkspacePanel: View {
             existing, title: L10n.string("dialog.edit.title", name), notes: [])
         else { return nil }
 
-        guard edited.name != name else { return WorkspaceFiles.save(edited) }
+        guard edited.name != name else {
+            return SettingSaver.save(edited, prompt: .none).failure
+        }
         if let reason = WorkspaceName.validate(edited.name) { return reason }
         guard !WorkspaceFiles.exists(edited.name) else {
             return L10n.string("error.file.name_taken", edited.name)
         }
-        if let reason = WorkspaceFiles.save(edited) { return reason }
-        return WorkspaceFiles.moveToTrash(name)
+        if let reason = WorkspaceFiles.rename(name, to: edited.name) { return reason }
+        return SettingSaver.save(edited, prompt: .none).failure
     }
 
     private func checkForUpdate() {

@@ -42,14 +42,14 @@ public struct WorkspaceRegistry {
             if FileManager.default.fileExists(atPath: candidate) { return candidate }
         }
 
-        let available = (try? list().map(\.name)) ?? []
+        let available = (try? list(current: nil).map(\.name)) ?? []
         throw ConfigError.workspaceNotFound(
             name: argument,
             path: "\(directory)/\(argument).\(Self.extensions[0])",
             available: available)
     }
 
-    public func list() throws -> [WorkspaceEntry] {
+    public func list(current configuration: DisplayConfiguration?) throws -> [WorkspaceEntry] {
         guard FileManager.default.fileExists(atPath: directory) else {
             throw ConfigError.directoryNotFound(path: directory)
         }
@@ -63,9 +63,12 @@ public struct WorkspaceRegistry {
                 let name = (fileName as NSString).deletingPathExtension
                 do {
                     let config = try ConfigLoader.load(path: path)
+                    let version: LayoutVersion? = configuration.flatMap {
+                        VersionPicker.pick(from: config, for: $0)
+                    }
                     return WorkspaceEntry(
                         name: name, path: path,
-                        summary: WorkspaceSummary(config: config), error: nil)
+                        summary: version.map(WorkspaceSummary.init(version:)), error: nil)
                 } catch {
                     return WorkspaceEntry(
                         name: name, path: path, summary: nil,

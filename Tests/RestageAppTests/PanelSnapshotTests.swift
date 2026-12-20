@@ -80,7 +80,8 @@ func renderPanelForReview() throws {
         name: "w",
         screens: [
             ScreenDraft(
-                id: "main", display: .builtin,
+                kind: .laptop, area: CGSize(width: 1512, height: 982),
+                center: CGPoint(x: 756, y: 491),
                 items: [
                     .app("Cursor", slot: .q1, title: "restage"),
                     .app("Cursor", slot: .q2),

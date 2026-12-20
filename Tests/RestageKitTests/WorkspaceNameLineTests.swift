@@ -5,11 +5,16 @@ private let config = """
     # morning setup
     workspace: dev
     hotkey: "ctrl+alt+cmd+1"
-    screens:
-      - id: main        # built-in
-        display: builtin
-        items:
-          - {type: app, app: Safari, slot: left-half}
+    format: 2
+    versions:
+      - configuration: L    # laptop
+        editedAt: 2026-12-20T09:00:00Z
+        screens:
+          - kind: L
+            area: [1512, 982]
+            center: [756, 491]
+            items:
+              - {type: app, app: Safari, cell: left-half}
     """
 
 @Test func replacesTheWorkspaceLine() {
@@ -35,10 +40,16 @@ private let config = """
 
 @Test func insertsTheWorkspaceLineWhenMissing() throws {
     let withoutName = """
-        screens:
-          - id: main
-            items:
-              - {type: app, app: Safari}
+        format: 2
+        versions:
+          - configuration: L
+            editedAt: 2026-12-20T09:00:00Z
+            screens:
+              - kind: L
+                area: [1512, 982]
+                center: [756, 491]
+                items:
+                  - {type: app, app: Safari}
         """
     let updated = WorkspaceNameLine.apply("dev", to: withoutName)
     #expect(updated == "workspace: dev\n" + withoutName)

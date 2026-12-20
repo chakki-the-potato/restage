@@ -14,25 +14,41 @@ private func write(_ yaml: String, to directory: String, as fileName: String) th
         toFile: directory + "/" + fileName, atomically: true, encoding: .utf8)
 }
 
+private let laptopOnly = DisplayConfiguration(kinds: [.laptop])
+private let laptopAndHorizontal = DisplayConfiguration(kinds: [.laptop, .horizontal])
+
 private let validConfig = """
+format: 2
 workspace: dev
-screens:
-  - id: main
-    items:
-      - {type: app, app: safari, slot: left-half}
-      - {type: app, app: notion, slot: right-half}
+versions:
+  - configuration: L
+    editedAt: 2026-12-20T09:00:00Z
+    screens:
+      - kind: L
+        area: [1512, 982]
+        center: [756, 491]
+        items:
+          - {type: app, app: safari, cell: left-half}
+          - {type: app, app: notion, cell: right-half}
 """
 
 private let twoScreenConfig = """
+format: 2
 workspace: split
-screens:
-  - id: main
-    items:
-      - {type: app, app: safari, slot: left-half}
-  - id: side
-    display: external-1
-    items:
-      - {type: app, app: iterm, slot: full}
+versions:
+  - configuration: L+H
+    editedAt: 2026-12-20T09:00:00Z
+    screens:
+      - kind: L
+        area: [1512, 982]
+        center: [756, 491]
+        items:
+          - {type: app, app: safari, cell: left-half}
+      - kind: H
+        area: [2560, 1440]
+        center: [756, -720]
+        items:
+          - {type: app, app: iterm, cell: full}
 """
 
 @Test func resolvesBareNameToDirectoryFile() throws {
@@ -97,7 +113,7 @@ screens:
     try write(twoScreenConfig, to: directory, as: "split.yaml")
     try write(validConfig, to: directory, as: "dev.yaml")
 
-    let entries = try WorkspaceRegistry(directory: directory).list()
+    let entries = try WorkspaceRegistry(directory: directory).list(current: laptopOnly)
     #expect(entries.map(\.name) == ["dev", "split"])
 }
 
@@ -107,12 +123,43 @@ screens:
     try write(validConfig, to: directory, as: "dev.yaml")
     try write(twoScreenConfig, to: directory, as: "split.yaml")
 
-    let entries = try WorkspaceRegistry(directory: directory).list()
-    #expect(entries[0].summary?.screenCount == 1)
-    #expect(entries[0].summary?.itemCount == 2)
-    #expect(entries[1].summary?.screenCount == 2)
-    #expect(entries[1].summary?.itemCount == 2)
-    #expect(entries.allSatisfy { $0.error == nil })
+    let laptop = try WorkspaceRegistry(directory: directory).list(current: laptopOnly)
+    #expect(laptop[0].summary?.screenCount == 1)
+    #expect(laptop[0].summary?.itemCount == 2)
+    #expect(laptop[1].summary == nil)
+    #expect(laptop.allSatisfy { $0.error == nil })
+
+    let desk = try WorkspaceRegistry(directory: directory).list(current: laptopAndHorizontal)
+    #expect(desk[0].summary == nil)
+    #expect(desk[1].summary?.screenCount == 2)
+    #expect(desk[1].summary?.itemCount == 2)
+}
+
+@Test func listHasNoSummaryWhenTheDisplaysAreUnknown() throws {
+    let directory = try makeTemporaryDirectory()
+    defer { try? FileManager.default.removeItem(atPath: directory) }
+    try write(validConfig, to: directory, as: "dev.yaml")
+
+    let entries = try WorkspaceRegistry(directory: directory).list(current: nil)
+    #expect(entries[0].summary == nil)
+    #expect(entries[0].error == nil)
+}
+
+@Test func listShowsAnOlderFileAsAnError() throws {
+    let directory = try makeTemporaryDirectory()
+    defer { try? FileManager.default.removeItem(atPath: directory) }
+    try write("""
+    workspace: old
+    screens:
+      - id: main
+        items:
+          - {type: app, app: safari, slot: full}
+    """, to: directory, as: "old.yaml")
+
+    let entries = try WorkspaceRegistry(directory: directory).list(current: laptopOnly)
+    #expect(entries.map(\.name) == ["old"])
+    #expect(entries[0].summary == nil)
+    #expect(entries[0].error == ConfigError.outdatedFormat.description)
 }
 
 @Test func listKeepsBrokenConfigsWithError() throws {
@@ -120,13 +167,19 @@ screens:
     defer { try? FileManager.default.removeItem(atPath: directory) }
     try write(validConfig, to: directory, as: "dev.yaml")
     try write("""
+    format: 2
     workspace: broken
-    screens:
-      - id: a
-        items: [{type: app, app: safari, slot: nonsense}]
+    versions:
+      - configuration: L
+        editedAt: 2026-12-20T09:00:00Z
+        screens:
+          - kind: L
+            area: [1512, 982]
+            center: [756, 491]
+            items: [{type: app, app: safari, cell: nonsense}]
     """, to: directory, as: "broken.yaml")
 
-    let entries = try WorkspaceRegistry(directory: directory).list()
+    let entries = try WorkspaceRegistry(directory: directory).list(current: laptopOnly)
     #expect(entries.map(\.name) == ["broken", "dev"])
     #expect(entries[0].error != nil)
     #expect(entries[0].summary == nil)
@@ -139,7 +192,7 @@ screens:
     try write(validConfig, to: directory, as: "a.yaml")
     try write(validConfig, to: directory, as: "b.yml")
 
-    let entries = try WorkspaceRegistry(directory: directory).list()
+    let entries = try WorkspaceRegistry(directory: directory).list(current: laptopOnly)
     #expect(entries.map(\.name) == ["a", "b"])
 }
 
@@ -149,18 +202,18 @@ screens:
     try write(validConfig, to: directory, as: "dev.yaml")
     try write("not yaml", to: directory, as: "README.md")
 
-    let entries = try WorkspaceRegistry(directory: directory).list()
+    let entries = try WorkspaceRegistry(directory: directory).list(current: laptopOnly)
     #expect(entries.map(\.name) == ["dev"])
 }
 
 @Test func listIsEmptyForEmptyDirectory() throws {
     let directory = try makeTemporaryDirectory()
     defer { try? FileManager.default.removeItem(atPath: directory) }
-    #expect(try WorkspaceRegistry(directory: directory).list().isEmpty)
+    #expect(try WorkspaceRegistry(directory: directory).list(current: laptopOnly).isEmpty)
 }
 
 @Test func listReportsMissingDirectory() {
     #expect(throws: ConfigError.self) {
-        try WorkspaceRegistry(directory: "/nonexistent/restage-dir").list()
+        try WorkspaceRegistry(directory: "/nonexistent/restage-dir").list(current: laptopOnly)
     }
 }

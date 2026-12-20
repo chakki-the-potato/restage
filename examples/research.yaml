@@ -1,13 +1,18 @@
+format: 2
 workspace: research
-screens:
-  - id: web
-    display: builtin
-    mode: desktop
-    items:
-      - type: browser
-        app: safari
-        window: separate
-        slot: right-half
-        tabs:
-          - https://example.com/
-          - https://example.org/
+versions:
+  - configuration: L
+    editedAt: 2026-12-20T09:00:00Z
+    screens:
+      - kind: L
+        area: [1512, 982]
+        center: [756, 491]
+        mode: desktop
+        items:
+          - type: browser
+            app: safari
+            window: separate
+            cell: right-half
+            tabs:
+              - https://example.com/
+              - https://example.org/

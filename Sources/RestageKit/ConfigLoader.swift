@@ -15,20 +15,29 @@ public enum ConfigLoader {
     }
 
     public static func validated(_ config: WorkspaceConfig) throws -> WorkspaceConfig {
-        guard !config.screens.isEmpty else { throw ConfigError.emptyScreens }
+        guard !config.versions.isEmpty else { throw ConfigError.emptyVersions }
 
-        var seenIDs = Set<String>()
-        for screen in config.screens {
-            guard seenIDs.insert(screen.id).inserted else {
-                throw ConfigError.duplicateScreenID(screen.id)
+        var seen = Set<DisplayConfiguration>()
+        for version in config.versions {
+            let declared: String = version.configuration.key
+            guard seen.insert(version.configuration).inserted else {
+                throw ConfigError.duplicateConfiguration(declared)
             }
-            guard !screen.items.isEmpty else {
-                throw ConfigError.emptyItems(screenID: screen.id)
+            guard !version.screens.isEmpty else {
+                throw ConfigError.emptyScreens(configuration: declared)
             }
-            if let anchor = screen.anchor {
-                let declared = screen.items.map(\.appID)
-                guard declared.contains(anchor) else {
-                    throw ConfigError.anchorNotInItems(screenID: screen.id, anchor: anchor)
+            let fromScreens = DisplayConfiguration(kinds: version.screens.map(\.kind))
+            guard fromScreens == version.configuration else {
+                throw ConfigError.configurationMismatch(
+                    declared: declared, screens: fromScreens.key)
+            }
+            guard version.itemCount > 0 else {
+                throw ConfigError.emptyItems(configuration: declared)
+            }
+            for (screen, name) in zip(version.screens, version.screenNames) {
+                guard let anchor = screen.anchor else { continue }
+                guard screen.items.map(\.appID).contains(anchor) else {
+                    throw ConfigError.anchorNotInItems(screenID: name.id, anchor: anchor)
                 }
             }
         }

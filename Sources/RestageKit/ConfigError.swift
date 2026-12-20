@@ -5,10 +5,15 @@ public enum ConfigError: Error, CustomStringConvertible {
     case unreadable(path: String, underlying: String)
     case malformed(detail: String)
     case unknownItemType(String)
-    case invalidDisplaySelector(String)
-    case emptyScreens
-    case emptyItems(screenID: String)
-    case duplicateScreenID(String)
+    case outdatedFormat
+    case invalidConfiguration(String)
+    case invalidDate(String)
+    case wrongNumberCount(field: String, expected: Int)
+    case emptyVersions
+    case emptyScreens(configuration: String)
+    case emptyItems(configuration: String)
+    case configurationMismatch(declared: String, screens: String)
+    case duplicateConfiguration(String)
     case anchorNotInItems(screenID: String, anchor: AppID)
     case directoryNotFound(path: String)
     case workspaceNotFound(name: String, path: String, available: [String])
@@ -24,14 +29,24 @@ public enum ConfigError: Error, CustomStringConvertible {
             return L10n.string("error.config.malformed", detail)
         case .unknownItemType(let type):
             return L10n.string("error.config.unknown_item_type", type)
-        case .invalidDisplaySelector(let raw):
-            return L10n.string("error.config.invalid_display", raw)
-        case .emptyScreens:
-            return L10n.string("error.config.empty_screens")
-        case .emptyItems(let screenID):
-            return L10n.string("error.config.empty_items", screenID)
-        case .duplicateScreenID(let id):
-            return L10n.string("error.config.duplicate_screen_id", id)
+        case .outdatedFormat:
+            return L10n.string("error.config.outdated_format")
+        case .invalidConfiguration(let raw):
+            return L10n.string("error.config.invalid_configuration", raw)
+        case .invalidDate(let raw):
+            return L10n.string("error.config.invalid_date", raw)
+        case .wrongNumberCount(let field, let expected):
+            return L10n.string("error.config.wrong_number_count", field, expected)
+        case .emptyVersions:
+            return L10n.string("error.config.empty_versions")
+        case .emptyScreens(let configuration):
+            return L10n.string("error.config.empty_screens", configuration)
+        case .emptyItems(let configuration):
+            return L10n.string("error.config.empty_items", configuration)
+        case .configurationMismatch(let declared, let screens):
+            return L10n.string("error.config.configuration_mismatch", declared, screens)
+        case .duplicateConfiguration(let key):
+            return L10n.string("error.config.duplicate_configuration", key)
         case .anchorNotInItems(let screenID, let anchor):
             return L10n.string("error.config.anchor_not_in_items", screenID, anchor.rawValue)
         case .directoryNotFound(let path):

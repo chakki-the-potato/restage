@@ -53,10 +53,10 @@ private func makeConfigDirectory() throws -> String {
     let directory = try makeConfigDirectory()
     defer { try? FileManager.default.removeItem(atPath: directory) }
     let path = directory + "/dev.yaml"
-    try "workspace: dev\nscreens:\n  - id: main\n    items:\n      - {type: app, app: safari, slot: full}\n"
+    try "format: 2\nworkspace: dev\nversions:\n  - configuration: L\n    editedAt: 2026-12-20T09:00:00Z\n    screens:\n      - kind: L\n        area: [1512, 982]\n        center: [756, 491]\n        items:\n          - {type: app, app: safari, cell: full}\n"
         .write(toFile: path, atomically: true, encoding: .utf8)
     _ = WorkspaceBackups.snapshot(path: path)
 
-    let names = try WorkspaceRegistry(directory: directory).list().map(\.name)
+    let names = try WorkspaceRegistry(directory: directory).list(current: nil).map(\.name)
     #expect(names == ["dev"])
 }

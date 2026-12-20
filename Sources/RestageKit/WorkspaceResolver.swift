@@ -2,30 +2,28 @@ import CoreGraphics
 
 public enum WorkspaceResolver {
     public static func resolve(
-        _ config: WorkspaceConfig, displays: DisplayList
+        _ version: LayoutVersion, workspace: String, displays: DisplayList
     ) -> ResolvedWorkspace {
         var plans: [ScreenPlan] = []
         var skipped: [SkippedScreen] = []
 
-        for screen in config.screens {
-            guard let display = display(for: screen.display, in: displays) else {
-                switch screen.whenMissing {
-                case .skip:
-                    skipped.append(SkippedScreen(
-                        id: screen.id, reason: reason(forMissing: screen.display)))
-                case .fullscreen:
-                    plans.append(plan(for: screen, on: displays.primary, mode: .fullscreen))
-                }
+        for (screen, name) in zip(version.screens, version.screenNames) {
+            let candidates: [ActiveScreen] = displays.screens(of: screen.kind)
+            let position: Int = (name.ordinal ?? 1) - 1
+            guard candidates.indices.contains(position) else {
+                skipped.append(SkippedScreen(
+                    id: name.id, reason: L10n.string("error.display.screen_missing", name.id)))
                 continue
             }
-            plans.append(plan(for: screen, on: display))
+            guard !screen.items.isEmpty else { continue }
+            plans.append(plan(for: screen, id: name.id, on: candidates[position].display))
         }
 
-        return ResolvedWorkspace(workspace: config.workspace, screens: plans, skipped: skipped)
+        return ResolvedWorkspace(workspace: workspace, screens: plans, skipped: skipped)
     }
 
     private static func plan(
-        for screen: ScreenConfig, on display: DisplayInfo, mode: ScreenMode? = nil
+        for screen: VersionScreen, id: String, on display: DisplayInfo
     ) -> ScreenPlan {
         let items = screen.items.map { item -> PlannedItem in
             switch item {
@@ -49,29 +47,6 @@ public enum WorkspaceResolver {
         }
 
         return ScreenPlan(
-            id: screen.id, display: display, mode: mode ?? screen.mode,
-            anchor: screen.anchor, items: items)
-    }
-
-    private static func display(
-        for selector: DisplaySelector, in displays: DisplayList
-    ) -> DisplayInfo? {
-        switch selector {
-        case .builtin, .any:
-            return displays.primary
-        case .external(let index):
-            let position = index - 1
-            guard displays.externals.indices.contains(position) else { return nil }
-            return displays.externals[position]
-        }
-    }
-
-    private static func reason(forMissing selector: DisplaySelector) -> String {
-        switch selector {
-        case .builtin, .any:
-            return L10n.string("error.display.no_primary")
-        case .external(let index):
-            return L10n.string("error.display.external_missing", index)
-        }
+            id: id, display: display, mode: screen.mode, anchor: screen.anchor, items: items)
     }
 }

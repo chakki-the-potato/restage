@@ -26,13 +26,19 @@
 적어 두면 된다.
 
 ```yaml
+format: 2
 workspace: dev
 hotkey: "ctrl+alt+cmd+1"
-screens:
-  - id: main
-    items:
-      - {type: app, app: cursor, slot: left-half}
-      - {type: app, app: iterm,  slot: right-half}
+versions:
+  - configuration: L
+    editedAt: 2026-12-20T09:00:00Z
+    screens:
+      - kind: L
+        area: [1512, 982]
+        center: [756, 491]
+        items:
+          - {type: app, app: cursor, cell: left-half}
+          - {type: app, app: iterm,  cell: right-half}
 ```
 
 ```console
@@ -97,10 +103,10 @@ $ restage new dev
 ```
 현재 창 배치를 읽었습니다.
 
-  main
+  내장 화면
     1. Safari · 문서       왼쪽 절반   탭 2개
     2. Safari · 메일       오른쪽 절반
-  external-1
+  가로 모니터
     3. iTerm               좌하?       [다른 데스크탑]
 
   ? 는 자리가 애매하다는 뜻입니다. 번호를 눌러 직접 고르세요.
@@ -108,7 +114,13 @@ $ restage new dev
 ```
 
 Enter를 누르면 `~/.config/restage/dev.yaml`이 만들어진다. 그다음부터는 `restage open dev`로
-다시 불러온다. 메뉴바의 **현재 창 배치로 새로 만들기**도 같은 일을 체크박스와 드롭다운으로
+다시 불러온다.
+
+워크스페이스는 화면 구성마다 배치를 하나씩 가진다. 화면 구성은 켜져 있는 화면의 개수와
+종류(내장 화면 `L`, 가로 모니터 `H`, 세로 모니터 `V`)다. 저장하면 지금 화면 구성의 배치로
+들어가고 다른 구성에 저장해 둔 배치는 그대로 남는다. 책상에서 한 번, 노트북만 있을 때 한 번
+저장하면 된다. 실행하면 지금 구성의 배치가 열린다. 없으면 그렇다고 알리고 지금 화면을
+저장하라고 안내한다. 저장할 때는 이 구성에 배치가 이미 있을 때만 바꿀지 묻는다. 메뉴바의 **현재 창 배치로 새로 만들기**도 같은 일을 체크박스와 드롭다운으로
 한다.
 
 <img src="docs/images/editor-light.png" width="460" alt="창 목록을 보여주는 편집기. 같은 앱은 번호가 붙고 주소 없는 브라우저는 표시된다">
@@ -136,49 +148,60 @@ config는 `~/.config/restage/<이름>.yaml`에 둔다. `examples/`에 단일 화
 듀얼 모니터 예시가 있다.
 
 ```yaml
+format: 2                 # 필수. 없으면 이전 restage로 저장된 파일이다
 workspace: dev            # 필수. 워크스페이스 이름
 hideOthers: false         # 선택. 실행할 때 여기 없는 앱을 숨긴다
 hotkey: "ctrl+alt+cmd+1"  # 선택. 메뉴바 실행 중에만 동작
 
-screens:
-  - id: main              # 필수. 보고서에 표시된다
-    display: builtin      # builtin | external-N | any. 기본값 any
-    mode: desktop         # desktop | fullscreen. 기본값 desktop
-    anchor: cursor        # 선택. 이 화면 처리 후 포커스할 앱
-    items:
-      - {type: app, app: cursor, slot: left-half}
-      - {type: app, app: iterm,  slot: right-half}
+versions:
+  - configuration: L+H    # 필수. 화면 구성마다 배치 하나
+    editedAt: 2026-12-20T09:00:00Z
+    screens:
+      - kind: L           # L | H | V
+        area: [1512, 982] # 화면 크기(포인트)
+        center: [756, 491]
+        mode: desktop     # desktop | fullscreen. 기본값 desktop
+        anchor: cursor    # 선택. 이 화면 처리 후 포커스할 앱
+        items:
+          - {type: app, app: cursor, cell: left-half}
+          - {type: app, app: iterm,  cell: right-half}
 
-  - id: web
-    display: external-1
-    items:
-      - type: browser
-        app: safari
-        window: existing  # existing | separate | shared. 기본값 existing
-        slot: full        # 선택. 없으면 창 크기를 건드리지 않는다
-        tabs:
-          - https://example.com
-          - https://example.org
+      - kind: H
+        area: [2560, 1440]
+        center: [2792, -229]
+        items:
+          - type: browser
+            app: safari
+            window: existing  # existing | separate | shared. 기본값 existing
+            cell: full        # 선택. 없으면 창 크기를 건드리지 않는다
+            tabs:
+              - https://example.com
+              - https://example.org
+
+  - configuration: L
+    editedAt: 2026-12-19T18:30:00Z
+    screens:
+      - kind: L
+        area: [1512, 982]
+        center: [756, 491]
+        items:
+          - {type: app, app: cursor, cell: full}
 ```
 
-**slot** — `full`, `left-half`, `right-half`, `top-half`, `bottom-half`,
-`q1`~`q4`, `centered`. 사분면은 읽는 순서다. `q1` 좌상, `q2` 우상, `q3` 좌하, `q4` 우하.
+**configuration** — 배치가 속한 화면 구성. 켜져 있는 화면의 종류를 `L`, `H`, `V` 순서로 정렬해
+`+`로 잇는다. 예: `L+H+V`, `H+V`, `L`. `L`은 내장 화면이고, 덮개를 닫으면 `L`이 없다. 외부
+화면은 너비가 높이 이상이면 `H`, 아니면 `V`다. 미러링으로 묶인 화면은 하나로 센다. 구성마다
+한 번만 적고, 그 `screens`의 종류는 구성과 같아야 한다. 화면을 놓은 순서와 인치는 따지지
+않고, 같은 종류의 화면은 왼쪽부터 짝짓는다.
+
+**area**, **center** — 저장할 때의 화면 크기(포인트)와 전역 좌표의 화면 중심.
+
+**cell** — `full`, `left-half`, `right-half`, `top-half`, `bottom-half`,
+`q1`~`q4`, `center`. 사분면은 읽는 순서다. `q1` 좌상, `q2` 우상, `q3` 좌하, `q4` 우하.
 `type: app`에서 생략하면 `full`이고, `type: browser`에서 생략하면 창 크기를 건드리지 않는다.
 
-**display** — `builtin`은 주 디스플레이. `external-N`은 외장 디스플레이를 프레임 원점 기준으로
-정렬한 뒤 N번째(1부터). `any`는 현재 `builtin`과 동작이 같다.
-
-**whenMissing** — 그 디스플레이가 연결되어 있지 않을 때 무엇을 할지. 기본값 `skip`은 그 화면을
-버리고 사유를 보고한다. 거기 적힌 앱은 아예 열리지 않는다. `fullscreen`은 주 디스플레이로
-옮기되 항목을 전부 전체화면으로 연다. 그러면 macOS가 데스크탑을 하나씩 내주므로 이미 있는
-배치 위에 겹치지 않는다. 워크스페이스를 저장할 때 외장 화면에는 `fullscreen`이 자동으로
-적힌다. 나갈 때보다 모니터가 적은 상황이 흔하기 때문이다.
-
-```yaml
-- id: wide
-  display: external-1
-  whenMissing: fullscreen
-```
+`format: 2`가 없는, 이전 restage로 저장된 파일은 오류로 보인다. 앱을 열어 두고 같은 이름으로
+다시 저장하면 된다. 이전 파일은 백업으로 옮겨진다.
 
 **hideOthers** — 켜지 않으면 꺼져 있다. 켜면 워크스페이스를 실행한 뒤 파일에 없는 앱을 전부
 숨겨서 화면에 선언한 것만 남긴다. 종료하지 않고 닫지도 않는다. Finder와 백그라운드 앱은
@@ -188,7 +211,7 @@ screens:
 같다.
 
 ```yaml
-- {type: app, app: Cursor, slot: full, fullscreen: true}
+- {type: app, app: Cursor, cell: full, fullscreen: true}
 ```
 
 전체화면 항목은 적힌 순서대로 하나씩 열려서, 새 Space가 기존 것들 뒤에 그 순서대로
@@ -206,8 +229,8 @@ config에 "이 둘이 한 Space를 나눈다"고 적을 방법이 없기 때문�
 
 ```yaml
 items:
-  - {type: app, app: safari, slot: left-half,  title: 시작 페이지}
-  - {type: app, app: safari, slot: right-half, title: 작업}
+  - {type: app, app: safari, cell: left-half,  title: 시작 페이지}
+  - {type: app, app: safari, cell: right-half, title: 작업}
 ```
 
 **창마다 프로젝트 하나** — `open`에 앱으로 열 폴더를 적으면 폴더 이름이 찾을 제목이 된다.
@@ -296,8 +319,8 @@ restage --help                # 사용법
 
 ```
 SCREEN   APP      RESULT            EXPECTED         ACTUAL           NOTE
-main     safari   placed            0,33 864x1027    0,33 864x1027
-main     notion   alreadySatisfied  864,33 864x1027  -                이미 목표 상태
+L        safari   placed            0,33 864x1027    0,33 864x1027
+L        notion   alreadySatisfied  864,33 864x1027  -                이미 목표 상태
 ```
 
 | 결과 | 의미 |

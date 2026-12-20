@@ -4,11 +4,28 @@ import CoreGraphics
 
 private let display = DisplayInfo(
     visibleFrame: CGRect(x: 0, y: 57, width: 1728, height: 1027), primaryMaxY: 1117)
-private let displays = DisplayList(primary: display, externals: [])
+private let displays = DisplayList(screens: [
+    ActiveScreen(
+        kind: .laptop, display: display, frame: CGRect(x: 0, y: 0, width: 1728, height: 1117)),
+])
 
-private func resolve(_ yaml: String) throws -> ResolvedWorkspace {
-    WorkspaceResolver.resolve(
-        try ConfigLoader.validated(WorkspaceConfig.decode(yaml: yaml)), displays: displays)
+private func resolve(items: String) throws -> ResolvedWorkspace {
+    let indented = items.split(separator: "\n").map { "          " + $0 }.joined(separator: "\n")
+    let yaml = """
+    format: 2
+    workspace: dev
+    versions:
+      - configuration: L
+        editedAt: 2026-12-20T09:00:00Z
+        screens:
+          - kind: L
+            area: [1728, 1117]
+            center: [864, 558]
+            items:
+    \(indented)
+    """
+    let config = try ConfigLoader.validated(WorkspaceConfig.decode(yaml: yaml))
+    return WorkspaceResolver.resolve(config.versions[0], workspace: "dev", displays: displays)
 }
 
 private func placements(_ result: ResolvedWorkspace) -> [Placement] {
@@ -21,35 +38,24 @@ private func placements(_ result: ResolvedWorkspace) -> [Placement] {
 }
 
 @Test func appItemWithoutTitleUsesMostRecentlyActive() throws {
-    let result = try resolve("""
-    workspace: dev
-    screens:
-      - id: main
-        items: [{type: app, app: safari, slot: left-half}]
+    let result = try resolve(items: """
+      - {type: app, app: safari, cell: left-half}
     """)
     #expect(placements(result)[0].selector == .mostRecentlyActive)
     #expect(placements(result)[0].selector.titleContains == nil)
 }
 
 @Test func appItemCarriesTitleIntoSelector() throws {
-    let result = try resolve("""
-    workspace: dev
-    screens:
-      - id: main
-        items:
-          - {type: app, app: safari, slot: left-half, title: 시작 페이지}
+    let result = try resolve(items: """
+      - {type: app, app: safari, cell: left-half, title: 시작 페이지}
     """)
     #expect(placements(result)[0].selector.titleContains == "시작 페이지")
 }
 
 @Test func titleIsIndependentPerItem() throws {
-    let result = try resolve("""
-    workspace: dev
-    screens:
-      - id: main
-        items:
-          - {type: app, app: safari, slot: left-half, title: 시작 페이지}
-          - {type: app, app: safari, slot: right-half}
+    let result = try resolve(items: """
+      - {type: app, app: safari, cell: left-half, title: 시작 페이지}
+      - {type: app, app: safari, cell: right-half}
     """)
     let all = placements(result)
     #expect(all.count == 2)

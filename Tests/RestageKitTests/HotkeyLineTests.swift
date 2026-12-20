@@ -3,11 +3,16 @@ import Testing
 
 private let config = """
     workspace: dev
-    screens:
-      - id: main
-        display: builtin
-        items:
-          - {type: app, app: Safari, slot: left-half}
+    format: 2
+    versions:
+      - configuration: L
+        editedAt: 2026-12-20T09:00:00Z
+        screens:
+          - kind: L
+            area: [1512, 982]
+            center: [756, 491]
+            items:
+              - {type: app, app: Safari, cell: left-half}
     """
 
 @Test func insertsHotkeyBelowWorkspace() {
@@ -15,7 +20,7 @@ private let config = """
     let lines = updated.components(separatedBy: "\n")
     #expect(lines[0] == "workspace: dev")
     #expect(lines[1] == #"hotkey: "ctrl+alt+cmd+1""#)
-    #expect(lines[2] == "screens:")
+    #expect(lines[2] == "format: 2")
 }
 
 @Test func replacesExistingHotkeyInPlace() {
@@ -55,8 +60,8 @@ private let config = """
 @Test func ignoresIndentedHotkeyKeys() {
     let nested = """
         workspace: dev
-        screens:
-          - id: main
+        versions:
+          - configuration: L
             hotkey: not-a-top-level-key
         """
     let updated = HotkeyLine.apply("cmd+1", to: nested)

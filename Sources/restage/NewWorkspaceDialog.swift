@@ -35,7 +35,7 @@ enum NewWorkspaceDialog {
             }
 
             switch DraftDialog.edit(
-                captured.draft, title: L10n.string("new.contents_title", name),
+                SettingSaver.prefill(captured.draft), title: L10n.string("new.contents_title", name),
                 notes: notes(for: captured), allowsReload: true
             ) {
             case .reload:
@@ -43,7 +43,7 @@ enum NewWorkspaceDialog {
             case .cancelled:
                 return
             case .saved(let draft):
-                if let reason = WorkspaceFiles.save(draft) {
+                if let reason = SettingSaver.save(draft, prompt: .panel).failure {
                     Prompt.message(L10n.string("new.save_failed"), reason)
                 }
                 return
@@ -63,13 +63,6 @@ enum NewWorkspaceDialog {
             if let reason = WorkspaceName.validate(name) {
                 Prompt.message(L10n.string("new.bad_name"), reason)
                 continue
-            }
-            if WorkspaceFiles.exists(name) {
-                guard Prompt.confirmDestructive(
-                    title: L10n.string("new.exists.title", name),
-                    body: L10n.string("new.exists.body"),
-                    confirmTitle: L10n.string("new.exists.confirm"))
-                else { continue }
             }
             return name
         }

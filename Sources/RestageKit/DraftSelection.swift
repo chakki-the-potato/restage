@@ -1,8 +1,7 @@
 public enum DraftSelection {
     public struct Entry: Sendable, Equatable {
         public let index: Int
-        public let screenID: String
-        public let display: DisplaySelector
+        public let display: ScreenName
         public let startsScreen: Bool
         public let item: ItemDraft
         public let ordinal: Int?
@@ -19,7 +18,7 @@ public enum DraftSelection {
         var result: [Entry] = []
         var index = 0
         var seen: [String: Int] = [:]
-        for screen in draft.screens {
+        for (screen, name) in zip(draft.screens, draft.screenNames) {
             for (position, item) in screen.items.enumerated() {
                 var ordinal: Int?
                 if !item.hasIdentity, unnamedCounts[item.app, default: 0] > 1 {
@@ -28,7 +27,7 @@ public enum DraftSelection {
                 }
                 result.append(
                     Entry(
-                        index: index, screenID: screen.id, display: screen.display,
+                        index: index, display: name,
                         startsScreen: position == 0, item: item, ordinal: ordinal))
                 index += 1
             }
@@ -76,7 +75,6 @@ public enum DraftSelection {
                 }
                 kept.append(updated)
             }
-            guard !kept.isEmpty else { continue }
             var updatedScreen = screen
             updatedScreen.items = kept
             screens.append(updatedScreen)
@@ -84,13 +82,8 @@ public enum DraftSelection {
 
         var result = draft
         result.screens = screens
-        guard !added.isEmpty else { return result }
-
-        if result.screens.isEmpty {
-            result.screens = [ScreenDraft(id: "main", display: .builtin, items: added)]
-        } else {
-            result.screens[0].items.append(contentsOf: added)
-        }
+        guard !added.isEmpty, !result.screens.isEmpty else { return result }
+        result.screens[0].items.append(contentsOf: added)
         return result
     }
 }

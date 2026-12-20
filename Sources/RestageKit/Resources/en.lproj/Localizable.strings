@@ -97,10 +97,15 @@
 "error.config.unreadable" = "Couldn't read the config file: %1$@ — %2$@";
 "error.config.malformed" = "The config isn't valid. %@";
 "error.config.unknown_item_type" = "Unknown item type: %@. Valid values: app, browser";
-"error.config.invalid_display" = "Unknown display: %@. Valid values: builtin, any, external-1 and up";
-"error.config.empty_screens" = "screens is empty. Declare at least one screen";
-"error.config.empty_items" = "items is empty on screen '%@'";
-"error.config.duplicate_screen_id" = "Duplicate screen id: %@";
+"error.config.empty_screens" = "The layout for %@ has no screens";
+"error.config.empty_items" = "The layout for %@ has no items";
+"error.config.outdated_format" = "Saved by an older restage. Open the apps and save again.";
+"error.config.empty_versions" = "versions is empty. Save a layout first";
+"error.config.invalid_configuration" = "Unknown display setup: %@. Use L, H and V joined by + in that order, such as L+H+V";
+"error.config.invalid_date" = "The date isn't valid: %@. Use a form like 2026-12-20T09:00:00Z";
+"error.config.wrong_number_count" = "%1$@ needs %2$d numbers";
+"error.config.configuration_mismatch" = "The layout says %1$@ but its screens make %2$@";
+"error.config.duplicate_configuration" = "There are two layouts for %@";
 "error.config.anchor_not_in_items" = "anchor '%2$@' is not among the items of screen '%1$@'";
 "error.config.directory_not_found" = "There is no workspace directory: %1$@\nCreate it with mkdir -p %1$@ and put <name>.yaml files in it";
 "error.config.invalid_hotkey" = "The hotkey format isn't valid: '%1$@'. %2$@";
@@ -118,8 +123,6 @@
 "error.hotkey.unknown_modifier" = "Unknown modifier: %@. Valid values: cmd, ctrl, alt, shift";
 "error.hotkey.unknown_key" = "Unknown key: %@. Valid values: 0-9, a-z, f1-f12, space, return, tab, escape";
 
-"error.display.no_primary" = "Couldn't find the primary display";
-"error.display.external_missing" = "External display %d isn't connected";
 
 "error.window.unsupported_handle" = "Unsupported window handle";
 "error.applescript.compile_failed" = "AppleScript failed to compile: %@";
@@ -172,6 +175,7 @@
 "error.hotkey.conflict" = "Couldn't register %@. Another app is using it, or it's a duplicate";
 
 "error.display.unavailable" = "Couldn't read display information";
+"error.display.screen_missing" = "Screen %@ isn't connected";
 
 "error.update.bad_current" = "Couldn't read the current version: %@";
 "error.update.bad_url" = "That address isn't valid";
@@ -229,9 +233,6 @@
 "new.no_windows.body" = "No windows are open. Arrange some apps and try again.";
 "new.contents_title" = "What '%@' will hold";
 "new.save_failed" = "Couldn't save";
-"new.exists.title" = "'%@' already exists";
-"new.exists.body" = "Overwriting removes what is in it now.";
-"new.exists.confirm" = "Overwrite";
 "new.note.by_order_windows" = "%1$d windows share a title and take their positions in order (%2$@).";
 "new.note.browser_no_urls" = "%@ has only its start page open. Click the address count to add some.";
 "new.note.tabs_unreadable" = "%@'s tabs couldn't be read, so only the window position was saved.";
@@ -265,14 +266,17 @@
 "new.uncertainty_hint" = "%@ Press its number to choose one yourself.";
 "new.no_such_item" = "There is no item %d";
 "new.nothing_to_save" = "Nothing is in it, so nothing was saved";
-"new.overwrite_confirm" = "%@ already exists. Overwrite it?";
 "new.not_saved" = "Nothing was saved";
 "new.saved" = "Saved: %@";
 "new.run_hint" = "To run it: restage open %@";
 
 "draft.added_by_hand" = "Added by hand";
-"screen.primary" = "Main monitor";
-"screen.monitor" = "Monitor %d";
+"screen.laptop" = "Built-in display";
+"screen.laptop.numbered" = "Built-in display %d";
+"screen.horizontal" = "Landscape monitor";
+"screen.horizontal.numbered" = "Landscape monitor %d";
+"screen.vertical" = "Portrait monitor";
+"screen.vertical.numbered" = "Portrait monitor %d";
 "draft.keep_count" = "Keep %d";
 "draft.hide_others" = "Hide other apps";
 "draft.select_all" = "Select All";
@@ -322,3 +326,11 @@
 "close.remaining.body" = "restage could not confirm these closed. An app may be asking you to save, or may still be quitting.\n\n%@";
 
 "cli.usage" = "restage — a workspace restore tool\n\nUsage:\n  restage new <name>\n  restage open <name|path>\n  restage list\n  restage menubar\n  restage probe [--slot <slot>] [--app <name>] [--fullscreen] [--cold]\n\nnew:\n  Reads the windows you have open and saves them as a workspace\n  Edit the list it shows, then press Enter to save\n\nopen options:\n  <name|path>     A workspace name, or a path to a config file\n                  Names are looked up in ~/.config/restage/<name>.yaml\n\nmenubar:\n  Puts an icon in the menu bar; click a workspace to run it\n  Choose Quit from its menu to stop it\n\nprobe options:\n  --slot <slot>   Where to place windows. Defaults to left-half\n  --app <name>    Check one app. Defaults to every running app\n  --fullscreen    Also check the switch to full screen after placing\n  --cold          Also check a cold start. This force quits the target app,\n                  so --app is required and it asks before running";
+
+"run.no_version.title" = "No layout for this display setup.";
+"run.no_version.body" = "Save the current screens.";
+"save.replace.title" = "'%1$@' already has a layout for this display setup (%2$@)";
+"save.replace.body" = "Saving replaces it. Layouts for other display setups stay.";
+"save.replace.confirm" = "Replace";
+"save.replace_confirm" = "'%1$@' already has a layout for this display setup (%2$@). Replace it?";
+"error.file.existing_unreadable" = "Couldn't read the saved file, so nothing was saved: %1$@\n%2$@";

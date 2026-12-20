@@ -1,3 +1,5 @@
+import CoreGraphics
+import Foundation
 import Testing
 @testable import RestageKit
 
@@ -5,24 +7,35 @@ private let draft = WorkspaceDraft(
     name: "dev",
     screens: [
         ScreenDraft(
-            id: "main", display: .builtin,
+            kind: .laptop, area: CGSize(width: 1512, height: 982),
+            center: CGPoint(x: 756, y: 491),
             items: [
                 .app("Safari", slot: .leftHalf),
                 .app("Notion", slot: .rightHalf),
             ]),
         ScreenDraft(
-            id: "external-1", display: .external(index: 1),
+            kind: .horizontal, area: CGSize(width: 2560, height: 1440),
+            center: CGPoint(x: 2792, y: -229),
             items: [
                 .app("iTerm", slot: .full),
                 .browser("Google Chrome", slot: .q1, tabs: ["https://example.com"]),
             ]),
     ])
 
+private func written(_ draft: WorkspaceDraft) throws -> [VersionScreen] {
+    let setting = SettingDraft(
+        name: draft.name, hotkey: draft.hotkey, hideOthers: draft.hideOthers,
+        versions: [
+            VersionDraft(editedAt: Date(timeIntervalSince1970: 0), screens: draft.screens),
+        ])
+    return try WorkspaceConfig.decode(yaml: ConfigWriter.yaml(for: setting)).versions[0].screens
+}
+
 @Test func entriesRunAcrossScreens() {
     let entries = DraftSelection.entries(in: draft)
     #expect(entries.map(\.index) == [0, 1, 2, 3])
-    #expect(entries.map(\.screenID) == ["main", "main", "external-1", "external-1"])
-    #expect(entries.map(\.display) == [.builtin, .builtin, .external(index: 1), .external(index: 1)])
+    #expect(entries.map(\.display.kind) == [.laptop, .laptop, .horizontal, .horizontal])
+    #expect(entries.map(\.display.ordinal) == [nil, nil, nil, nil])
     #expect(entries.map(\.startsScreen) == [true, false, true, false])
     #expect(entries.map(\.item.app) == ["Safari", "Notion", "iTerm", "Google Chrome"])
 }
@@ -38,15 +51,16 @@ private let draft = WorkspaceDraft(
     #expect(result.screens[0].items.map(\.app) == ["Safari", "Notion"])
 }
 
-@Test func dropsScreenWhenAllItemsExcluded() {
+@Test func keepsScreenWhenAllItemsExcluded() {
     let result = DraftSelection.apply(excluding: [0, 1], to: draft)
-    #expect(result.screens.count == 1)
-    #expect(result.screens[0].id == "external-1")
+    #expect(result.screens.map(\.kind) == [.laptop, .horizontal])
+    #expect(result.screens[0].items.isEmpty)
+    #expect(result.configuration == draft.configuration)
 }
 
-@Test func excludingEverythingLeavesNoScreens() {
+@Test func excludingEverythingKeepsEveryScreenEmpty() {
     let result = DraftSelection.apply(excluding: [0, 1, 2, 3], to: draft)
-    #expect(result.screens.isEmpty)
+    #expect(result.screens.count == 2)
     #expect(result.itemCount == 0)
 }
 
@@ -64,10 +78,10 @@ private let draft = WorkspaceDraft(
 
 @Test func writtenSelectionParsesBack() throws {
     let result = DraftSelection.apply(excluding: [1, 2], to: draft)
-    let config = try WorkspaceConfig.decode(yaml: ConfigWriter.yaml(for: result))
-    #expect(config.screens.count == 2)
-    #expect(config.screens[0].items.count == 1)
-    #expect(config.screens[1].items.count == 1)
+    let screens = try written(result)
+    #expect(screens.count == 2)
+    #expect(screens[0].items.count == 1)
+    #expect(screens[1].items.count == 1)
 }
 
 @Test func slotOverrideReplacesSavedSlot() {
@@ -97,8 +111,7 @@ private let draft = WorkspaceDraft(
 
 @Test func slotOverrideSurvivesRoundTrip() throws {
     let result = DraftSelection.apply(excluding: [], slots: [2: .centered], to: draft)
-    let config = try WorkspaceConfig.decode(yaml: ConfigWriter.yaml(for: result))
-    guard case .app(let item) = config.screens[1].items[0] else {
+    guard case .app(let item) = try written(result)[1].items[0] else {
         Issue.record("not an app item")
         return
     }
@@ -113,8 +126,7 @@ private let draft = WorkspaceDraft(
 
 @Test func fullscreenSurvivesRoundTrip() throws {
     let result = DraftSelection.apply(excluding: [], fullscreen: [0: true], to: draft)
-    let config = try WorkspaceConfig.decode(yaml: ConfigWriter.yaml(for: result))
-    guard case .app(let item) = config.screens[0].items[0] else {
+    guard case .app(let item) = try written(result)[0].items[0] else {
         Issue.record("not an app item")
         return
     }
@@ -135,19 +147,18 @@ private let draft = WorkspaceDraft(
     #expect(result.itemCount == 5)
 }
 
-@Test func addedItemsCreateScreenWhenAllExcluded() {
+@Test func addedItemsGoToFirstScreenWhenAllExcluded() {
     let result = DraftSelection.apply(
         excluding: [0, 1, 2, 3], added: [.app("Figma", slot: .full)], to: draft)
-    #expect(result.screens.count == 1)
-    #expect(result.screens[0].id == "main")
+    #expect(result.screens.count == 2)
     #expect(result.screens[0].items.map(\.app) == ["Figma"])
+    #expect(result.screens[1].items.isEmpty)
 }
 
 @Test func addedFullscreenItemParsesBack() throws {
     let result = DraftSelection.apply(
         excluding: [], added: [.app("Figma", slot: .full, fullscreen: true)], to: draft)
-    let config = try WorkspaceConfig.decode(yaml: ConfigWriter.yaml(for: result))
-    guard case .app(let item) = config.screens[0].items.last else {
+    guard case .app(let item) = try written(result)[0].items.last else {
         Issue.record("not an app item")
         return
     }
@@ -157,14 +168,19 @@ private let draft = WorkspaceDraft(
 
 @Test func missingFullscreenDefaultsToFalse() throws {
     let config = try WorkspaceConfig.decode(yaml: """
+        format: 2
         workspace: old
-        screens:
-          - id: main
-            display: builtin
-            items:
-              - {type: app, app: Safari, slot: full}
+        versions:
+          - configuration: L
+            editedAt: 2026-12-20T09:00:00Z
+            screens:
+              - kind: L
+                area: [1512, 982]
+                center: [756, 491]
+                items:
+                  - {type: app, app: Safari, cell: full}
         """)
-    guard case .app(let item) = config.screens[0].items[0] else {
+    guard case .app(let item) = config.versions[0].screens[0].items[0] else {
         Issue.record("not an app item")
         return
     }
