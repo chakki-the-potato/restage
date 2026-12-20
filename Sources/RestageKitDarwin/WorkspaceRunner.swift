@@ -25,11 +25,14 @@ public struct WorkspaceRunner {
         var outcomes: [ItemOutcome] = []
         let total = resolved.screens.reduce(0) { $0 + $1.items.count } + resolved.skipped.count
         let home = HomeSpace.capture()
+        let memory = PlacedWindowMemory(
+            store: stateStore, setting: resolved.workspace, configuration: resolved.configuration)
 
         for screen in resolved.screens {
             guard !Task.isCancelled else { return outcomes }
             outcomes.append(contentsOf: await runScreen(
-                screen, completed: outcomes.count, total: total, onProgress: onProgress))
+                screen, memory: memory, completed: outcomes.count, total: total,
+                onProgress: onProgress))
         }
 
         for skipped in resolved.skipped {
@@ -43,7 +46,7 @@ public struct WorkspaceRunner {
     }
 
     private func runScreen(
-        _ screen: ScreenPlan, completed: Int, total: Int,
+        _ screen: ScreenPlan, memory: PlacedWindowMemory, completed: Int, total: Int,
         onProgress: ((RunProgress) -> Void)?
     ) async -> [ItemOutcome] {
         var handles: [AppID: ProcessHandle] = [:]
@@ -83,7 +86,8 @@ public struct WorkspaceRunner {
                   let handle = handles[screen.items[position].app],
                   wantsFullScreen(screen.items[position], screen: screen) else { continue }
             let outcome = await run(
-                screen.items[position], handle: handle, screen: screen, follow: false)
+                screen.items[position], handle: handle, screen: screen, follow: false,
+                remembered: memory.target(at: position, on: screen))
             done += 1
             onProgress?(RunProgress(
                 phase: .placing, app: screen.items[position].app,
@@ -100,7 +104,8 @@ public struct WorkspaceRunner {
                 var placed: [(Int, ItemOutcome)] = []
                 for position in positions where !Task.isCancelled {
                     let outcome = await run(
-                        screen.items[position], handle: handle, screen: screen, follow: false)
+                        screen.items[position], handle: handle, screen: screen, follow: false,
+                        remembered: memory.target(at: position, on: screen))
                     done += 1
                     onProgress?(RunProgress(
                         phase: .placing, app: app, completed: completed + done, total: total))
@@ -122,7 +127,9 @@ public struct WorkspaceRunner {
             for (position, item) in screen.items.enumerated() {
                 guard results[position]?.status == .unreachable,
                       let handle = handles[item.app] else { continue }
-                let retried = await run(item, handle: handle, screen: screen, follow: false)
+                let retried = await run(
+                    item, handle: handle, screen: screen, follow: false,
+                    remembered: memory.target(at: position, on: screen))
                 if retried.status != .unreachable { reached = true }
                 results[position] = retried
             }
@@ -138,18 +145,21 @@ public struct WorkspaceRunner {
     }
 
     private func run(
-        _ item: PlannedItem, handle: ProcessHandle, screen: ScreenPlan, follow: Bool
+        _ item: PlannedItem, handle: ProcessHandle, screen: ScreenPlan, follow: Bool,
+        remembered: PlacedWindowTarget?
     ) async -> ItemOutcome {
         switch item {
         case .place(let placement):
-            return await apply(placement, handle: handle, screen: screen, follow: follow)
+            return await apply(
+                placement, handle: handle, screen: screen, follow: follow, remembered: remembered)
         case .tabs(let plan):
             return await applyTabs(plan, handle: handle, screen: screen, follow: follow)
         }
     }
 
     private func apply(
-        _ placement: Placement, handle: ProcessHandle, screen: ScreenPlan, follow: Bool
+        _ placement: Placement, handle: ProcessHandle, screen: ScreenPlan, follow: Bool,
+        remembered: PlacedWindowTarget? = nil
     ) async -> ItemOutcome {
         if placement.selector.titleContains == nil,
            isSatisfied(placement, handle: handle, screen: screen) {
@@ -217,7 +227,8 @@ public struct WorkspaceRunner {
         do {
             window = try await engine.waitForWindow(
                 handle, selector: placement.selector, timeout: Self.windowTimeout,
-                mayFollowOtherSpaces: follow, claim: true)
+                mayFollowOtherSpaces: follow, claim: true,
+                preferring: remembered?.preferred(pid: handle.pid))
         } catch {
             var failure = ItemOutcome(
                 screenID: screen.id, app: placement.app,
@@ -240,15 +251,17 @@ public struct WorkspaceRunner {
         let result = await engine.place(window, target: placement.target, display: screen.display)
         let wantsFullScreen = screen.mode == .fullscreen || placement.fullscreen
         guard wantsFullScreen, result.isPass else {
-            return noting(
+            let placed: ItemOutcome = noting(
                 outcome(from: result, placement: placement, screen: screen),
                 window: window, onOtherSpace: onOtherSpace, openedPath: opened ? placement.open : nil)
+            return remembered?.recording(window, into: placed) ?? placed
         }
 
         let fullScreenResult = await engine.fullscreen(window)
-        return noting(
+        let placed: ItemOutcome = noting(
             outcome(from: fullScreenResult, placement: placement, screen: screen),
             window: window, onOtherSpace: onOtherSpace, openedPath: opened ? placement.open : nil)
+        return remembered?.recording(window, into: placed) ?? placed
     }
 
     private func noting(

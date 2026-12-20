@@ -49,7 +49,7 @@ public enum VersionSaving {
         result.versions = setting.versions.map { other in
             guard other.configuration != version.configuration else { return other }
             var updated = other
-            for entry in moving {
+            for entry in moving where !holds(other.uncheckedApps, entry.item.app) {
                 guard let target = destination(for: entry.kind, in: updated.screens) else { continue }
                 updated.screens[target].items.append(entry.item)
             }

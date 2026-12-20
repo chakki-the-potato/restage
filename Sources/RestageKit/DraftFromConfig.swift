@@ -4,7 +4,8 @@ public enum DraftFromConfig {
             name: config.workspace,
             hotkey: config.hotkey,
             hideOthers: config.hideOthers,
-            screens: screens(of: version))
+            screens: screens(of: version),
+            uncheckedApps: version.uncheckedApps)
     }
 
     public static func setting(from config: WorkspaceConfig) -> SettingDraft {
@@ -15,7 +16,9 @@ public enum DraftFromConfig {
             autoArrange: config.autoArrange,
             createdAt: config.createdAt,
             versions: config.versions.map { version in
-                VersionDraft(editedAt: version.editedAt, screens: screens(of: version))
+                VersionDraft(
+                    editedAt: version.editedAt, screens: screens(of: version),
+                    uncheckedApps: version.uncheckedApps)
             })
     }
 

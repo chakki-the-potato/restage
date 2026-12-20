@@ -130,7 +130,16 @@ public enum SaveChecklist {
             updated.items = rows.filter { $0.screen == index && $0.isChecked }.map(\.savedItem)
             return updated
         }
+        result.uncheckedApps = uncheckedApps(in: rows)
         return result
+    }
+
+    static func uncheckedApps(in rows: [ChecklistRow]) -> [String] {
+        let checked: [String] = rows.filter(\.isChecked).map(\.item.app)
+        return rows.map(\.item.app).reduce(into: []) { result, app in
+            let isKnown: Bool = (checked + result).contains { ItemPairing.sameApp($0, app) }
+            if !isKnown { result.append(app) }
+        }
     }
 
     private static func flatten(_ screens: [ScreenDraft]) -> [(screen: Int, item: ItemDraft)] {

@@ -82,11 +82,16 @@ public struct LayoutVersion: Sendable, Equatable {
     public let configuration: DisplayConfiguration
     public let editedAt: Date
     public let screens: [VersionScreen]
+    public let uncheckedApps: [String]
 
-    public init(configuration: DisplayConfiguration, editedAt: Date, screens: [VersionScreen]) {
+    public init(
+        configuration: DisplayConfiguration, editedAt: Date, screens: [VersionScreen],
+        uncheckedApps: [String] = []
+    ) {
         self.configuration = configuration
         self.editedAt = editedAt
         self.screens = screens
+        self.uncheckedApps = uncheckedApps
     }
 
     public var screenNames: [ScreenName] { ScreenName.names(for: screens.map(\.kind)) }
@@ -96,7 +101,7 @@ public struct LayoutVersion: Sendable, Equatable {
 
 extension LayoutVersion: Decodable {
     private enum Keys: String, CodingKey {
-        case configuration, editedAt, screens
+        case configuration, editedAt, screens, uncheckedApps
     }
 
     public init(from decoder: Decoder) throws {
@@ -112,6 +117,7 @@ extension LayoutVersion: Decodable {
         }
         self.editedAt = editedAt
         screens = try container.decode([VersionScreen].self, forKey: .screens)
+        uncheckedApps = try container.decodeIfPresent([String].self, forKey: .uncheckedApps) ?? []
     }
 }
 

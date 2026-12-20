@@ -15,7 +15,11 @@ public enum VersionEditing {
         _ screens: [ScreenDraft], editing origin: VersionOrigin, into setting: SettingDraft,
         at date: Date
     ) -> VersionEdit {
-        let edited = VersionDraft(editedAt: date, screens: screens)
+        let edited = VersionDraft(
+            editedAt: date, screens: screens,
+            uncheckedApps: setting.versions.first {
+                $0.configuration == DisplayConfiguration(kinds: screens.map(\.kind))
+            }?.uncheckedApps ?? [])
         let saved: SettingDraft = VersionSaving.saving(edited, into: setting)
         guard origin == .manual,
               let previous = setting.versions.first(where: {

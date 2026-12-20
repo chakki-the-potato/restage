@@ -227,6 +227,7 @@ hotkey: "ctrl+alt+cmd+1"  # optional. only works while the menu bar app runs
 versions:
   - configuration: L+H    # required. one layout per display setup
     editedAt: 2026-12-20T09:00:00Z
+    uncheckedApps: [slack] # written on save. apps left unchecked, never added here from other versions
     screens:
       - kind: L           # L | H | V
         area: [1512, 982] # the screen size in points

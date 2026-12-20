@@ -32,8 +32,11 @@ public enum ConfigWriter {
         var lines: [String] = [
             "  - configuration: \(version.configuration)",
             "    editedAt: \(scalar(EditedAt.text(from: version.editedAt)))",
-            "    screens:",
         ]
+        if !version.uncheckedApps.isEmpty {
+            lines.append("    uncheckedApps: [\(version.uncheckedApps.map(scalar).joined(separator: ", "))]")
+        }
+        lines.append("    screens:")
         for screen in version.screens {
             lines.append("      - kind: \(screen.kind.rawValue)")
             lines.append("        area: \(pair(screen.area.width, screen.area.height))")

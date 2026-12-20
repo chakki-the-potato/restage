@@ -12,7 +12,8 @@ public enum WindowWaiter {
 
     public static func wait(
         pid: Int32, timeout: Duration, selector: WindowSelector = .mostRecentlyActive,
-        mayFollowOtherSpaces: Bool = false, claims: WindowClaims? = nil
+        mayFollowOtherSpaces: Bool = false, claims: WindowClaims? = nil,
+        preferring remembered: Int? = nil
     ) async throws -> AXWindow {
         var lastError: Error?
         var fixedSizeCandidate: AXWindow?
@@ -33,7 +34,8 @@ public enum WindowWaiter {
                 let titles = all.filter(isRealWindow).compactMap { $0.title }
                 if !titles.isEmpty { seenTitles = titles }
                 let matched = matching(all, selector)
-                let windows = matched.filter { !(claims?.contains($0) ?? false) }
+                let windows = LastPlacedOrder.ordered(
+                    matched.filter { !(claims?.contains($0) ?? false) }, preferring: remembered)
                 if var window = windows.first(where: isPlaceable) {
                     claims?.claim(window)
                     window.wasOpened = openedNewWindow

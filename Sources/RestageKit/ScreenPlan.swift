@@ -129,6 +129,7 @@ public struct SkippedScreen: Sendable, Equatable {
 
 public struct ResolvedWorkspace: Sendable {
     public let workspace: String
+    public let configuration: DisplayConfiguration
     public let screens: [ScreenPlan]
     public let skipped: [SkippedScreen]
 }

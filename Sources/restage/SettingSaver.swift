@@ -68,7 +68,8 @@ enum SettingSaver {
             return .kept
         }
 
-        let version = VersionDraft(editedAt: Date(), screens: draft.screens)
+        let version = VersionDraft(
+            editedAt: Date(), screens: draft.screens, uncheckedApps: draft.uncheckedApps)
         var setting = VersionSaving.saving(version, into: base)
         if let previous = base.versions.first(where: { $0.configuration == configuration }) {
             let changes = VersionSaving.changes(replacing: previous, with: version, in: base)
@@ -81,6 +82,11 @@ enum SettingSaver {
         setting.name = draft.name
         setting.hideOthers = draft.hideOthers
 
+        do {
+            try PlacedWindowMemory.recordSaved(draft, store: .standard())
+        } catch {
+            return .failed(String(describing: error))
+        }
         if let reason = WorkspaceFiles.save(setting) { return .failed(reason) }
         AutoArrangeController.record(draft.name, .save)
         return .saved(path: WorkspaceFiles.savePath(for: draft.name))

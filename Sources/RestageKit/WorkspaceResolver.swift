@@ -18,7 +18,9 @@ public enum WorkspaceResolver {
             plans.append(plan(for: screen, id: name.id, on: displays.screens[pair.current].display))
         }
 
-        return ResolvedWorkspace(workspace: workspace, screens: plans, skipped: skipped)
+        return ResolvedWorkspace(
+            workspace: workspace, configuration: version.configuration, screens: plans,
+            skipped: skipped)
     }
 
     private static func plan(

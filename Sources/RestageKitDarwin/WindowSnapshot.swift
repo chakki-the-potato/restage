@@ -12,11 +12,12 @@ public struct CapturedWindow: Sendable, Equatable {
     public let isSharedFullScreen: Bool
     public let isMinimized: Bool
     public let isHidden: Bool
+    public let sourceWindow: PlacedWindow?
 
     public init(
         appName: String, bundleID: String, title: String, frame: CGRect,
         isOnCurrentSpace: Bool, isFullScreen: Bool = false, isSharedFullScreen: Bool = false,
-        isMinimized: Bool = false, isHidden: Bool = false
+        isMinimized: Bool = false, isHidden: Bool = false, sourceWindow: PlacedWindow? = nil
     ) {
         self.appName = appName
         self.bundleID = bundleID
@@ -27,6 +28,7 @@ public struct CapturedWindow: Sendable, Equatable {
         self.isSharedFullScreen = isSharedFullScreen
         self.isMinimized = isMinimized
         self.isHidden = isHidden
+        self.sourceWindow = sourceWindow
     }
 }
 
@@ -56,6 +58,7 @@ public enum WindowSnapshot {
             let isMinimized = ax.minimized.contains(id)
             let isHidden = app.isHidden
             let isTucked = isMinimized || (isHidden && ax.listed.contains(id))
+            let source: PlacedWindow? = PlacedWindowMemory.marker(windowID: id, pid: pid)
             guard let map else {
                 let onCurrentSpace = visible.contains(id) || isTucked
                 return (CapturedWindow(
@@ -63,7 +66,7 @@ public enum WindowSnapshot {
                     title: (window[kCGWindowName as String] as? String) ?? "",
                     frame: frame, isOnCurrentSpace: onCurrentSpace,
                     isFullScreen: !onCurrentSpace && coversWholeDisplay(frame, displays),
-                    isMinimized: isMinimized, isHidden: isHidden),
+                    isMinimized: isMinimized, isHidden: isHidden, sourceWindow: source),
                     Int.max)
             }
 
@@ -81,7 +84,7 @@ public enum WindowSnapshot {
                 isOnCurrentSpace: spaces.isEmpty || map.isCurrent(spaces),
                 isFullScreen: !spaces.isEmpty && map.isFullScreen(spaces),
                 isSharedFullScreen: !spaces.isEmpty && map.isSharedFullScreen(spaces),
-                isMinimized: isMinimized, isHidden: isHidden),
+                isMinimized: isMinimized, isHidden: isHidden, sourceWindow: source),
                 map.position(of: spaces))
         }
         .sorted { lhs, rhs in

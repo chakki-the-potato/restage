@@ -200,6 +200,7 @@ hotkey: "ctrl+alt+cmd+1"  # 선택. 메뉴바 실행 중에만 동작
 versions:
   - configuration: L+H    # 필수. 화면 구성마다 배치 하나
     editedAt: 2026-12-20T09:00:00Z
+    uncheckedApps: [slack] # 저장할 때 적힌다. 체크하지 않은 앱으로, 다른 버전에서 더해도 여기엔 넣지 않는다
     screens:
       - kind: L           # L | H | V
         area: [1512, 982] # 화면 크기(포인트)

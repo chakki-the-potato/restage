@@ -25,6 +25,7 @@ public struct WindowMover {
         let frame: CGRect
         let target: CGRect
         let bounds: CGRect
+        let remembered: PlacedWindowTarget?
     }
 
     private let stateStore: RestageStateStore
@@ -44,6 +45,11 @@ public struct WindowMover {
             moved.append(MovedWindow(window: step.window, frame: step.frame))
             let result: PlacementResult = await WindowPlacer.place(step.window, target: step.target)
             _ = await WindowPlacer.keepInside(step.window, after: result, bounds: step.bounds)
+            do {
+                try step.remembered?.record(step.window)
+            } catch {
+                failures.append(String(describing: error))
+            }
         }
         return Result(moved: moved, failures: failures)
     }
@@ -61,21 +67,25 @@ public struct WindowMover {
             resolved, arrivals: arrivals, failures: &failures)
         var taken: Set<AXUIElement> = Set(browserWindows.values.map(\.element))
         var steps: [Step] = []
+        let memory = PlacedWindowMemory(
+            store: stateStore, setting: resolved.workspace, configuration: resolved.configuration)
 
         for (screenIndex, screen) in resolved.screens.enumerated() {
             for (itemIndex, item) in screen.items.enumerated() {
                 guard !wantsFullScreen(item, on: screen) else { continue }
                 let window: AXWindow?
                 let versionTarget: CGRect?
+                let remembered: PlacedWindowTarget? = memory.target(at: itemIndex, on: screen)
                 switch item {
                 case .place(let placement):
                     versionTarget = placement.target
                     window = nextWindow(
                         of: placement.app, titleContains: placement.selector.titleContains,
-                        excluding: taken)
+                        excluding: taken, remembered: remembered)
                 case .tabs(let plan) where plan.tabs.isEmpty:
                     versionTarget = plan.target
-                    window = nextWindow(of: plan.app, titleContains: nil, excluding: taken)
+                    window = nextWindow(
+                        of: plan.app, titleContains: nil, excluding: taken, remembered: nil)
                 case .tabs(let plan):
                     versionTarget = plan.target
                     window = browserWindows[ItemKey(screen: screenIndex, item: itemIndex)]
@@ -85,7 +95,8 @@ public struct WindowMover {
                 guard let target = target(for: window, version: versionTarget, targets: targets),
                       !WindowGeometry.isInPlace(frame, target) else { continue }
                 steps.append(Step(
-                    window: window, frame: frame, target: target, bounds: screen.display.axBounds))
+                    window: window, frame: frame, target: target, bounds: screen.display.axBounds,
+                    remembered: remembered))
             }
         }
         return steps
@@ -131,9 +142,8 @@ public struct WindowMover {
         return running.processIdentifier
     }
 
-    private func movableWindows(of app: AppID) -> [AXWindow] {
-        guard let pid = runningPID(of: app),
-              let windows = try? AXWindow.windows(ofPID: pid) else { return [] }
+    private func movableWindows(of pid: Int32) -> [AXWindow] {
+        guard let windows = try? AXWindow.windows(ofPID: pid) else { return [] }
         return windows.filter(isMovable)
     }
 
@@ -144,11 +154,15 @@ public struct WindowMover {
     }
 
     private func nextWindow(
-        of app: AppID, titleContains wanted: String?, excluding taken: Set<AXUIElement>
+        of app: AppID, titleContains wanted: String?, excluding taken: Set<AXUIElement>,
+        remembered: PlacedWindowTarget?
     ) -> AXWindow? {
-        let free: [AXWindow] = movableWindows(of: app).filter { !taken.contains($0.element) }
-        guard let wanted = wanted?.lowercased() else { return free.first }
-        return free.first { $0.title?.lowercased().contains(wanted) == true }
+        guard let pid = runningPID(of: app) else { return nil }
+        let free: [AXWindow] = movableWindows(of: pid).filter { !taken.contains($0.element) }
+        let candidates: [AXWindow] = wanted.map { wanted in
+            free.filter { $0.title?.lowercased().contains(wanted.lowercased()) == true }
+        } ?? free
+        return LastPlacedOrder.ordered(candidates, preferring: remembered?.preferred(pid: pid)).first
     }
 
     private func pairBrowserWindows(

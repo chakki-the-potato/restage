@@ -4,18 +4,21 @@ public struct RestageState: Codable, Sendable, Equatable {
     public var arrivedTabs: [ArrivedTab]
     public var lastUse: [String: Date]
     public var seenDisplays: [String: [DisplayIdentity]]
+    public var placedWindows: [String: [String: PlacedWindow]]
 
     public init(
         arrivedTabs: [ArrivedTab] = [], lastUse: [String: Date] = [:],
-        seenDisplays: [String: [DisplayIdentity]] = [:]
+        seenDisplays: [String: [DisplayIdentity]] = [:],
+        placedWindows: [String: [String: PlacedWindow]] = [:]
     ) {
         self.arrivedTabs = arrivedTabs
         self.lastUse = lastUse
         self.seenDisplays = seenDisplays
+        self.placedWindows = placedWindows
     }
 
     private enum CodingKeys: String, CodingKey {
-        case arrivedTabs, lastUse, seenDisplays
+        case arrivedTabs, lastUse, seenDisplays, placedWindows
     }
 
     public init(from decoder: Decoder) throws {
@@ -24,6 +27,8 @@ public struct RestageState: Codable, Sendable, Equatable {
         lastUse = try container.decodeIfPresent([String: Date].self, forKey: .lastUse) ?? [:]
         seenDisplays = try container.decodeIfPresent(
             [String: [DisplayIdentity]].self, forKey: .seenDisplays) ?? [:]
+        placedWindows = try container.decodeIfPresent(
+            [String: [String: PlacedWindow]].self, forKey: .placedWindows) ?? [:]
     }
 
     public func using(_ setting: String, at date: Date) -> RestageState {
@@ -51,6 +56,7 @@ public struct RestageState: Codable, Sendable, Equatable {
         var result = self
         result.lastUse[setting] = nil
         result.seenDisplays[setting] = nil
+        result.placedWindows[setting] = nil
         return result
     }
 
@@ -58,6 +64,23 @@ public struct RestageState: Codable, Sendable, Equatable {
         var result = self
         result.lastUse[newName] = result.lastUse.removeValue(forKey: setting)
         result.seenDisplays[newName] = result.seenDisplays.removeValue(forKey: setting)
+        result.placedWindows[newName] = result.placedWindows.removeValue(forKey: setting)
+        return result
+    }
+
+    public func placedWindow(for key: PlacedItemKey, in setting: String) -> PlacedWindow? {
+        placedWindows[setting]?[key.text]
+    }
+
+    public func placing(
+        _ window: PlacedWindow, for key: PlacedItemKey, in setting: String
+    ) -> RestageState {
+        var result = self
+        var entries: [String: PlacedWindow] = (placedWindows[setting] ?? [:]).filter {
+            $0.value != window
+        }
+        entries[key.text] = window
+        result.placedWindows[setting] = entries
         return result
     }
 

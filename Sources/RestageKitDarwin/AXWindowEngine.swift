@@ -21,9 +21,19 @@ public struct AXWindowEngine: WindowEngine {
         _ handle: ProcessHandle, selector: WindowSelector, timeout: Duration,
         mayFollowOtherSpaces: Bool = false, claim: Bool = true
     ) async throws -> WindowHandle {
+        try await waitForWindow(
+            handle, selector: selector, timeout: timeout,
+            mayFollowOtherSpaces: mayFollowOtherSpaces, claim: claim, preferring: nil)
+    }
+
+    public func waitForWindow(
+        _ handle: ProcessHandle, selector: WindowSelector, timeout: Duration,
+        mayFollowOtherSpaces: Bool = false, claim: Bool = true, preferring remembered: Int?
+    ) async throws -> WindowHandle {
         try await WindowWaiter.wait(
             pid: handle.pid, timeout: timeout, selector: selector,
-            mayFollowOtherSpaces: mayFollowOtherSpaces, claims: claim ? claims : nil)
+            mayFollowOtherSpaces: mayFollowOtherSpaces, claims: claim ? claims : nil,
+            preferring: remembered)
     }
 
     public func claim(pid: Int32, matching target: CGRect) {

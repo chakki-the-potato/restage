@@ -74,6 +74,7 @@ enum WorkspaceCapture {
             wasOnCurrentSpace: window.isOnCurrentSpace, fullscreen: window.isFullScreen)
         asApp.frame = frame
         asApp.sourceFrame = window.frame
+        asApp.sourceWindow = window.sourceWindow
         asApp.isMinimized = window.isMinimized
         asApp.isHidden = window.isHidden
         guard InstalledApps.isBrowser(bundleID: window.bundleID) else { return asApp }

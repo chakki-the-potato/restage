@@ -6,14 +6,17 @@ public struct WorkspaceDraft: Sendable, Equatable {
     public var hotkey: String?
     public var hideOthers: Bool
     public var screens: [ScreenDraft]
+    public var uncheckedApps: [String]
 
     public init(
-        name: String, hotkey: String? = nil, hideOthers: Bool = false, screens: [ScreenDraft]
+        name: String, hotkey: String? = nil, hideOthers: Bool = false, screens: [ScreenDraft],
+        uncheckedApps: [String] = []
     ) {
         self.name = name
         self.hotkey = hotkey
         self.hideOthers = hideOthers
         self.screens = screens
+        self.uncheckedApps = uncheckedApps
     }
 
     public var itemCount: Int { screens.reduce(0) { $0 + $1.items.count } }
@@ -49,10 +52,12 @@ public struct ScreenDraft: Sendable, Equatable {
 public struct VersionDraft: Sendable, Equatable {
     public var editedAt: Date
     public var screens: [ScreenDraft]
+    public var uncheckedApps: [String]
 
-    public init(editedAt: Date, screens: [ScreenDraft]) {
+    public init(editedAt: Date, screens: [ScreenDraft], uncheckedApps: [String] = []) {
         self.editedAt = editedAt
         self.screens = screens
+        self.uncheckedApps = uncheckedApps
     }
 
     public var configuration: DisplayConfiguration {
@@ -103,6 +108,7 @@ public struct ItemDraft: Sendable, Equatable {
     public var isMinimized = false
     public var isHidden = false
     public var sourceFrame: CGRect?
+    public var sourceWindow: PlacedWindow?
 
     public init(
         app: String, slot: Slot?, kind: Kind, overlap: Double? = nil,
