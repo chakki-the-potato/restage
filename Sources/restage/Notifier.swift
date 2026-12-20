@@ -37,21 +37,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         }
         let chosenCategory: String? = categoryID
 
-        center.requestAuthorization(options: [.alert, .sound]) { granted, error in
-            if let error {
-                Self.report("authorization failed", title: title, error: error)
-                return
-            }
-            guard granted else {
-                Self.report("authorization denied", title: title, error: nil)
-                return
-            }
-            Task { @MainActor in
-                Self.deliver(
-                    identifier: identifier, title: title, body: body, categoryID: chosenCategory,
-                    thread: thread)
-            }
-        }
+        Self.authorizeAndDeliver(
+            identifier: identifier, title: title, body: body, categoryID: chosenCategory,
+            thread: thread)
         return identifier
     }
 
@@ -63,6 +51,10 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func removeDelivered(thread: String) {
+        Self.clearDelivered(thread: thread)
+    }
+
+    private nonisolated static func clearDelivered(thread: String) {
         UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
             let identifiers: [String] = delivered
                 .filter { $0.request.content.threadIdentifier == thread }
@@ -73,7 +65,26 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    private static func deliver(
+    private nonisolated static func authorizeAndDeliver(
+        identifier: String, title: String, body: String, categoryID: String?, thread: String?
+    ) {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) {
+            granted, error in
+            if let error {
+                report("authorization failed", title: title, error: error)
+                return
+            }
+            guard granted else {
+                report("authorization denied", title: title, error: nil)
+                return
+            }
+            deliver(
+                identifier: identifier, title: title, body: body, categoryID: categoryID,
+                thread: thread)
+        }
+    }
+
+    private nonisolated static func deliver(
         identifier: String, title: String, body: String, categoryID: String?, thread: String?
     ) {
         let content = UNMutableNotificationContent()
