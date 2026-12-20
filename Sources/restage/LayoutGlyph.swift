@@ -81,3 +81,44 @@ struct LayoutGlyph: View {
         }
     }
 }
+
+struct ConfigurationGlyph: View {
+    let configuration: DisplayConfiguration
+    let isProminent: Bool
+
+    private static let height: CGFloat = 11
+    private static let spacing: CGFloat = 2
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: Self.spacing) {
+            ForEach(Array(configuration.kinds.enumerated()), id: \.offset) { _, kind in
+                shape(kind)
+            }
+        }
+        .frame(height: Self.height)
+        .accessibilityHidden(true)
+    }
+
+    private var tint: Color { .secondary.opacity(isProminent ? 0.95 : 0.6) }
+
+    @ViewBuilder
+    private func shape(_ kind: ScreenKind) -> some View {
+        switch kind {
+        case .laptop:
+            VStack(spacing: 1) {
+                screen(width: 10, height: 7)
+                Capsule().fill(tint).frame(width: 13, height: 1.5)
+            }
+        case .horizontal:
+            screen(width: 14, height: 9)
+        case .vertical:
+            screen(width: 7, height: 11)
+        }
+    }
+
+    private func screen(width: CGFloat, height: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+            .strokeBorder(tint, lineWidth: 1)
+            .frame(width: width, height: height)
+    }
+}

@@ -337,3 +337,11 @@
 "save.replace.confirm" = "바꾸기";
 "save.replace_confirm" = "'%1$@'에는 이 화면 구성(%2$@)의 배치가 이미 있습니다. 바꿀까요?";
 "error.file.existing_unreadable" = "저장된 파일을 읽을 수 없어 저장하지 않았습니다: %1$@\n%2$@";
+"chip.manual" = "%@에서 직접 저장한 배치";
+"chip.auto" = "%1$@, %2$@ 배치로 만든 자동 버전";
+"chip.lid_closed" = "덮개 닫힌 %1$@, %2$@ 배치로 만든 배치";
+"chip.current" = "지금 화면 구성입니다. 누르면 실행합니다.";
+"chip.other" = "누르면 배치를 봅니다.";
+"preview.title" = "'%1$@'의 %2$@ 배치";
+"preview.read_only" = "보기 전용입니다.";
+"cli.list.auto" = "%@ (자동)";

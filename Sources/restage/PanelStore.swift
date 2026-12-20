@@ -14,6 +14,8 @@ final class PanelStore: ObservableObject {
         let hotkeySpec: HotkeySpec?
         let hotkeyWarning: String?
         var isLastOpened = false
+        var versions: [PickedVersion] = []
+        var current: PickedVersion?
 
         var isRunnable: Bool { error == nil }
 
@@ -98,7 +100,9 @@ final class PanelStore: ObservableObject {
                 hotkey: hotkeyLabel(for: entry.name),
                 hotkeySpec: specs[entry.name],
                 hotkeyWarning: hotkeyWarning(for: entry.name),
-                isLastOpened: entry.name == CycleSettings.lastOpened)
+                isLastOpened: entry.name == CycleSettings.lastOpened,
+                versions: entry.versions,
+                current: entry.current)
         }
         messages = messages.filter { key, _ in entries.contains { $0.name == key } }
     }

@@ -46,8 +46,8 @@ private func save(
         .write(toFile: path, atomically: true, encoding: .utf8)
 }
 
-private func apps(_ version: LayoutVersion?) -> [String] {
-    version?.screens.flatMap(\.items).map(\.appID.rawValue) ?? []
+private func apps(_ picked: PickedVersion?) -> [String] {
+    picked?.version.screens.flatMap(\.items).map(\.appID.rawValue) ?? []
 }
 
 @Test func eachConfigurationRunsItsOwnVersion() throws {
@@ -68,8 +68,9 @@ private func apps(_ version: LayoutVersion?) -> [String] {
     let config = try ConfigLoader.load(path: try registry.resolve("dev"))
     #expect(config.versions.map(\.configuration.description) == ["L+H", "L"])
 
-    let deskVersion = try #require(VersionPicker.pick(from: config, for: desk.configuration))
-    #expect(apps(deskVersion) == ["Cursor", "Safari"])
+    let deskPick = try #require(VersionPicker.pick(from: config, for: desk.configuration))
+    let deskVersion = deskPick.version
+    #expect(apps(deskPick) == ["Cursor", "Safari"])
     #expect(apps(VersionPicker.pick(from: config, for: alone.configuration)) == ["Notion"])
     #expect(VersionPicker.pick(
         from: config, for: DisplayConfiguration(kinds: [.laptop, .vertical])) == nil)
@@ -120,7 +121,7 @@ private func apps(_ version: LayoutVersion?) -> [String] {
     #expect(matching.first?.summary?.itemCount == 3)
     #expect(matching.first?.summary?.screenCount == 2)
 
-    let other = try registry.list(current: DisplayConfiguration(kinds: [.laptop]))
+    let other = try registry.list(current: DisplayConfiguration(kinds: [.laptop, .horizontal]))
     #expect(other.first?.error == nil)
     #expect(other.first?.summary == nil)
 }
@@ -214,7 +215,7 @@ versions:
     let config = try ConfigLoader.load(path: try WorkspaceRegistry(directory: directory).resolve("dev"))
     let small = active(.horizontal, CGRect(x: 1512, y: -100, width: 1920, height: 1080))
     let displays = DisplayList(screens: [laptop, small])
-    let version = try #require(VersionPicker.pick(from: config, for: displays.configuration))
+    let version = try #require(VersionPicker.pick(from: config, for: displays.configuration)?.version)
     let resolved = WorkspaceResolver.resolve(version, workspace: config.workspace, displays: displays)
 
     #expect(resolved.screens.map(\.id) == ["L", "H"])
@@ -224,4 +225,64 @@ versions:
     }
     #expect(placement.slot == nil)
     #expect(placement.target == CGRect(x: 1704, y: 116, width: 1152, height: 540))
+}
+
+private let officeOnly = """
+format: 2
+workspace: dev
+versions:
+  - configuration: L+H+V
+    editedAt: 2026-12-20T09:00:00Z
+    screens:
+      - kind: L
+        area: [1512, 982]
+        center: [756, 491]
+        items:
+          - {type: app, app: cursor, cell: left-half}
+      - kind: H
+        area: [3008, 1692]
+        center: [2260, -355]
+        items:
+          - {type: app, app: chrome, cell: full}
+      - kind: V
+        area: [1080, 1920]
+        center: [4304, -470]
+        items:
+          - {type: app, app: slack, cell: top-half}
+"""
+
+@Test func oneOfficeSaveAnswersEverySmallerConfiguration() throws {
+    let directory = try makeTemporaryDirectory()
+    defer { try? FileManager.default.removeItem(atPath: directory) }
+    try officeOnly.write(toFile: "\(directory)/dev.yaml", atomically: true, encoding: .utf8)
+
+    let registry = WorkspaceRegistry(directory: directory)
+    let config = try ConfigLoader.load(path: try registry.resolve("dev"))
+    #expect(config.versions.map(\.configuration.description) == ["L+H+V"])
+
+    let office = DisplayConfiguration(kinds: [.laptop, .horizontal, .vertical])
+    let expected: [(String, VersionOrigin, [String])] = [
+        ("L+H+V", .manual, ["cursor", "chrome", "slack"]),
+        ("L+H", .auto(source: office), ["cursor", "chrome", "slack"]),
+        ("L+V", .auto(source: office), ["cursor", "slack", "chrome"]),
+        ("L", .auto(source: office), ["cursor", "chrome", "slack"]),
+        ("H+V", .lidClosed(source: office), ["chrome", "cursor", "slack"]),
+        ("H", .lidClosed(source: DisplayConfiguration(kinds: [.laptop, .horizontal])),
+         ["chrome", "slack", "cursor"]),
+        ("V", .lidClosed(source: DisplayConfiguration(kinds: [.laptop, .vertical])),
+         ["slack", "chrome", "cursor"]),
+    ]
+    for (key, origin, names) in expected {
+        let configuration = try #require(DisplayConfiguration(key: key))
+        let picked = try #require(VersionPicker.pick(from: config, for: configuration))
+        #expect(picked.origin == origin)
+        #expect(picked.configuration == configuration)
+        #expect(apps(picked) == names)
+    }
+
+    let entry = try #require(try registry.list(current: DisplayConfiguration(kinds: [.horizontal])).first)
+    #expect(entry.versions.map(\.configuration.description) == ["L+H+V", "L+H", "L+V", "L"])
+    #expect(entry.current?.origin == .lidClosed(
+        source: DisplayConfiguration(kinds: [.laptop, .horizontal])))
+    #expect(entry.summary?.itemCount == 3)
 }

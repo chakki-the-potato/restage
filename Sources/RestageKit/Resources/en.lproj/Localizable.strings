@@ -337,3 +337,11 @@
 "save.replace.confirm" = "Replace";
 "save.replace_confirm" = "'%1$@' already has a layout for this display setup (%2$@). Replace it?";
 "error.file.existing_unreadable" = "Couldn't read the saved file, so nothing was saved: %1$@\n%2$@";
+"chip.manual" = "Saved for %@";
+"chip.auto" = "%1$@, made from the %2$@ layout";
+"chip.lid_closed" = "%1$@ with the lid closed, made from the %2$@ layout";
+"chip.current" = "Current display setup. Click to run.";
+"chip.other" = "Click to view.";
+"preview.title" = "'%1$@' for %2$@";
+"preview.read_only" = "This layout is shown read-only.";
+"cli.list.auto" = "%@ (auto)";

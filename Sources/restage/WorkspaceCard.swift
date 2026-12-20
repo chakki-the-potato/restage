@@ -12,6 +12,7 @@ struct WorkspaceCard: View {
     let onEdit: () -> Void
     let onToggleActions: () -> Void
     let onDismissMessage: () -> Void
+    let onShowVersion: (PickedVersion) -> Void
 
     @State private var isHovering = false
 
@@ -30,6 +31,11 @@ struct WorkspaceCard: View {
             .buttonStyle(.plain)
             .disabled(!isEnabled)
 
+            if !item.versions.isEmpty {
+                VersionChipRow(
+                    versions: item.versions, current: item.current, isEnabled: isEnabled,
+                    onRun: onRun, onShow: onShowVersion)
+            }
             ForEach(missing, id: \.rawValue) { app in
                 noteRow(L10n.string("panel.app_not_installed", app.rawValue))
             }

@@ -33,11 +33,11 @@ enum RunPreparation {
             return .unreadable("\(error)")
         }
 
-        guard let version = VersionPicker.pick(from: config, for: displays.configuration) else {
+        guard let picked = VersionPicker.pick(from: config, for: displays.configuration) else {
             return .noVersion
         }
         let resolved = WorkspaceResolver.resolve(
-            version, workspace: config.workspace, displays: displays)
+            picked.version, workspace: config.workspace, displays: displays)
         return .ready(config: config, resolved: resolved)
     }
 }

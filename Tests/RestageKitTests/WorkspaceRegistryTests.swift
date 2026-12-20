@@ -126,7 +126,9 @@ versions:
     let laptop = try WorkspaceRegistry(directory: directory).list(current: laptopOnly)
     #expect(laptop[0].summary?.screenCount == 1)
     #expect(laptop[0].summary?.itemCount == 2)
-    #expect(laptop[1].summary == nil)
+    #expect(laptop[1].summary?.screenCount == 1)
+    #expect(laptop[1].summary?.itemCount == 2)
+    #expect(laptop[1].current?.origin == .auto(source: laptopAndHorizontal))
     #expect(laptop.allSatisfy { $0.error == nil })
 
     let desk = try WorkspaceRegistry(directory: directory).list(current: laptopAndHorizontal)

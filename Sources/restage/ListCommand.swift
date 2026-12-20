@@ -18,16 +18,28 @@ enum ListCommand {
             return 0
         }
 
-        print(pad("NAME", 16) + padLeft("SCREENS", 8) + padLeft("ITEMS", 7) + "  STATUS")
+        let covered: [String] = entries.map(versions(of:))
+        let versionsWidth: Int = max("VERSIONS".count, covered.map(\.count).max() ?? 0) + 2
+        print(
+            pad("NAME", 16) + padLeft("SCREENS", 8) + padLeft("ITEMS", 7) + "  "
+            + pad("VERSIONS", versionsWidth) + "STATUS")
         print(String(repeating: "-", count: 80))
-        for entry in entries {
+        for (entry, versions) in zip(entries, covered) {
             print(
                 pad(entry.name, 16)
                 + padLeft(entry.summary.map { String($0.screenCount) } ?? "-", 8)
                 + padLeft(entry.summary.map { String($0.itemCount) } ?? "-", 7)
-                + "  " + status(of: entry))
+                + "  " + pad(versions, versionsWidth) + status(of: entry))
         }
         return entries.contains { $0.error != nil } ? 1 : 0
+    }
+
+    private static func versions(of entry: WorkspaceEntry) -> String {
+        guard !entry.versions.isEmpty else { return "-" }
+        return entry.versions.map { picked in
+            guard case .auto = picked.origin else { return picked.configuration.key }
+            return L10n.string("cli.list.auto", picked.configuration.key)
+        }.joined(separator: ", ")
     }
 
     private static func status(of entry: WorkspaceEntry) -> String {

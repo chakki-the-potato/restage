@@ -156,7 +156,8 @@ struct WorkspacePanel: View {
                 guard let anchor = anchors[item.name] else { return }
                 presentMenu(cardMenuItems(item), anchor)
             },
-            onDismissMessage: { store.dismissMessage(for: item.name) })
+            onDismissMessage: { store.dismissMessage(for: item.name) },
+            onShowVersion: { version in act { VersionPreview.show(version, of: item.name) } })
     }
 
     private var createButton: some View {
@@ -326,9 +327,9 @@ struct WorkspacePanel: View {
         do {
             let path = try WorkspaceRegistry().resolve(name)
             let config = try ConfigLoader.load(path: path)
-            guard let version = VersionPicker.pick(from: config, for: displays.configuration)
+            guard let picked = VersionPicker.pick(from: config, for: displays.configuration)
             else { return RunPreparation.noVersionMessage }
-            existing = DraftFromConfig.draft(from: config, version: version)
+            existing = DraftFromConfig.draft(from: config, version: picked.version)
         } catch {
             return L10n.string("error.read_failed", name, "\(error)")
         }

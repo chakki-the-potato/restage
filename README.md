@@ -124,9 +124,21 @@ open dev` brings it back.
 A workspace keeps one layout per display setup: how many screens are on and
 what kind each is (the built-in display `L`, a landscape monitor `H`, a portrait
 monitor `V`). Saving stores the layout under the setup you have now and keeps
-the layouts saved for other setups, so save once at your desk and once on the
-laptop alone. Running picks the layout for the current setup. When there is
-none, restage says so and asks you to save the current screens. You are asked
+the layouts saved for other setups. A save on a setup that includes the
+built-in display also covers every smaller setup you get by unplugging
+monitors: save at `L+H+V` and `L+H`, `L+V` and `L` work too. These auto
+layouts are worked out when the file is read and are never written to it, and
+a layout you saved yourself always wins over them. Windows from an unplugged
+monitor go to the widest remaining screen of the same kind, then the widest
+monitor, then the built-in display, and keep their position on the screen.
+With the lid closed and no layout saved for that setup, restage uses the open
+lid layout with the built-in display's windows moved to the widest landscape
+monitor (or, with a single landscape monitor and nothing else, the `L` layout).
+Running picks the layout for the current setup. When there is none, restage
+says so and asks you to save the current screens. Each card shows a chip per
+layout; the chip for the current setup runs it, and any other chip shows what
+it holds. `restage list` lists the setups each workspace covers and marks the
+auto ones. You are asked
 before a save replaces a layout only when this setup already has one. The menu bar's **New from Current Layout** does the
 same thing with checkboxes and dropdowns.
 
