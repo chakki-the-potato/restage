@@ -1,16 +1,61 @@
 import CoreGraphics
 
+public struct DisplayIdentity: Codable, Hashable, Sendable {
+    public let vendor: UInt32
+    public let model: UInt32
+    public let serial: UInt32?
+
+    public init(vendor: UInt32, model: UInt32, serial: UInt32?) {
+        self.vendor = vendor
+        self.model = model
+        self.serial = serial
+    }
+}
+
 public struct DisplayFact: Sendable, Equatable {
     public let id: UInt32
     public let isBuiltin: Bool
     public let mirrorSource: UInt32?
     public let size: CGSize
+    public let identity: DisplayIdentity?
 
-    public init(id: UInt32, isBuiltin: Bool, mirrorSource: UInt32?, size: CGSize) {
+    public init(
+        id: UInt32, isBuiltin: Bool, mirrorSource: UInt32?, size: CGSize,
+        identity: DisplayIdentity? = nil
+    ) {
         self.id = id
         self.isBuiltin = isBuiltin
         self.mirrorSource = mirrorSource
         self.size = size
+        self.identity = identity
+    }
+}
+
+public struct DisplaySetup: Sendable, Equatable {
+    public let configuration: DisplayConfiguration
+    public let connected: Set<UInt32>
+    public let mirrorGroups: Set<Set<UInt32>>
+
+    public init(
+        configuration: DisplayConfiguration, connected: Set<UInt32>, mirrorGroups: Set<Set<UInt32>>
+    ) {
+        self.configuration = configuration
+        self.connected = connected
+        self.mirrorGroups = mirrorGroups
+    }
+
+    public init(configuration: DisplayConfiguration, online: [DisplayFact]) {
+        self.init(
+            configuration: configuration,
+            connected: Set(online.map(\.id)),
+            mirrorGroups: Set(
+                DisplayConfiguration.groups(of: online)
+                    .map { Set($0.memberIDs) }
+                    .filter { $0.count > 1 }))
+    }
+
+    public func isMirroringChange(from earlier: DisplaySetup) -> Bool {
+        connected == earlier.connected && mirrorGroups != earlier.mirrorGroups
     }
 }
 

@@ -95,6 +95,10 @@ public enum WindowGeometry {
         return min(max(start, lower), upper - length)
     }
 
+    public static func ratio(of frame: CGRect, in display: DisplayInfo) -> RatioFrame {
+        ratio(of: frame, in: display.axBounds)
+    }
+
     private static func ratio(of frame: CGRect, in area: CGRect) -> RatioFrame {
         RatioFrame(
             x: rounded(Double((frame.minX - area.minX) / area.width)),

@@ -3,20 +3,27 @@ import Foundation
 public struct RestageState: Codable, Sendable, Equatable {
     public var arrivedTabs: [ArrivedTab]
     public var lastUse: [String: Date]
+    public var seenDisplays: [String: [DisplayIdentity]]
 
-    public init(arrivedTabs: [ArrivedTab] = [], lastUse: [String: Date] = [:]) {
+    public init(
+        arrivedTabs: [ArrivedTab] = [], lastUse: [String: Date] = [:],
+        seenDisplays: [String: [DisplayIdentity]] = [:]
+    ) {
         self.arrivedTabs = arrivedTabs
         self.lastUse = lastUse
+        self.seenDisplays = seenDisplays
     }
 
     private enum CodingKeys: String, CodingKey {
-        case arrivedTabs, lastUse
+        case arrivedTabs, lastUse, seenDisplays
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         arrivedTabs = try container.decodeIfPresent([ArrivedTab].self, forKey: .arrivedTabs) ?? []
         lastUse = try container.decodeIfPresent([String: Date].self, forKey: .lastUse) ?? [:]
+        seenDisplays = try container.decodeIfPresent(
+            [String: [DisplayIdentity]].self, forKey: .seenDisplays) ?? [:]
     }
 
     public func using(_ setting: String, at date: Date) -> RestageState {
@@ -25,15 +32,32 @@ public struct RestageState: Codable, Sendable, Equatable {
         return result
     }
 
+    public func seeing(_ setting: String, _ displays: [DisplayIdentity]) -> RestageState {
+        var result = self
+        let known: [DisplayIdentity] = result.seenDisplays[setting] ?? []
+        let added: [DisplayIdentity] = displays.reduce(into: []) { list, display in
+            if !known.contains(display), !list.contains(display) { list.append(display) }
+        }
+        result.seenDisplays[setting] = known + added
+        return result
+    }
+
+    public func hasUnseenDisplay(_ setting: String, among displays: [DisplayIdentity]) -> Bool {
+        let seen: Set<DisplayIdentity> = Set(seenDisplays[setting] ?? [])
+        return displays.contains { !seen.contains($0) }
+    }
+
     public func forgetting(_ setting: String) -> RestageState {
         var result = self
         result.lastUse[setting] = nil
+        result.seenDisplays[setting] = nil
         return result
     }
 
     public func renaming(_ setting: String, to newName: String) -> RestageState {
         var result = self
         result.lastUse[newName] = result.lastUse.removeValue(forKey: setting)
+        result.seenDisplays[newName] = result.seenDisplays.removeValue(forKey: setting)
         return result
     }
 

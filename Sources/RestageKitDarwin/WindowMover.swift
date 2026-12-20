@@ -7,11 +7,24 @@ public struct MovedWindow {
     let frame: CGRect
 }
 
+public enum MoveTargets: Sendable {
+    case version
+    case preferring([Int: CGRect])
+    case only([Int: CGRect])
+}
+
 @MainActor
 public struct WindowMover {
     public struct Result {
         public let moved: [MovedWindow]
         public let failures: [String]
+    }
+
+    private struct Step {
+        let window: AXWindow
+        let frame: CGRect
+        let target: CGRect
+        let bounds: CGRect
     }
 
     private let stateStore: RestageStateStore
@@ -20,43 +33,75 @@ public struct WindowMover {
         self.stateStore = stateStore
     }
 
-    public func move(_ resolved: ResolvedWorkspace) async throws -> Result {
-        let arrivals: [ArrivedTab] = try stateStore.load().arrivedTabs
+    public func move(
+        _ resolved: ResolvedWorkspace, targets: MoveTargets = .version
+    ) async throws -> Result {
         var failures: [String] = []
+        let steps: [Step] = try plan(resolved, targets: targets, failures: &failures)
+        var moved: [MovedWindow] = []
+        for step in steps {
+            guard !Task.isCancelled else { break }
+            moved.append(MovedWindow(window: step.window, frame: step.frame))
+            let result: PlacementResult = await WindowPlacer.place(step.window, target: step.target)
+            _ = await WindowPlacer.keepInside(step.window, after: result, bounds: step.bounds)
+        }
+        return Result(moved: moved, failures: failures)
+    }
+
+    public func needsMoving(_ resolved: ResolvedWorkspace, targets: MoveTargets) throws -> Bool {
+        var failures: [String] = []
+        return !(try plan(resolved, targets: targets, failures: &failures)).isEmpty
+    }
+
+    private func plan(
+        _ resolved: ResolvedWorkspace, targets: MoveTargets, failures: inout [String]
+    ) throws -> [Step] {
+        let arrivals: [ArrivedTab] = try stateStore.load().arrivedTabs
         let browserWindows: [ItemKey: AXWindow] = pairBrowserWindows(
             resolved, arrivals: arrivals, failures: &failures)
         var taken: Set<AXUIElement> = Set(browserWindows.values.map(\.element))
-        var moved: [MovedWindow] = []
+        var steps: [Step] = []
 
         for (screenIndex, screen) in resolved.screens.enumerated() {
             for (itemIndex, item) in screen.items.enumerated() {
-                guard !Task.isCancelled else { return Result(moved: moved, failures: failures) }
                 guard !wantsFullScreen(item, on: screen) else { continue }
                 let window: AXWindow?
-                let target: CGRect?
+                let versionTarget: CGRect?
                 switch item {
                 case .place(let placement):
-                    target = placement.target
+                    versionTarget = placement.target
                     window = nextWindow(
                         of: placement.app, titleContains: placement.selector.titleContains,
                         excluding: taken)
                 case .tabs(let plan) where plan.tabs.isEmpty:
-                    target = plan.target
+                    versionTarget = plan.target
                     window = nextWindow(of: plan.app, titleContains: nil, excluding: taken)
                 case .tabs(let plan):
-                    target = plan.target
+                    versionTarget = plan.target
                     window = browserWindows[ItemKey(screen: screenIndex, item: itemIndex)]
                 }
-                guard let window, let target, let frame = window.currentFrame else { continue }
+                guard let window, let frame = window.currentFrame else { continue }
                 taken.insert(window.element)
-                guard !WindowGeometry.isInPlace(frame, target) else { continue }
-                moved.append(MovedWindow(window: window, frame: frame))
-                let result: PlacementResult = await WindowPlacer.place(window, target: target)
-                _ = await WindowPlacer.keepInside(
-                    window, after: result, bounds: screen.display.axBounds)
+                guard let target = target(for: window, version: versionTarget, targets: targets),
+                      !WindowGeometry.isInPlace(frame, target) else { continue }
+                steps.append(Step(
+                    window: window, frame: frame, target: target, bounds: screen.display.axBounds))
             }
         }
-        return Result(moved: moved, failures: failures)
+        return steps
+    }
+
+    private func target(
+        for window: AXWindow, version: CGRect?, targets: MoveTargets
+    ) -> CGRect? {
+        switch targets {
+        case .version:
+            return version
+        case .preferring(let preferred):
+            return window.windowNumber.flatMap { preferred[$0] } ?? version
+        case .only(let chosen):
+            return window.windowNumber.flatMap { chosen[$0] }
+        }
     }
 
     public func restore(_ moved: [MovedWindow]) async {

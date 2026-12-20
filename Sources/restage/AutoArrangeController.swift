@@ -14,12 +14,14 @@ final class AutoArrangeController: ObservableObject {
     private static let runOrSaveNotification = Notification.Name("restage.runOrSave")
     private static let askThread: String = "restage.autoArrange.ask"
     private static let undoThread: String = "restage.autoArrange.undo"
+    private static let mousePollInterval: Duration = .milliseconds(50)
 
     @Published private(set) var owner: String?
     @Published private(set) var undo: UndoOffer?
 
     private let runs: RunCoordinator
     private let mover = WindowMover()
+    private let positions = AutoArrangePositions()
     private var policy: AutoArrangePolicy?
     private var displayMonitor: DisplayChangeMonitor?
     private var sessionMonitor: SessionMonitor?
@@ -31,6 +33,8 @@ final class AutoArrangeController: ObservableObject {
     private var moved: [MovedWindow] = []
     private var askNotice: String?
     private var askedVersions: [LayoutVersion]?
+    private var askSnapshot: PositionSnapshot?
+    private var restoreSnapshot: PositionSnapshot?
     private var undoNotice: String?
 
     init(runs: RunCoordinator) {
@@ -38,13 +42,34 @@ final class AutoArrangeController: ObservableObject {
     }
 
     static func record(_ name: String, _ use: Use) {
+        let seesDisplays: Bool = use == .run || use == .save
         do {
-            try RestageStateStore.standard().update { $0.using(name, at: Date()) }
+            try RestageStateStore.standard().update { state in
+                let used: RestageState = state.using(name, at: Date())
+                return seesDisplays ? used.seeing(name, connectedDisplays()) : used
+            }
         } catch {
             report("last use not saved", detail: "setting=\(name) error=\(error)")
         }
-        guard use == .run || use == .save else { return }
+        guard seesDisplays else { return }
         NotificationCenter.default.post(name: runOrSaveNotification, object: nil)
+    }
+
+    static func recordSeenDisplays(_ name: String) {
+        do {
+            try RestageStateStore.standard().update { $0.seeing(name, connectedDisplays()) }
+        } catch {
+            report("seen displays not saved", detail: "setting=\(name) error=\(error)")
+        }
+    }
+
+    private static func connectedDisplays() -> [DisplayIdentity] {
+        DisplayFacts.online().compactMap(\.identity)
+    }
+
+    private static func currentSetup() -> DisplaySetup? {
+        guard let configuration = DisplayCatalog.current()?.configuration else { return nil }
+        return DisplaySetup(configuration: configuration, online: DisplayFacts.online())
     }
 
     static func forget(_ name: String) {
@@ -70,14 +95,14 @@ final class AutoArrangeController: ObservableObject {
 
     func start() {
         guard policy == nil else { return }
-        policy = AutoArrangePolicy(
-            launchedAt: Date(), configuration: DisplayCatalog.current()?.configuration)
+        policy = AutoArrangePolicy(launchedAt: Date(), setup: Self.currentSetup())
         if Notifier.isAvailable {
             Notifier.shared.removeDelivered(thread: Self.askThread)
             Notifier.shared.removeDelivered(thread: Self.undoThread)
         }
 
         let display = DisplayChangeMonitor(
+            onBegin: { [weak self] in self?.displayChangeBegan() },
             onChange: { [weak self] in self?.displayChanged() },
             onSettle: { [weak self] in self?.displaysSettled() })
         display.start()
@@ -102,6 +127,7 @@ final class AutoArrangeController: ObservableObject {
 
     func refresh() {
         owner = AutoArrangeSetting.owner()
+        positions.ownerChanged(to: owner)
         if let pending = policy?.pending {
             let versions: [LayoutVersion]? = try? ConfigLoader.load(
                 path: try WorkspaceRegistry().resolve(pending.setting)).versions
@@ -123,26 +149,41 @@ final class AutoArrangeController: ObservableObject {
         }
     }
 
+    private func displayChangeBegan() {
+        positions.changeBegan(
+            isRunning: runs.runningName != nil, isArranging: policy?.arranging != nil)
+    }
+
     private func displayChanged() {
-        guard policy?.displayChanged(isRunning: runs.runningName != nil) == true else { return }
+        guard policy?.displayChanged(isRunning: runs.runningName != nil, at: Date()) == true
+        else { return }
         task?.cancel()
     }
 
     private func displaysSettled() {
-        guard policy?.isPaused == false,
-              let configuration = DisplayCatalog.current()?.configuration else { return }
-        let wasInterrupted: Bool = policy?.arranging?.isInterrupted == true
-        let decision: AutoArrangeDecision = policy?.settled(
-            configuration, at: Date(), candidate: candidate(for: configuration)) ?? .nothing
-        switch decision {
-        case .apply(let setting, _):
-            arrange(setting, continuing: wasInterrupted)
-        case .ask(let setting, let configuration):
-            if wasInterrupted { finish() }
-            ask(setting, configuration: configuration)
-        case .nothing:
-            if wasInterrupted { finish() }
+        guard policy?.isPaused == false, let setup = Self.currentSetup() else { return }
+        let now = Date()
+        let snapshot: PositionSnapshot? = positions.beforeChange
+        positions.settled(
+            to: setup.configuration, hasBaseline: policy?.baseline != nil,
+            isArranging: policy?.arranging != nil, ownerConfig: ownerConfig())
+        let outcome: AutoArrangeOutcome = policy?.settled(
+            setup, at: now, candidate: candidate(for: setup.configuration, at: now))
+            ?? AutoArrangeOutcome(decision: .nothing)
+        if let ended = outcome.ended {
+            runs.endArranging()
+            announce(ended)
         }
+        switch outcome.decision {
+        case .apply(let job):
+            if job.placement == .restoring { restoreSnapshot = snapshot }
+            arrange(job)
+        case .ask(let pending):
+            ask(pending, snapshot: snapshot)
+        case .nothing:
+            break
+        }
+        if policy?.arranging == nil { positions.releaseBeforeChange() }
         sync()
     }
 
@@ -183,13 +224,25 @@ final class AutoArrangeController: ObservableObject {
         }
     }
 
-    private func candidate(for configuration: DisplayConfiguration) -> AutoArrangeCandidate? {
+    private func ownerConfig() -> WorkspaceConfig? {
+        guard let owner = AutoArrangeSetting.owner() else { return nil }
+        do {
+            return try ConfigLoader.load(path: try WorkspaceRegistry().resolve(owner))
+        } catch {
+            Self.report("setting unreadable", detail: "setting=\(owner) error=\(error)")
+            return nil
+        }
+    }
+
+    private func candidate(
+        for configuration: DisplayConfiguration, at date: Date
+    ) -> AutoArrangeCandidate? {
         guard let owner = AutoArrangeSetting.owner() else { return nil }
         let config: WorkspaceConfig
-        let lastUsed: Date?
+        let state: RestageState
         do {
             config = try ConfigLoader.load(path: try WorkspaceRegistry().resolve(owner))
-            lastUsed = try RestageStateStore.standard().load().lastUse[owner]
+            state = try RestageStateStore.standard().load()
         } catch {
             Self.report("setting unreadable", detail: "setting=\(owner) error=\(error)")
             return nil
@@ -197,80 +250,135 @@ final class AutoArrangeController: ObservableObject {
         return AutoArrangeCandidate(
             setting: owner,
             hasVersion: VersionPicker.pick(from: config, for: configuration) != nil,
-            lastUsed: lastUsed)
+            lastUsed: state.lastUse[owner],
+            hasUnseenDisplay: state.hasUnseenDisplay(owner, among: Self.connectedDisplays()),
+            canReturn: positions.departure(
+                returningTo: configuration, owner: owner, config: config, at: date) != nil)
     }
 
-    private func arrange(_ setting: String, continuing: Bool) {
-        guard runs.beginArranging(setting) else {
+    private func arrange(_ job: ArrangeJob) {
+        guard runs.beginArranging(job.setting) else {
             policy?.abandonArranging()
             return
         }
-        if !continuing { moved = [] }
+        if !job.continuing, job.placement != .restoring { moved = [] }
         arrangementID += 1
         let id: Int = arrangementID
         let previous: Task<Void, Never>? = task
         task = Task { @MainActor [weak self] in
             await previous?.value
             guard let self, !Task.isCancelled else { return }
-            await move(setting, id: id)
+            await waitForMouseRelease()
+            guard !Task.isCancelled else { return }
+            await move(job, id: id)
         }
     }
 
-    private func move(_ setting: String, id: Int) async {
+    private func waitForMouseRelease() async {
+        var gate = MouseGate()
+        while !Task.isCancelled {
+            let now = Date()
+            let movesAt: Date? = gate.movesAt(isHeld: NSEvent.pressedMouseButtons != 0, at: now)
+            if let movesAt, movesAt <= now { return }
+            do {
+                try await Task.sleep(
+                    for: movesAt.map { .seconds($0.timeIntervalSince(now)) } ?? Self.mousePollInterval)
+            } catch {
+                return
+            }
+        }
+    }
+
+    private func resolve(
+        _ job: ArrangeJob, displays: DisplayList, snapshot: PositionSnapshot?
+    ) -> (resolved: ResolvedWorkspace, targets: MoveTargets)? {
+        let config: WorkspaceConfig
+        do {
+            config = try ConfigLoader.load(path: try WorkspaceRegistry().resolve(job.setting))
+        } catch {
+            Self.report("setting unreadable", detail: "setting=\(job.setting) error=\(error)")
+            return nil
+        }
+        guard let picked = VersionPicker.pick(from: config, for: displays.configuration) else {
+            return nil
+        }
+        let resolved: ResolvedWorkspace = WorkspaceResolver.resolve(
+            picked.version, workspace: config.workspace, displays: displays)
+        switch job.placement {
+        case .version:
+            return (resolved, .version)
+        case .returning:
+            guard let departure = positions.departure(
+                returningTo: displays.configuration, owner: job.setting, config: config, at: Date())
+            else { return (resolved, .version) }
+            return (resolved, .preferring(departure.snapshot.targets(on: displays.screens)))
+        case .restoring:
+            guard let snapshot else { return nil }
+            return (resolved, .only(snapshot.targets(on: displays.screens)))
+        }
+    }
+
+    private func move(_ job: ArrangeJob, id: Int) async {
+        let setting: String = job.setting
         guard AccessibilityPermission.isTrusted() else {
             Self.report("not trusted", detail: "setting=\(setting)")
             endWithoutMoving()
             return
         }
-        guard let displays = DisplayCatalog.current() else {
-            endWithoutMoving()
-            return
-        }
-        let resolved: ResolvedWorkspace
-        do {
-            let config = try ConfigLoader.load(path: try WorkspaceRegistry().resolve(setting))
-            guard let picked = VersionPicker.pick(from: config, for: displays.configuration) else {
-                endWithoutMoving()
-                return
-            }
-            resolved = WorkspaceResolver.resolve(
-                picked.version, workspace: config.workspace, displays: displays)
-        } catch {
-            Self.report("setting unreadable", detail: "setting=\(setting) error=\(error)")
+        guard let displays = DisplayCatalog.current(),
+              let (resolved, targets) = resolve(job, displays: displays, snapshot: restoreSnapshot)
+        else {
             endWithoutMoving()
             return
         }
 
         let result: WindowMover.Result
         do {
-            result = try await mover.move(resolved)
+            result = try await mover.move(resolved, targets: targets)
         } catch {
             Self.report("move failed", detail: "setting=\(setting) error=\(error)")
             endWithoutMoving()
             return
         }
         guard id == arrangementID else { return }
-        moved.append(contentsOf: result.moved)
+        let offersUndo: Bool = policy?.arranging?.offersUndo == true
+        if offersUndo { moved.append(contentsOf: result.moved) }
         for failure in result.failures {
             Self.report("move incomplete", detail: "setting=\(setting) reason=\(failure)")
         }
         guard !Task.isCancelled else { return }
-        finish()
+        finish(restoredAny: !offersUndo && !result.moved.isEmpty)
     }
 
     private func endWithoutMoving() {
-        guard moved.isEmpty else {
-            finish()
+        guard moved.isEmpty || policy?.arranging?.offersUndo != true else {
+            finish(restoredAny: false)
             return
         }
         runs.endArranging()
         policy?.abandonArranging()
+        restoreSnapshot = nil
         sync()
     }
 
-    private func finish() {
+    private func finish(restoredAny: Bool) {
         runs.endArranging()
-        guard let offer = policy?.finishArranging(at: Date()) else { return }
+        guard let ended = policy?.finishArranging(at: Date()) else { return }
+        positions.releaseBeforeChange()
+        announce(ended, restoredAny: restoredAny)
+    }
+
+    private func announce(_ ended: ArrangementEnd, restoredAny: Bool = false) {
+        restoreSnapshot = nil
+        guard let offer = ended.undo else {
+            sync()
+            guard restoredAny, Notifier.isAvailable else { return }
+            _ = Notifier.shared.post(
+                title: L10n.string("auto_arrange.restored.title", ended.setting),
+                body: L10n.string("auto_arrange.restored.body"),
+                thread: Self.undoThread)
+            return
+        }
         Self.record(offer.setting, .arranged)
         scheduleUndoExpiry(offer)
         sync()
@@ -285,37 +393,67 @@ final class AutoArrangeController: ObservableObject {
             thread: Self.undoThread)
     }
 
-    private func ask(_ setting: String, configuration: DisplayConfiguration) {
+    private func ask(_ pending: PendingAsk, snapshot: PositionSnapshot?) {
+        askSnapshot = pending.placement == .restoring ? snapshot : nil
+        if pending.placement == .restoring, !hasDrifted(pending, snapshot: snapshot) {
+            policy?.dropPending()
+            askSnapshot = nil
+            return
+        }
         askedVersions = try? ConfigLoader.load(
-            path: try WorkspaceRegistry().resolve(setting)).versions
+            path: try WorkspaceRegistry().resolve(pending.setting)).versions
         guard Notifier.isAvailable else { return }
         if let previous = askNotice { Notifier.shared.remove(previous) }
         askNotice = Notifier.shared.post(
-            title: L10n.string("auto_arrange.ask.title", setting),
-            body: L10n.string("auto_arrange.ask.body", configuration.description),
+            title: L10n.string("auto_arrange.ask.title", pending.setting),
+            body: L10n.string(
+                pending.placement == .restoring ? "auto_arrange.ask.restore_body" : "auto_arrange.ask.body",
+                pending.configuration.description),
             action: Notifier.Action(title: L10n.string("auto_arrange.apply")) { [weak self] in
                 self?.acceptAsk()
             },
             thread: Self.askThread)
     }
 
+    private func hasDrifted(_ pending: PendingAsk, snapshot: PositionSnapshot?) -> Bool {
+        guard let snapshot, AccessibilityPermission.isTrusted(),
+              let displays = DisplayCatalog.current() else { return false }
+        guard let (resolved, targets) = resolve(
+            ArrangeJob(setting: pending.setting, configuration: pending.configuration,
+                       placement: .restoring),
+            displays: displays, snapshot: snapshot) else { return false }
+        do {
+            return try mover.needsMoving(resolved, targets: targets)
+        } catch {
+            Self.report("move check failed", detail: "setting=\(pending.setting) error=\(error)")
+            return false
+        }
+    }
+
     private func acceptAsk() {
         guard let configuration = DisplayCatalog.current()?.configuration,
-              let pending = policy?.acceptAsk(
+              let job = policy?.acceptAsk(
                 current: configuration, isRunning: runs.runningName != nil)
         else { return }
         askNotice = nil
-        arrange(pending.setting, continuing: false)
+        Self.recordSeenDisplays(job.setting)
+        restoreSnapshot = job.placement == .restoring ? askSnapshot : nil
+        askSnapshot = nil
+        arrange(job)
         sync()
     }
 
     private func stopForRun() {
-        guard runs.arrangingName != nil else { return }
+        guard runs.arrangingName != nil else {
+            positions.noteIdle()
+            return
+        }
         task?.cancel()
         arrangementID += 1
         policy?.abandonArranging()
         runs.endArranging()
         moved = []
+        restoreSnapshot = nil
     }
 
     private func scheduleUndoExpiry(_ offer: UndoOffer) {
@@ -333,10 +471,13 @@ final class AutoArrangeController: ObservableObject {
 
     private func sync() {
         undo = policy?.undoOffer(at: Date())
-        if policy?.pending == nil, let notice = askNotice {
-            Notifier.shared.remove(notice)
-            askNotice = nil
-            askedVersions = nil
+        if policy?.pending == nil {
+            askSnapshot = nil
+            if let notice = askNotice {
+                Notifier.shared.remove(notice)
+                askNotice = nil
+                askedVersions = nil
+            }
         }
         guard undo == nil, policy?.arranging == nil else { return }
         if let notice = undoNotice {

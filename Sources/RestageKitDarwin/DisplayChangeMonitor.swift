@@ -7,13 +7,16 @@ public final class DisplayChangeMonitor {
     private static var active: [ObjectIdentifier: DisplayChangeMonitor] = [:]
     private static var isRegistered = false
 
+    private let onBegin: (@MainActor () -> Void)?
     private let onChange: @MainActor () -> Void
     private let onSettle: @MainActor () -> Void
     private var stability = DisplayStability()
 
     public init(
+        onBegin: (@MainActor () -> Void)? = nil,
         onChange: @escaping @MainActor () -> Void, onSettle: @escaping @MainActor () -> Void
     ) {
+        self.onBegin = onBegin
         self.onChange = onChange
         self.onSettle = onSettle
     }
@@ -62,13 +65,28 @@ public final class DisplayChangeMonitor {
         guard !isRegistered else { return }
         isRegistered = true
         CGDisplayRegisterReconfigurationCallback({ _, flags, _ in
-            guard flags != .beginConfigurationFlag else { return }
+            guard flags != .beginConfigurationFlag else {
+                guard Thread.isMainThread else {
+                    DispatchQueue.main.async {
+                        MainActor.assumeIsolated { DisplayChangeMonitor.broadcastBegin() }
+                    }
+                    return
+                }
+                MainActor.assumeIsolated { DisplayChangeMonitor.broadcastBegin() }
+                return
+            }
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     DisplayChangeMonitor.broadcast()
                 }
             }
         }, nil)
+    }
+
+    private static func broadcastBegin() {
+        for monitor in active.values {
+            monitor.onBegin?()
+        }
     }
 
     private static func broadcast() {

@@ -14,16 +14,22 @@ public enum ScreenMatcher {
     public static func pairs(saved: [VersionScreen], current: [ActiveScreen]) -> [ScreenPair] {
         pairs(
             saved: saved.map { ($0.kind, ScreenShape(area: $0.area, center: $0.center)) },
-            current: current.map { screen in
-                let frame: CGRect = screen.frame
-                return (screen.kind, ScreenShape(area: frame.size, center: CGPoint(x: frame.midX, y: frame.midY)))
-            })
+            current: current.map(shape(of:)))
+    }
+
+    public static func pairs(saved: [ActiveScreen], current: [ActiveScreen]) -> [ScreenPair] {
+        pairs(saved: saved.map(shape(of:)), current: current.map(shape(of:)))
     }
 
     public static func pairs(saved: [ScreenDraft], current: [ScreenDraft]) -> [ScreenPair] {
         pairs(
             saved: saved.map { ($0.kind, ScreenShape(area: $0.area, center: $0.center)) },
             current: current.map { ($0.kind, ScreenShape(area: $0.area, center: $0.center)) })
+    }
+
+    private static func shape(of screen: ActiveScreen) -> (kind: ScreenKind, shape: ScreenShape) {
+        let frame: CGRect = screen.frame
+        return (screen.kind, ScreenShape(area: frame.size, center: CGPoint(x: frame.midX, y: frame.midY)))
     }
 
     private static func pairs(

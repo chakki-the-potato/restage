@@ -71,3 +71,21 @@ private let arrival = ArrivedTab(
     try store.update { $0.renaming("dev", to: "work").forgetting("old") }
     #expect(try store.load().lastUse == ["work": used])
 }
+
+@Test func seenDisplaysRoundTripAndFollowRenameAndDelete() throws {
+    let (store, directory) = temporaryStore()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let monitor = DisplayIdentity(vendor: 1552, model: 41040, serial: 7)
+    let tv = DisplayIdentity(vendor: 19501, model: 1, serial: nil)
+    let sameTV = DisplayIdentity(vendor: 19501, model: 1, serial: nil)
+
+    try store.update { $0.seeing("dev", [monitor]).seeing("dev", [monitor, tv]).seeing("old", [tv]) }
+    let loaded = try store.load()
+    #expect(loaded.seenDisplays == ["dev": [monitor, tv], "old": [tv]])
+    #expect(!loaded.hasUnseenDisplay("dev", among: [monitor, sameTV]))
+    #expect(loaded.hasUnseenDisplay("old", among: [monitor, tv]))
+    #expect(loaded.hasUnseenDisplay("new", among: [monitor]))
+
+    try store.update { $0.renaming("dev", to: "work").forgetting("old") }
+    #expect(try store.load().seenDisplays == ["work": [monitor, tv]])
+}

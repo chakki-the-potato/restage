@@ -398,6 +398,9 @@
 "auto_arrange.done.body" = "Open windows moved to the layout for these screens. You can undo this for 10 minutes.";
 "auto_arrange.ask.title" = "Apply the '%@' layout?";
 "auto_arrange.ask.body" = "The screens changed to %@. Only windows that are already open move.";
+"auto_arrange.ask.restore_body" = "Some windows left their places on %@. Only windows that are already open move back.";
 "auto_arrange.tabs_unreadable" = "Could not read the tabs of %@: %@";
+"auto_arrange.restored.title" = "Put '%@' windows back";
+"auto_arrange.restored.body" = "Windows that macOS moved went back to where they were.";
 "dialog.delete.auto_arrange_moves" = "Automatic arrangement moves to '%@'.";
 "dialog.delete.auto_arrange_off" = "No setting takes over, so automatic arrangement turns off.";

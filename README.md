@@ -196,6 +196,15 @@ screens change again, or until any setting runs or saves. Nothing moves while
 the screen is locked or asleep, or in the first 30 seconds after restage starts.
 The first setting you create starts with the switch on.
 
+Automatic arrangement stays out of your way. Going back to the previous screens
+within a minute of a move, or plugging in a screen the setting has never seen
+(it learns screens when it runs, saves or applies), asks instead of moving.
+Turning mirroring on or off moves nothing. While a mouse button is held it
+waits until a second after you let go. Coming back within 12 hours to screens you
+left puts windows where they were when you left. If macOS piles windows onto one
+screen while the screens stay the same, they go back to their places without a
+new Undo.
+
 The gear holds Open at Login, Appearance, Cycle Shortcut, Check for Updates,
 Open Config Folder, and Quit.
 
