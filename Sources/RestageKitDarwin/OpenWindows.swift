@@ -81,10 +81,9 @@ public enum OpenWindows {
         where app.activationPolicy == .regular
             && !app.isTerminated
             && app.processIdentifier != selfPID {
-            guard let bundleID = app.bundleIdentifier else { continue }
-            let name = InstalledApps.displayName(bundleID: bundleID)
-                ?? app.localizedName ?? bundleID
-            result[app.processIdentifier] = AppInfo(name: name, bundleID: bundleID)
+            guard let identity = RunningAppOwner.identity(of: app) else { continue }
+            result[app.processIdentifier] = AppInfo(
+                name: identity.name, bundleID: identity.bundleID)
         }
         return result
     }

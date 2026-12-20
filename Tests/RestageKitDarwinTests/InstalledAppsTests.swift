@@ -2,15 +2,24 @@ import Testing
 @testable import RestageKitDarwin
 
 private let fixture = [
-    InstalledApp(name: "Safari", bundleID: "com.apple.Safari", fileName: "Safari"),
-    InstalledApp(name: "Google Chrome", bundleID: "com.google.Chrome", fileName: "Google Chrome"),
-    InstalledApp(name: "Microsoft Edge", bundleID: "com.microsoft.edgemac", fileName: "Microsoft Edge"),
-    InstalledApp(name: "Microsoft Word", bundleID: "com.microsoft.Word", fileName: "Microsoft Word"),
-    InstalledApp(name: "Claude", bundleID: "com.anthropic.claudefordesktop", fileName: "Claude"),
-    InstalledApp(name: "Claude Code Notifier", bundleID: "com.chanhee.notifier", fileName: "Claude Code Notifier"),
-    InstalledApp(name: "Find My", bundleID: "com.apple.findmy", fileName: "FindMy"),
-    InstalledApp(name: "KakaoTalk", bundleID: "com.kakao.KakaoTalkMac", fileName: "KakaoTalk"),
-    InstalledApp(name: "Visual Studio Code", bundleID: "com.microsoft.VSCode", fileName: "Visual Studio Code"),
+    InstalledApp(name: "Safari", bundleID: "com.apple.Safari", fileName: "Safari",
+                 path: "/Applications/Safari.app"),
+    InstalledApp(name: "Google Chrome", bundleID: "com.google.Chrome", fileName: "Google Chrome",
+                 path: "/Applications/Google Chrome.app"),
+    InstalledApp(name: "Microsoft Edge", bundleID: "com.microsoft.edgemac", fileName: "Microsoft Edge",
+                 path: "/Applications/Microsoft Edge.app"),
+    InstalledApp(name: "Microsoft Word", bundleID: "com.microsoft.Word", fileName: "Microsoft Word",
+                 path: "/Applications/Microsoft Word.app"),
+    InstalledApp(name: "Claude", bundleID: "com.anthropic.claudefordesktop", fileName: "Claude",
+                 path: "/Applications/Claude.app"),
+    InstalledApp(name: "Claude Code Notifier", bundleID: "com.chanhee.notifier", fileName: "Claude Code Notifier",
+                 path: "/Applications/Claude Code Notifier.app"),
+    InstalledApp(name: "Find My", bundleID: "com.apple.findmy", fileName: "FindMy",
+                 path: "/Applications/FindMy.app"),
+    InstalledApp(name: "KakaoTalk", bundleID: "com.kakao.KakaoTalkMac", fileName: "KakaoTalk",
+                 path: "/Applications/KakaoTalk.app"),
+    InstalledApp(name: "Visual Studio Code", bundleID: "com.microsoft.VSCode", fileName: "Visual Studio Code",
+                 path: "/Applications/Visual Studio Code.app"),
 ]
 
 private func resolved(_ query: String) -> String? {

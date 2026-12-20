@@ -100,7 +100,7 @@ enum ProbeCommand {
     private static func runningApps() -> [AppID] {
         let running = NSWorkspace.shared.runningApplications
             .filter { $0.activationPolicy == .regular && !$0.isTerminated }
-        let bundleIDs: [String] = running.compactMap { $0.bundleIdentifier }
+        let bundleIDs: Set<String> = Set(running.compactMap { RunningAppOwner.bundleID(of: $0) })
         let names: [String] = bundleIDs.compactMap { InstalledApps.displayName(bundleID: $0) }
         return names.sorted().map { AppID($0) }
     }
