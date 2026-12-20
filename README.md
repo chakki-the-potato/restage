@@ -352,10 +352,15 @@ items:
   - {type: app, app: Cursor, open: ~/code/web,  fullscreen: true}
 ```
 
-**Browser windows** — `window: existing`, the default, adds the tabs to the
-front window when the browser was already running, and opens a fresh window
-when restage had to launch it. `separate` always gives the item a window of its
-own, reusing one whose first tab matches; `shared` always uses the front window.
+**Browser windows** — with `window: existing`, the default, or `separate`,
+every saved window of a browser is paired one to one with an open window of
+that browser, the pair sharing the most tabs first. Only the missing tabs are
+opened in the paired window, and a saved window that shares no tab gets a new
+window, unless all its tabs are already open elsewhere, in which case the row
+says so. Tabs that sit in another window stay where they are, because no
+supported browser can move a tab without losing its page. No tab is ever closed. `shared` uses the front window when the
+saved window has no pair. A saved `profile` keeps all of this inside that
+Chromium profile, and the row fails if the profile is gone.
 A window whose tabs are all empty — the start page a browser opens on launch —
 is reused rather than left behind, so launching a browser doesn't leave a stray
 blank window.

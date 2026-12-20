@@ -102,6 +102,7 @@ enum WorkspaceCapture {
             window.appName, slot: slot, tabs: tabs,
             wasOnCurrentSpace: window.isOnCurrentSpace, fullscreen: window.isFullScreen)
         browser.frame = frame
+        browser.profile = entry.profile
         browser.sourceFrame = window.frame
         browser.isMinimized = window.isMinimized
         browser.isHidden = window.isHidden

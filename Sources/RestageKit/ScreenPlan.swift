@@ -79,10 +79,11 @@ public struct TabPlan: Sendable, Equatable {
     public let target: CGRect?
     public let tabs: [String]
     public let fullscreen: Bool
+    public let profile: String?
 
     public init(
         app: AppID, window: BrowserWindowMode, slot: Slot?, target: CGRect?, tabs: [String],
-        fullscreen: Bool = false
+        fullscreen: Bool = false, profile: String? = nil
     ) {
         self.app = app
         self.window = window
@@ -90,15 +91,7 @@ public struct TabPlan: Sendable, Equatable {
         self.target = target
         self.tabs = tabs
         self.fullscreen = fullscreen
-    }
-}
-
-extension TabPlan {
-    public func resolvingWindowMode(wasLaunched: Bool) -> TabPlan {
-        guard window == .existing else { return self }
-        return TabPlan(
-            app: app, window: wasLaunched ? .separate : .shared, slot: slot, target: target,
-            tabs: tabs, fullscreen: fullscreen)
+        self.profile = profile
     }
 }
 

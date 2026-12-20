@@ -14,6 +14,9 @@ public enum EngineError: Error, CustomStringConvertible {
     case axDisabled
     case browserWithoutTabControl(name: String)
     case notABrowser(name: String)
+    case browserProfileMissing(name: String, profile: String)
+    case browserProfilesUnreadable(name: String, reason: String)
+    case browserProfileOpenFailed(name: String, profile: String, reason: String)
 
     public var description: String {
         switch self {
@@ -56,6 +59,12 @@ public enum EngineError: Error, CustomStringConvertible {
             return L10n.string("error.engine.browser_without_tab_control", name)
         case .notABrowser(let name):
             return L10n.string("error.engine.not_a_browser", name)
+        case .browserProfileMissing(let name, let profile):
+            return L10n.string("error.engine.browser_profile_missing", profile, name)
+        case .browserProfilesUnreadable(let name, let reason):
+            return L10n.string("error.engine.browser_profiles_unreadable", name, reason)
+        case .browserProfileOpenFailed(let name, let profile, let reason):
+            return L10n.string("error.engine.browser_profile_open_failed", profile, name, reason)
         }
     }
 }

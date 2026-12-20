@@ -41,7 +41,7 @@ public enum WorkspaceResolver {
                     target: WindowGeometry.target(
                         slot: browser.slot, frame: browser.frame, in: display),
                     tabs: browser.tabs.map(URLNormalizer.normalize),
-                    fullscreen: browser.fullscreen))
+                    fullscreen: browser.fullscreen, profile: browser.profile))
             }
         }
 

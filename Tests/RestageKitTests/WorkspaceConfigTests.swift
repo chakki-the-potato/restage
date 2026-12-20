@@ -156,6 +156,15 @@ private func single(_ items: String) -> String {
     #expect(browser.slot == .centered)
 }
 
+@Test func browserWithoutProfileMeansAnyProfile() throws {
+    let items = try screens(single("[{type: browser, app: chrome, tabs: [https://a.com]}]"))[0].items
+    guard case .browser(let browser) = items[0] else {
+        Issue.record("unexpected item kind")
+        return
+    }
+    #expect(browser.profile == nil)
+}
+
 @Test func hideOthersDefaultsToOff() throws {
     #expect(try WorkspaceConfig.decode(yaml: sample).hideOthers == false)
 }

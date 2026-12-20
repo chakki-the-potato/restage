@@ -6,11 +6,13 @@ public struct CapturedBrowserWindow: Sendable, Equatable {
     public let frame: CGRect
     public let tabs: [String]
     public let isPrivate: Bool
+    public let profile: String?
 
-    public init(frame: CGRect, tabs: [String], isPrivate: Bool = false) {
+    public init(frame: CGRect, tabs: [String], isPrivate: Bool = false, profile: String? = nil) {
         self.frame = frame
         self.tabs = tabs
         self.isPrivate = isPrivate
+        self.profile = profile
     }
 }
 
@@ -24,7 +26,7 @@ public enum BrowserSnapshot {
         let dialect = try BrowserDialect.forApp(app)
         let raw = try AppleScriptRunner.run(
             dialect.readWindowGeometryScript(), applicationName: dialect.applicationName)
-        return parse(raw)
+        return BrowserProfileWindows.withProfiles(parse(raw), dialect: dialect)
     }
 
     public nonisolated static func index(

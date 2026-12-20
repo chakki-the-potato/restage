@@ -4,6 +4,20 @@ import RestageKit
 struct BrowserDialect {
     let applicationName: String
     let makesWindowWithURL: Bool
+    let bundleID: String?
+    let hasProfiles: Bool
+    let canMoveTabs: Bool
+
+    init(
+        applicationName: String, makesWindowWithURL: Bool, bundleID: String? = nil,
+        hasProfiles: Bool = false, canMoveTabs: Bool = false
+    ) {
+        self.applicationName = applicationName
+        self.makesWindowWithURL = makesWindowWithURL
+        self.bundleID = bundleID
+        self.hasProfiles = hasProfiles
+        self.canMoveTabs = canMoveTabs
+    }
 
     private static let withoutTabControl: Set<String> = [
         "firefox", "firefox developer edition", "firefox nightly",
@@ -22,8 +36,10 @@ struct BrowserDialect {
         guard !withoutTabControl.contains(name.lowercased()) else {
             throw EngineError.browserWithoutTabControl(name: name)
         }
+        let isSafari: Bool = name.lowercased() == safariName
         return BrowserDialect(
-            applicationName: name, makesWindowWithURL: name.lowercased() == safariName)
+            applicationName: name, makesWindowWithURL: isSafari, bundleID: bundleID,
+            hasProfiles: !isSafari, canMoveTabs: false)
     }
 
     static let tabIDSeparator: Character = "\u{1F}"
@@ -50,6 +66,74 @@ struct BrowserDialect {
           end repeat
         end tell
         return out
+        """
+    }
+
+    func readProfiledWindowsScript() -> String {
+        """
+        set fieldSeparator to character id 9
+        set lineSeparator to character id 10
+        set tabIDSeparator to character id 31
+        set out to ""
+        tell application "\(applicationName)"
+          repeat with w in windows
+            try
+              set b to bounds of w
+              set windowMode to "normal"
+              try
+                if (mode of w) is "incognito" then set windowMode to "private"
+              end try
+              set windowName to ""
+              try
+                set windowName to (name of w) as string
+              end try
+              set out to out & (id of w) & fieldSeparator & windowMode ¬
+                & fieldSeparator & (item 1 of b) & fieldSeparator & (item 2 of b) ¬
+                & fieldSeparator & (item 3 of b) & fieldSeparator & (item 4 of b) ¬
+                & fieldSeparator & windowName
+              repeat with t in tabs of w
+                set tabID to ""
+                try
+                  set tabID to (id of t) as string
+                end try
+                set out to out & fieldSeparator & tabID & tabIDSeparator & (URL of t)
+              end repeat
+              set out to out & lineSeparator
+            end try
+          end repeat
+        end tell
+        return out
+        """
+    }
+
+    func newBlankWindowScript() -> String {
+        if makesWindowWithURL {
+            return """
+            tell application "\(applicationName)"
+              make new document
+            end tell
+            """
+        }
+        return """
+        tell application "\(applicationName)"
+          make new window
+        end tell
+        """
+    }
+
+    func moveTabScript(tabNumber: Int, fromWindowID: Int, toWindowID: Int) -> String {
+        """
+        tell application "\(applicationName)"
+          move tab \(tabNumber) of window id \(fromWindowID) to end of tabs of window id \(toWindowID)
+        end tell
+        """
+    }
+
+    func raiseWindowScript(windowID: Int) -> String {
+        """
+        tell application "\(applicationName)"
+          set index of window id \(windowID) to 1
+        end tell
         """
     }
 

@@ -95,6 +95,10 @@
 "error.engine.ax_disabled" = "The accessibility API is disabled (kAXErrorAPIDisabled). Check Accessibility permission.";
 "error.engine.browser_without_tab_control" = "%@ doesn't support tab control. Windows are still placed, but tabs can't be opened.";
 "error.engine.not_a_browser" = "%@ is not a browser. Change its type to app.";
+"error.engine.browser_profile_missing" = "The saved profile %1$@ no longer exists in %2$@. Nothing was opened in another profile.";
+"error.engine.browser_profiles_unreadable" = "Couldn't read the profiles of %1$@: %2$@";
+"error.engine.browser_profile_open_failed" = "Couldn't open a window in profile %1$@ of %2$@: %3$@";
+"error.profiles.no_data_folder" = "restage doesn't know where this browser keeps its profiles";
 
 "error.config.file_not_found" = "Couldn't find the config file: %@";
 "error.config.unreadable" = "Couldn't read the config file: %1$@ — %2$@";
@@ -158,6 +162,8 @@
 "outcome.tabs_added_with_placement" = "Added %1$d tabs. %2$@";
 "outcome.tabs_all_open" = "All %d tabs were already open";
 "outcome.tabs_added" = "Added %d tabs";
+"outcome.tabs_open_elsewhere" = "All %d tabs are already open in other windows";
+"outcome.tabs_moved" = "Moved %d tabs into this window";
 
 "common.ok" = "OK";
 "common.cancel" = "Cancel";

@@ -95,6 +95,10 @@
 "error.engine.ax_disabled" = "AX API가 비활성 상태입니다 (kAXErrorAPIDisabled). 접근성 권한을 확인하세요.";
 "error.engine.browser_without_tab_control" = "%@은 탭 제어를 지원하지 않습니다. 창 배치는 되지만 tabs는 열 수 없습니다.";
 "error.engine.not_a_browser" = "%@은 브라우저가 아닙니다. type을 app으로 바꾸세요.";
+"error.engine.browser_profile_missing" = "저장된 프로필 %1$@이(가) %2$@에 더 이상 없습니다. 다른 프로필로 열지 않았습니다.";
+"error.engine.browser_profiles_unreadable" = "%1$@의 프로필을 읽을 수 없습니다: %2$@";
+"error.engine.browser_profile_open_failed" = "%2$@의 프로필 %1$@에서 창을 열 수 없습니다: %3$@";
+"error.profiles.no_data_folder" = "이 브라우저가 프로필을 어디에 두는지 알 수 없습니다";
 
 "error.config.file_not_found" = "config 파일을 찾을 수 없습니다: %@";
 "error.config.unreadable" = "config 파일을 읽을 수 없습니다: %1$@ — %2$@";
@@ -158,6 +162,8 @@
 "outcome.tabs_added_with_placement" = "탭 %1$d개 추가. %2$@";
 "outcome.tabs_all_open" = "탭 %d개 모두 이미 열려 있음";
 "outcome.tabs_added" = "탭 %d개 추가";
+"outcome.tabs_open_elsewhere" = "탭 %d개 모두 다른 창에 이미 열려 있음";
+"outcome.tabs_moved" = "탭 %d개를 이 창으로 옮김";
 
 "common.ok" = "확인";
 "common.cancel" = "취소";
