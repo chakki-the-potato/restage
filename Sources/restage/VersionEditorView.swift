@@ -10,6 +10,8 @@ struct VersionEditorView: View {
     private static let screenGap: CGFloat = 12
     private static let labelHeight: CGFloat = 16
     private static let cascadeStep: CGFloat = 6
+    private static let labelStep: CGFloat = 14
+    private static let tints: [Color] = [.blue, .orange, .green, .purple, .pink, .teal, .yellow, .red]
 
     private struct Drag: Equatable {
         let screen: Int
@@ -110,21 +112,37 @@ struct VersionEditorView: View {
         return CGFloat(earlier) * Self.cascadeStep
     }
 
+    private func labelRow(_ item: Int, of screen: Int) -> CGFloat {
+        let items: [ItemDraft] = model.screens[screen].items
+        let origin: CGPoint = EditorPlacement.unitRect(of: items[item]).origin
+        let earlier: Int = items.prefix(item).filter {
+            EditorPlacement.unitRect(of: $0).origin == origin
+        }.count
+        return CGFloat(earlier) * Self.labelStep
+    }
+
     private func itemView(_ item: Int, of screen: Int, rects: [CGRect]) -> some View {
         let entry: ItemDraft = model.screens[screen].items[item]
         let rect: CGRect = baseRect(entry, in: rects[screen])
         let shift: CGFloat = cascade(item, of: screen)
         let current: Drag? = drag.flatMap { $0.screen == screen && $0.item == item ? $0 : nil }
+        let tint: Color = Self.tints[item % Self.tints.count]
+        let row: CGFloat = current == nil ? labelRow(item, of: screen) - shift : 0
         return RoundedRectangle(cornerRadius: 3, style: .continuous)
-            .fill(Color.accentColor.opacity(current == nil ? 0.22 : 0.4))
+            .fill(tint.opacity(current == nil ? 0.14 : 0.4))
             .overlay(
                 RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .strokeBorder(Color.accentColor.opacity(0.8), lineWidth: 1))
+                    .strokeBorder(tint.opacity(0.9), lineWidth: 1))
             .overlay(alignment: .topLeading) {
                 Text(entry.app)
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.white)
                     .lineLimit(1)
-                    .padding(3)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 1)
+                    .background(tint.opacity(0.9), in: RoundedRectangle(cornerRadius: 3, style: .continuous))
+                    .fixedSize()
+                    .offset(x: 2, y: 2 + max(row, 0))
             }
             .frame(width: max(rect.width - shift, 8), height: max(rect.height - shift, 8))
             .offset(
