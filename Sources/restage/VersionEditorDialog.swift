@@ -68,6 +68,7 @@ enum VersionEditorDialog {
             delete.hasDestructiveAction = true
         }
 
+        alert.window.isMovableByWindowBackground = false
         let response: NSApplication.ModalResponse = alert.runModal()
         alert.window.orderOut(nil)
         switch response {

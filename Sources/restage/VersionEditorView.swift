@@ -11,6 +11,7 @@ struct VersionEditorView: View {
     private static let labelHeight: CGFloat = 16
     private static let cascadeStep: CGFloat = 6
     private static let labelStep: CGFloat = 14
+    private static let frontLayer: Double = 1_000_000
     private static let tints: [Color] = [.blue, .orange, .green, .purple, .pink, .teal, .yellow, .red]
 
     private struct Drag: Equatable {
@@ -94,6 +95,7 @@ struct VersionEditorView: View {
         }
         .frame(width: rect.width, alignment: .topLeading)
         .offset(x: rect.minX, y: rect.minY - Self.labelHeight)
+        .allowsHitTesting(false)
     }
 
     private func baseRect(_ item: ItemDraft, in screen: CGRect) -> CGRect {
@@ -148,7 +150,10 @@ struct VersionEditorView: View {
             .offset(
                 x: rect.minX + shift + (current?.translation.width ?? 0),
                 y: rect.minY + shift + (current?.translation.height ?? 0))
-            .zIndex(current == nil ? Double(-item) : 1_000)
+            .zIndex(
+                current == nil
+                    ? Self.frontLayer - Double(rect.width * rect.height) - Double(item) * 0.001
+                    : Self.frontLayer)
             .help(entry.app)
             .gesture(dragGesture(item, of: screen, from: rect, rects: rects), including: model.isEditable ? .all : .none)
             .contextMenu {
