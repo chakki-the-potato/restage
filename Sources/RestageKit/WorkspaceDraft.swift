@@ -64,12 +64,19 @@ public struct SettingDraft: Sendable, Equatable {
     public var name: String
     public var hotkey: String?
     public var hideOthers: Bool
+    public var autoArrange: Bool
+    public var createdAt: Date?
     public var versions: [VersionDraft]
 
-    public init(name: String, hotkey: String?, hideOthers: Bool, versions: [VersionDraft]) {
+    public init(
+        name: String, hotkey: String?, hideOthers: Bool, autoArrange: Bool = false,
+        createdAt: Date? = nil, versions: [VersionDraft]
+    ) {
         self.name = name
         self.hotkey = hotkey
         self.hideOthers = hideOthers
+        self.autoArrange = autoArrange
+        self.createdAt = createdAt
         self.versions = versions
     }
 }

@@ -184,6 +184,18 @@ Close. An app whose windows are all checked quits; otherwise only the checked
 windows close. Apps with unsaved work still ask before closing, and nothing is
 force quit.
 
+**Arrange when screens change** is a switch on each card, and only one card has
+it on. When you plug in or unplug a screen, open or close the lid, and the
+screens stay put for 5 seconds, that setting moves the windows that are already
+open to its layout for the new screens. It launches nothing, opens no tabs and
+leaves minimized, hidden and full screen windows alone. If you used the setting
+in the last 12 hours it moves them right away; otherwise a notification asks
+"Apply the layout?" first, and a setting you never used does nothing. After a
+move, Undo stays on the notification and the card for 10 minutes, until the
+screens change again, or until any setting runs or saves. Nothing moves while
+the screen is locked or asleep, or in the first 30 seconds after restage starts.
+The first setting you create starts with the switch on.
+
 The gear holds Open at Login, Appearance, Cycle Shortcut, Check for Updates,
 Open Config Folder, and Quit.
 
@@ -199,6 +211,8 @@ screen, browser tabs, and a dual monitor setup.
 format: 2                 # required. files without it are from an older restage
 workspace: dev            # required. the workspace name
 hideOthers: false         # optional. hide apps not listed here when this runs
+autoArrange: false        # optional. move open windows when the screens change
+createdAt: 2026-12-20T09:00:00Z  # written when the setting is created
 hotkey: "ctrl+alt+cmd+1"  # optional. only works while the menu bar app runs
 
 versions:
@@ -273,6 +287,14 @@ file does not list is hidden once the workspace has run, so what is left on
 screen is what you declared. Nothing is quit and nothing is closed; the Finder
 and background agents are left alone, and a hidden app comes back the moment you
 click it. The report says how many were hidden and which.
+
+**autoArrange** — `true` on at most one setting: the one that rearranges open
+windows when the screens change (see The menu bar). Turning it on for one
+setting turns it off for the others. Deleting that setting hands it to the
+remaining setting with the earliest `createdAt`.
+
+**createdAt** — when the setting was first saved. It only decides which setting
+takes over `autoArrange`; settings without it come last.
 
 **Full screen** — choosing it sends that app to its own desktop, the same as
 "Enter Full Screen" in the window menu.

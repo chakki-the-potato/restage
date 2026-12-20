@@ -14,8 +14,10 @@ final class RunCoordinator: ObservableObject {
     @Published private(set) var board = RunBoard()
     @Published private(set) var progress: RunProgress?
     @Published private(set) var messages: [String: String] = [:]
+    @Published private(set) var arrangingName: String?
 
     var onSettingsChanged: (() -> Void)?
+    var onRunPressed: (() -> Void)?
 
     private var source: Source = .panel
     private var task: Task<Void, Never>?
@@ -24,7 +26,19 @@ final class RunCoordinator: ObservableObject {
 
     var runningName: String? { board.runningName }
 
-    func isBusy(_ name: String) -> Bool { board.isRunning(name) }
+    func isBusy(_ name: String) -> Bool { board.isRunning(name) || arrangingName == name }
+
+    func beginArranging(_ name: String) -> Bool {
+        guard board.runningName == nil, arrangingName == nil || arrangingName == name else {
+            return false
+        }
+        arrangingName = name
+        return true
+    }
+
+    func endArranging() {
+        arrangingName = nil
+    }
 
     func list(for name: String) -> RunList? { board.lists[name] }
 
@@ -52,6 +66,7 @@ final class RunCoordinator: ObservableObject {
 
     func press(_ name: String, source: Source) {
         guard !board.isRunning(name) else { return }
+        onRunPressed?()
         self.source = source
         messages[name] = nil
         CycleSettings.lastOpened = name
@@ -106,6 +121,7 @@ final class RunCoordinator: ObservableObject {
                 L10n.string("run.no_version.title"), body: L10n.string("run.no_version.body"),
                 for: name, offersSave: true)
         case .ready(let config, let resolved):
+            AutoArrangeController.record(name, .run)
             board.start(id: id, rows: RunRow.rows(for: resolved))
             let result: WorkspaceLauncher.Result? = await WorkspaceLauncher.execute(
                 config, resolved

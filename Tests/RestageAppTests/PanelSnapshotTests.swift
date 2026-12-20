@@ -42,7 +42,9 @@ func renderPanelForReview() throws {
         WorkspaceCard(
             item: value, isRunning: running, isBusy: false, progress: progress, message: message,
             list: nil, onRun: {}, onAccept: {}, onEdit: {}, onToggleActions: {}, onDismissMessage: {}, onShowVersion: { _ in },
-            onEditVersion: { _ in }, onDeleteVersion: { _ in }, onUpdate: {})
+            onEditVersion: { _ in }, onDeleteVersion: { _ in }, onUpdate: {},
+            isAutoArrange: value.name == "dev", canUndo: false, onToggleAutoArrange: { _ in },
+            onUndo: {})
     }
 
     let sheet = VStack(alignment: .leading, spacing: 6) {

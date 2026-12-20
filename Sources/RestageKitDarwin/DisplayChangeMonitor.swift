@@ -1,16 +1,15 @@
 import CoreGraphics
 import Foundation
+import RestageKit
 
 @MainActor
 public final class DisplayChangeMonitor {
-    public static let quietInterval: TimeInterval = 5
-
     private static var active: [ObjectIdentifier: DisplayChangeMonitor] = [:]
     private static var isRegistered = false
 
     private let onChange: @MainActor () -> Void
     private let onSettle: @MainActor () -> Void
-    private var generation = 0
+    private var stability = DisplayStability()
 
     public init(
         onChange: @escaping @MainActor () -> Void, onSettle: @escaping @MainActor () -> Void
@@ -26,22 +25,31 @@ public final class DisplayChangeMonitor {
 
     public func stop() {
         Self.active[ObjectIdentifier(self)] = nil
-        generation += 1
+        stability = DisplayStability()
+    }
+
+    public func restart() {
+        stability.noteChange(at: Date())
+        scheduleSettle()
     }
 
     private func noteChange() {
         onChange()
-        scheduleSettle()
+        restart()
     }
 
     private func scheduleSettle() {
-        generation += 1
-        let expected: Int = generation
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.quietInterval) { [weak self] in
+        guard let settlesAt = stability.settlesAt else { return }
+        let delay: TimeInterval = max(0, settlesAt.timeIntervalSinceNow)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             MainActor.assumeIsolated {
-                guard let self, self.generation == expected,
-                      Self.active[ObjectIdentifier(self)] != nil else { return }
+                guard let self, Self.active[ObjectIdentifier(self)] != nil,
+                      self.stability.isWaiting else { return }
                 guard !ScreenLock.isLocked() else {
+                    self.restart()
+                    return
+                }
+                guard self.stability.settle(at: Date()) else {
                     self.scheduleSettle()
                     return
                 }

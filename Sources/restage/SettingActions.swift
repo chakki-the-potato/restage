@@ -4,12 +4,31 @@ import RestageKit
 enum SettingActions {
     static func deleteSetting(_ name: String, isRunning: Bool) -> String? {
         guard !isRunning else { return L10n.string("delete.running") }
+        let entries: [AutoArrangeEntry] = AutoArrangeSetting.entries()
+        let wasOn: Bool = entries.contains { $0.name == name && $0.isOn }
+        let heir: String? = AutoArrangeOwnership.handOver(deleting: name, among: entries)
+        var body: [String] = [L10n.string("dialog.delete.body")]
+        if wasOn {
+            body.append(heir.map { L10n.string("dialog.delete.auto_arrange_moves", $0) }
+                ?? L10n.string("dialog.delete.auto_arrange_off"))
+        }
         guard Prompt.confirmDestructive(
             title: L10n.string("dialog.delete.title", name),
-            body: L10n.string("dialog.delete.body"),
+            body: body.joined(separator: "\n\n"),
             confirmTitle: L10n.string("card.menu.delete"))
         else { return nil }
-        return WorkspaceFiles.moveToTrash(name)
+        if let failure = WorkspaceFiles.moveToTrash(name) { return failure }
+        AutoArrangeController.forget(name)
+        guard let heir else { return nil }
+        return AutoArrangeSetting.set(true, for: heir)
+    }
+
+    static func rename(_ name: String, to newName: String) -> String? {
+        if let failure = WorkspaceFiles.rename(name, to: newName) { return failure }
+        let renamed: String = WorkspaceName.normalize(newName)
+        guard renamed != name else { return nil }
+        AutoArrangeController.rename(name, to: renamed)
+        return nil
     }
 
     static func deleteVersion(

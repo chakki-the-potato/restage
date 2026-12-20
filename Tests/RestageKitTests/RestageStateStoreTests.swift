@@ -59,3 +59,15 @@ private let arrival = ArrivedTab(
 
     #expect(try store.load().arrivedTabs == [newer])
 }
+
+@Test func lastUseRoundTripsAndFollowsRenameAndDelete() throws {
+    let (store, directory) = temporaryStore()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let used = Date(timeIntervalSince1970: 1_800_000_000)
+
+    try store.update { $0.using("dev", at: used).using("old", at: used) }
+    #expect(try store.load().lastUse == ["dev": used, "old": used])
+
+    try store.update { $0.renaming("dev", to: "work").forgetting("old") }
+    #expect(try store.load().lastUse == ["work": used])
+}

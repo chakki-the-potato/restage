@@ -188,7 +188,16 @@ struct WorkspacePanel: View {
                     NewWorkspaceDialog.update(name: item.name) { store.runs.isBusy(item.name) }
                     return nil
                 }
-            })
+            },
+            isAutoArrange: store.autoArrange.owner == item.name,
+            canUndo: store.autoArrange.undo?.setting == item.name,
+            onToggleAutoArrange: { isOn in
+                if let failure = AutoArrangeSetting.set(isOn, for: item.name) {
+                    Prompt.message(L10n.string("dialog.failed.title"), failure)
+                }
+                store.reload()
+            },
+            onUndo: { store.autoArrange.undoLast() })
     }
 
     private var createButton: some View {
@@ -378,7 +387,7 @@ struct WorkspacePanel: View {
         guard !WorkspaceFiles.exists(edited.name) else {
             return L10n.string("error.file.name_taken", edited.name)
         }
-        if let reason = WorkspaceFiles.rename(name, to: edited.name) { return reason }
+        if let reason = SettingActions.rename(name, to: edited.name) { return reason }
         return SettingSaver.save(edited, prompt: .none).failure
     }
 
@@ -423,7 +432,7 @@ struct WorkspacePanel: View {
             title: L10n.string("dialog.rename.title"),
             body: L10n.string("dialog.rename.body", name), initial: name)
         else { return nil }
-        return WorkspaceFiles.rename(name, to: typed)
+        return SettingActions.rename(name, to: typed)
     }
 
     private func setHotkey(for item: PanelStore.Item) -> String? {

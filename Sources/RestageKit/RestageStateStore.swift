@@ -2,18 +2,39 @@ import Foundation
 
 public struct RestageState: Codable, Sendable, Equatable {
     public var arrivedTabs: [ArrivedTab]
+    public var lastUse: [String: Date]
 
-    public init(arrivedTabs: [ArrivedTab] = []) {
+    public init(arrivedTabs: [ArrivedTab] = [], lastUse: [String: Date] = [:]) {
         self.arrivedTabs = arrivedTabs
+        self.lastUse = lastUse
     }
 
     private enum CodingKeys: String, CodingKey {
-        case arrivedTabs
+        case arrivedTabs, lastUse
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         arrivedTabs = try container.decodeIfPresent([ArrivedTab].self, forKey: .arrivedTabs) ?? []
+        lastUse = try container.decodeIfPresent([String: Date].self, forKey: .lastUse) ?? [:]
+    }
+
+    public func using(_ setting: String, at date: Date) -> RestageState {
+        var result = self
+        result.lastUse[setting] = date
+        return result
+    }
+
+    public func forgetting(_ setting: String) -> RestageState {
+        var result = self
+        result.lastUse[setting] = nil
+        return result
+    }
+
+    public func renaming(_ setting: String, to newName: String) -> RestageState {
+        var result = self
+        result.lastUse[newName] = result.lastUse.removeValue(forKey: setting)
+        return result
     }
 
     public func recording(_ arrival: ArrivedTab) -> RestageState {

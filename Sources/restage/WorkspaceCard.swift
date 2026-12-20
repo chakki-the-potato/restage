@@ -18,6 +18,10 @@ struct WorkspaceCard: View {
     let onEditVersion: (PickedVersion) -> Void
     let onDeleteVersion: (PickedVersion) -> Void
     let onUpdate: () -> Void
+    let isAutoArrange: Bool
+    let canUndo: Bool
+    let onToggleAutoArrange: (Bool) -> Void
+    let onUndo: () -> Void
 
     @State private var isHovering = false
 
@@ -42,6 +46,12 @@ struct WorkspaceCard: View {
                     canDelete: !isRunning, onRun: onRun, onShow: onShowVersion,
                     onEdit: onEditVersion, onDelete: onDeleteVersion, onUpdate: onUpdate)
             }
+            if item.isRunnable {
+                autoArrangeRow
+            }
+            if canUndo {
+                undoRow
+            }
             ForEach(missing, id: \.rawValue) { app in
                 noteRow(L10n.string("panel.app_not_installed", app.rawValue))
             }
@@ -65,6 +75,42 @@ struct WorkspaceCard: View {
                     lineWidth: 1))
         .onHover { isHovering = $0 }
         .help(item.error ?? item.subtitle)
+    }
+
+    private var autoArrangeRow: some View {
+        Toggle(
+            L10n.string("card.auto_arrange"),
+            isOn: Binding(get: { isAutoArrange }, set: { onToggleAutoArrange($0) })
+        )
+        .toggleStyle(.switch)
+        .controlSize(.mini)
+        .font(.system(size: 11))
+        .foregroundStyle(.secondary)
+        .help(L10n.string("card.auto_arrange.help"))
+        .padding(.horizontal, 11)
+        .padding(.bottom, 9)
+    }
+
+    private var undoRow: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "arrow.uturn.backward.circle")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+            Text(L10n.string("card.auto_arranged"))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            Button(action: onUndo) {
+                Text(L10n.string("auto_arrange.undo"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.accentColor)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(isBusy || isRunning)
+        }
+        .padding(.horizontal, 11)
+        .padding(.bottom, 9)
     }
 
     private var header: some View {

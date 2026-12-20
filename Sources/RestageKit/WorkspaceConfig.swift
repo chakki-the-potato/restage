@@ -7,16 +7,23 @@ public struct WorkspaceConfig: Decodable, Sendable, Equatable {
     public let workspace: String
     public let hotkey: String?
     public let hideOthers: Bool
+    public let autoArrange: Bool
+    public let createdAt: Date?
     public let versions: [LayoutVersion]
 
     private enum Keys: String, CodingKey {
-        case format, workspace, hotkey, hideOthers, versions
+        case format, workspace, hotkey, hideOthers, autoArrange, createdAt, versions
     }
 
-    public init(workspace: String, hotkey: String?, hideOthers: Bool, versions: [LayoutVersion]) {
+    public init(
+        workspace: String, hotkey: String?, hideOthers: Bool, autoArrange: Bool = false,
+        createdAt: Date? = nil, versions: [LayoutVersion]
+    ) {
         self.workspace = workspace
         self.hotkey = hotkey
         self.hideOthers = hideOthers
+        self.autoArrange = autoArrange
+        self.createdAt = createdAt
         self.versions = versions
     }
 
@@ -27,6 +34,15 @@ public struct WorkspaceConfig: Decodable, Sendable, Equatable {
         workspace = try container.decode(String.self, forKey: .workspace)
         hotkey = try container.decodeIfPresent(String.self, forKey: .hotkey)
         hideOthers = try container.decodeIfPresent(Bool.self, forKey: .hideOthers) ?? false
+        autoArrange = try container.decodeIfPresent(Bool.self, forKey: .autoArrange) ?? false
+        if let created = try container.decodeIfPresent(String.self, forKey: .createdAt) {
+            guard let date = EditedAt.date(from: created) else {
+                throw ConfigError.invalidDate(created)
+            }
+            createdAt = date
+        } else {
+            createdAt = nil
+        }
         versions = try container.decode([LayoutVersion].self, forKey: .versions)
     }
 

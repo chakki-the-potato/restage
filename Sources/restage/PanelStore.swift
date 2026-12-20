@@ -40,7 +40,9 @@ final class PanelStore: ObservableObject {
 
     let loginItemSupported = LoginItem.isSupported
     let runs = RunCoordinator()
+    lazy var autoArrange = AutoArrangeController(runs: runs)
     private var runsObserver: AnyCancellable?
+    private var autoArrangeObserver: AnyCancellable?
 
     init() {
         observeRuns()
@@ -58,6 +60,11 @@ final class PanelStore: ObservableObject {
             }
         }
         runs.onSettingsChanged = { [weak self] in self?.reload() }
+        autoArrangeObserver = autoArrange.objectWillChange.sink { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.objectWillChange.send()
+            }
+        }
     }
 
     private let hotkeys = HotkeyRegistry()
@@ -75,6 +82,7 @@ final class PanelStore: ObservableObject {
             }
         }
         runs.startMonitoring()
+        autoArrange.start()
         reload()
     }
 
@@ -103,6 +111,7 @@ final class PanelStore: ObservableObject {
         if let cycle = CycleSettings.hotkey {
             declared.append((Self.cycleIdentifier, cycle))
         }
+        autoArrange.refresh()
         registrations = hotkeys.reload(declared)
         cycleWarning = hotkeyWarning(for: Self.cycleIdentifier)
         let specs = Dictionary(

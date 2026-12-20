@@ -17,7 +17,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     private var actions: [String: Action] = [:]
     private var categories: Set<UNNotificationCategory> = []
 
-    func post(title: String, body: String, action: Action? = nil) {
+    @discardableResult
+    func post(title: String, body: String, action: Action? = nil, thread: String? = nil) -> String {
         let center: UNUserNotificationCenter = UNUserNotificationCenter.current()
         center.delegate = self
 
@@ -47,18 +48,39 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             }
             Task { @MainActor in
                 Self.deliver(
-                    identifier: identifier, title: title, body: body, categoryID: chosenCategory)
+                    identifier: identifier, title: title, body: body, categoryID: chosenCategory,
+                    thread: thread)
             }
+        }
+        return identifier
+    }
+
+    func remove(_ identifier: String) {
+        actions[identifier] = nil
+        let center: UNUserNotificationCenter = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        center.removeDeliveredNotifications(withIdentifiers: [identifier])
+    }
+
+    func removeDelivered(thread: String) {
+        UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
+            let identifiers: [String] = delivered
+                .filter { $0.request.content.threadIdentifier == thread }
+                .map(\.request.identifier)
+            guard !identifiers.isEmpty else { return }
+            UNUserNotificationCenter.current().removeDeliveredNotifications(
+                withIdentifiers: identifiers)
         }
     }
 
     private static func deliver(
-        identifier: String, title: String, body: String, categoryID: String?
+        identifier: String, title: String, body: String, categoryID: String?, thread: String?
     ) {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         if let categoryID { content.categoryIdentifier = categoryID }
+        if let thread { content.threadIdentifier = thread }
         let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request) { error in
             guard let error else { return }

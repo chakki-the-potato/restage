@@ -12,6 +12,12 @@ public enum ConfigWriter {
         if setting.hideOthers {
             lines.append("hideOthers: true")
         }
+        if setting.autoArrange {
+            lines.append("autoArrange: true")
+        }
+        if let createdAt = setting.createdAt {
+            lines.append("createdAt: \(scalar(EditedAt.text(from: createdAt)))")
+        }
         lines.append("versions:")
 
         for (index, version) in setting.versions.enumerated() {

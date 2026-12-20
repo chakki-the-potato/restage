@@ -54,6 +54,7 @@ enum SettingSaver {
         case .none:
             base = SettingDraft(
                 name: draft.name, hotkey: draft.hotkey, hideOthers: draft.hideOthers,
+                autoArrange: AutoArrangeSetting.entries().isEmpty, createdAt: Date(),
                 versions: [])
         case .found(let config):
             base = DraftFromConfig.setting(from: config)
@@ -81,6 +82,7 @@ enum SettingSaver {
         setting.hideOthers = draft.hideOthers
 
         if let reason = WorkspaceFiles.save(setting) { return .failed(reason) }
+        AutoArrangeController.record(draft.name, .save)
         return .saved(path: WorkspaceFiles.savePath(for: draft.name))
     }
 

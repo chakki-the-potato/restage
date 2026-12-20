@@ -389,3 +389,15 @@
 "run.mark.other_desktop" = "Other desktop";
 "run.mark.full_screen" = "Full screen";
 "run.mark.failed" = "Failed";
+"card.auto_arrange" = "Arrange when screens change";
+"card.auto_arrange.help" = "When the screens change and stay put for 5 seconds, open windows move to this setting's layout for the new screens. Only one setting has this on.";
+"card.auto_arranged" = "Windows were moved automatically.";
+"auto_arrange.undo" = "Undo";
+"auto_arrange.apply" = "Apply";
+"auto_arrange.done.title" = "Arranged '%@'";
+"auto_arrange.done.body" = "Open windows moved to the layout for these screens. You can undo this for 10 minutes.";
+"auto_arrange.ask.title" = "Apply the '%@' layout?";
+"auto_arrange.ask.body" = "The screens changed to %@. Only windows that are already open move.";
+"auto_arrange.tabs_unreadable" = "Could not read the tabs of %@: %@";
+"dialog.delete.auto_arrange_moves" = "Automatic arrangement moves to '%@'.";
+"dialog.delete.auto_arrange_off" = "No setting takes over, so automatic arrangement turns off.";
