@@ -75,11 +75,13 @@ public enum SaveChecklist {
             isManual: picked.origin == .manual)
     }
 
-    public static func rows(captured: WorkspaceDraft, inPlace: InPlaceVersion?) -> [ChecklistRow] {
+    public static func rows(
+        captured: WorkspaceDraft, inPlace: InPlaceVersion?, arrivals: [ArrivedTab] = []
+    ) -> [ChecklistRow] {
         let currentItems: [(screen: Int, item: ItemDraft)] = flatten(captured.screens)
         let storedItems: [(screen: Int, item: ItemDraft)] = flatten(inPlace?.version.screens ?? [])
         let pairs: [Int: Int] = ItemPairing.pairs(
-            current: currentItems.map(\.item), stored: storedItems.map(\.item))
+            current: currentItems.map(\.item), stored: storedItems.map(\.item), arrivals: arrivals)
         let screenFor: [Int: Int] = Dictionary(
             uniqueKeysWithValues: ScreenMatcher.pairs(
                 saved: inPlace?.version.screens ?? [], current: captured.screens
@@ -101,7 +103,9 @@ public enum SaveChecklist {
                 screen: keepsPosition ? (screenFor[stored.screen] ?? entry.screen) : entry.screen,
                 item: merged(entry.item, with: stored.item, keepingPosition: keepsPosition),
                 state: state, isInVersion: true, isChecked: true,
-                tabs: tabs(current: entry.item.tabs, stored: stored.item.tabs, checksAll: checksEverything))
+                tabs: tabs(
+                    current: entry.item.tabs, stored: stored.item.tabs, checksAll: checksEverything,
+                    lookup: TabLookup(app: entry.item.app, arrivals: arrivals)))
         }
 
         let paired: Set<Int> = Set(pairs.values)
@@ -159,16 +163,21 @@ public enum SaveChecklist {
         return result
     }
 
-    private static func tabs(current: [String], stored: [String], checksAll: Bool) -> [ChecklistTab] {
-        var remaining: [String] = stored
-        let open: [ChecklistTab] = current.map { url in
-            let key: String = ItemPairing.tabKey(url)
-            guard let index = remaining.firstIndex(where: { ItemPairing.tabKey($0) == key }) else {
+    private static func tabs(
+        current: [String], stored: [String], checksAll: Bool, lookup: TabLookup
+    ) -> [ChecklistTab] {
+        let matched: [Int: Int] = BrowserWindowPairing.matchedTabs(
+            saved: stored, current: current.map { OpenTab(url: $0) }, lookup: lookup)
+        let open: [ChecklistTab] = current.enumerated().map { index, url in
+            guard let storedIndex = matched[index] else {
                 return ChecklistTab(url: url, isChecked: checksAll)
             }
-            remaining.remove(at: index)
-            return ChecklistTab(url: url, isChecked: true)
+            let viaArrival: Bool = !TabIdentity.isSame(saved: stored[storedIndex], current: url)
+            return ChecklistTab(url: viaArrival ? stored[storedIndex] : url, isChecked: true)
         }
-        return open + remaining.map { ChecklistTab(url: $0, isChecked: true, isClosed: true) }
+        let used: Set<Int> = Set(matched.values)
+        let closed: [ChecklistTab] = stored.indices.filter { !used.contains($0) }
+            .map { ChecklistTab(url: stored[$0], isChecked: true, isClosed: true) }
+        return open + closed
     }
 }

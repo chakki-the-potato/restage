@@ -29,7 +29,14 @@ enum NewCommand {
 
         let captured = WorkspaceCapture.capture(name: name, displays: displays)
         let prefilled = SettingSaver.prefill(captured.draft)
-        var draft = SaveChecklist.draft(from: SettingSaver.checklist(for: prefilled), of: prefilled)
+        let rows: [ChecklistRow]
+        do {
+            rows = try SettingSaver.checklist(for: prefilled)
+        } catch {
+            print(String(describing: error))
+            return 1
+        }
+        var draft = SaveChecklist.draft(from: rows, of: prefilled)
         printIntro(captured)
         return edit(&draft)
     }

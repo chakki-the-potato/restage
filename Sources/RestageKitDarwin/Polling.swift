@@ -37,4 +37,23 @@ enum Polling {
         }
         return previous
     }
+
+    static func quiet<T: Equatable>(
+        interval: Duration, quiet: Duration, timeout: Duration, sample: () -> T
+    ) async -> T {
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: timeout)
+        var latest: T = sample()
+        var changedAt = clock.now
+
+        while clock.now < deadline, clock.now - changedAt < quiet, !Task.isCancelled {
+            try? await Task.sleep(for: interval)
+            let current: T = sample()
+            if current != latest {
+                latest = current
+                changedAt = clock.now
+            }
+        }
+        return latest
+    }
 }

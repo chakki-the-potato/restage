@@ -8,9 +8,14 @@ public struct WorkspaceRunner {
     static let reachRounds = 3
 
     private let engine: AXWindowEngine
+    private let stateStore: RestageStateStore
 
-    public init(engine: AXWindowEngine = AXWindowEngine()) {
+    public init(
+        engine: AXWindowEngine = AXWindowEngine(),
+        stateStore: RestageStateStore = .standard()
+    ) {
         self.engine = engine
+        self.stateStore = stateStore
     }
 
     public func run(
@@ -313,7 +318,9 @@ public struct WorkspaceRunner {
         let tabs: TabController.Result
         do {
             tabs = try await TabController.apply(
-                plan.resolvingWindowMode(wasLaunched: handle.wasLaunched), dialect: dialect)
+                plan.resolvingWindowMode(wasLaunched: handle.wasLaunched), dialect: dialect,
+                context: TabRunContext(
+                    pid: handle.pid, launchedBrowser: handle.wasLaunched, store: stateStore))
         } catch {
             return ItemOutcome(
                 screenID: screen.id, app: plan.app, status: .failed,

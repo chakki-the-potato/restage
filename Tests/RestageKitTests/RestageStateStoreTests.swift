@@ -1,0 +1,61 @@
+import Foundation
+import Testing
+
+@testable import RestageKit
+
+private func temporaryStore() -> (store: RestageStateStore, directory: URL) {
+    let directory = FileManager.default.temporaryDirectory
+        .appendingPathComponent("restage-state-\(UUID().uuidString)", isDirectory: true)
+    return (RestageStateStore(fileURL: directory.appendingPathComponent("nested/state.json")), directory)
+}
+
+private let arrival = ArrivedTab(
+    app: "Google Chrome", saved: "https://example.com/login", arrived: "https://example.com/home",
+    tabID: "7", session: "s1")
+
+@Test func stateRoundTripsThroughTheFile() throws {
+    let (store, directory) = temporaryStore()
+    defer { try? FileManager.default.removeItem(at: directory) }
+
+    try store.save(RestageState(arrivedTabs: [arrival]))
+
+    #expect(try store.load() == RestageState(arrivedTabs: [arrival]))
+}
+
+@Test func aMissingFileIsEmptyState() throws {
+    let (store, directory) = temporaryStore()
+    defer { try? FileManager.default.removeItem(at: directory) }
+
+    #expect(try store.load() == RestageState())
+}
+
+@Test func aCorruptFileIsAnErrorNamingThePath() throws {
+    let (store, directory) = temporaryStore()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    try FileManager.default.createDirectory(
+        at: store.fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data("{ not json".utf8).write(to: store.fileURL)
+
+    #expect {
+        try store.load()
+    } throws: { error in
+        guard case RestageStateError.unreadable(let path, _) = error else { return false }
+        return path == store.fileURL.path
+    }
+}
+
+@Test func recordingReplacesTheEntryForTheSameSavedURLAndSkipsSameTabArrivals() throws {
+    let (store, directory) = temporaryStore()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let newer = ArrivedTab(
+        app: "Google Chrome", saved: "https://example.com/login/", arrived: "https://example.com/feed",
+        tabID: "9", session: "s2")
+    let unchanged = ArrivedTab(
+        app: "Google Chrome", saved: "https://b.com", arrived: "https://b.com/?utm_source=x",
+        tabID: "3", session: "s2")
+
+    try store.update { $0.recording(arrival) }
+    try store.update { $0.recording(newer).recording(unchanged) }
+
+    #expect(try store.load().arrivedTabs == [newer])
+}

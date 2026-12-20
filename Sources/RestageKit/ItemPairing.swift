@@ -1,7 +1,9 @@
 import Foundation
 
 public enum ItemPairing {
-    public static func pairs(current: [ItemDraft], stored: [ItemDraft]) -> [Int: Int] {
+    public static func pairs(
+        current: [ItemDraft], stored: [ItemDraft], arrivals: [ArrivedTab] = []
+    ) -> [Int: Int] {
         var result: [Int: Int] = [:]
         var taken: Set<Int> = []
 
@@ -10,15 +12,16 @@ public enum ItemPairing {
             taken.insert(storedIndex)
         }
 
-        let overlaps: [(current: Int, stored: Int, count: Int)] = current.indices.flatMap { currentIndex in
-            stored.indices.compactMap { storedIndex -> (current: Int, stored: Int, count: Int)? in
-                let count: Int = sharedTabs(current[currentIndex], stored[storedIndex])
-                return count > 0 ? (currentIndex, storedIndex, count) : nil
-            }
-        }
-        for candidate in overlaps.sorted(by: { $0.count > $1.count })
-        where result[candidate.current] == nil && !taken.contains(candidate.stored) {
-            pair(candidate.current, candidate.stored)
+        let storedBrowsers: [Int] = stored.indices.filter { stored[$0].isBrowser }
+        let currentBrowsers: [Int] = current.indices.filter { current[$0].isBrowser }
+        let browserPairs: [BrowserWindowPair] = BrowserWindowPairing.pairs(
+            saved: storedBrowsers.map { BrowserWindowTabs(app: stored[$0].app, urls: stored[$0].tabs) },
+            current: currentBrowsers.map {
+                BrowserWindowTabs(app: current[$0].app, urls: current[$0].tabs)
+            },
+            arrivals: arrivals)
+        for browserPair in browserPairs {
+            pair(currentBrowsers[browserPair.current], storedBrowsers[browserPair.saved])
         }
 
         for (storedIndex, item) in stored.enumerated() where !taken.contains(storedIndex) {
@@ -42,20 +45,6 @@ public enum ItemPairing {
 
     public static func sameApp(_ lhs: String, _ rhs: String) -> Bool {
         lhs.caseInsensitiveCompare(rhs) == .orderedSame
-    }
-
-    public static func tabKey(_ url: String) -> String {
-        URLNormalizer.normalize(url)
-    }
-
-    static func sharedTabs(_ lhs: ItemDraft, _ rhs: ItemDraft) -> Int {
-        guard lhs.isBrowser, rhs.isBrowser, sameApp(lhs.app, rhs.app) else { return 0 }
-        var remaining: [String] = rhs.tabs.map(tabKey)
-        return lhs.tabs.map(tabKey).reduce(0) { count, key in
-            guard let index = remaining.firstIndex(of: key) else { return count }
-            remaining.remove(at: index)
-            return count + 1
-        }
     }
 
     private static func bothHaveTabs(_ lhs: ItemDraft, _ rhs: ItemDraft) -> Bool {

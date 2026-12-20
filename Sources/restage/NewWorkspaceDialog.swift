@@ -40,7 +40,13 @@ enum NewWorkspaceDialog {
             }
             let captured = WorkspaceCapture.capture(name: name, displays: displays)
             let draft = SettingSaver.prefill(captured.draft)
-            let rows = SettingSaver.checklist(for: draft)
+            let rows: [ChecklistRow]
+            do {
+                rows = try SettingSaver.checklist(for: draft)
+            } catch {
+                Prompt.message(L10n.string("new.save_failed"), String(describing: error))
+                return
+            }
             guard !rows.isEmpty else {
                 Prompt.message(
                     L10n.string("new.no_windows.title"),

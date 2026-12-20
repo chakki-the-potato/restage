@@ -35,11 +35,12 @@ enum SettingSaver {
         return result
     }
 
-    static func checklist(for draft: WorkspaceDraft) -> [ChecklistRow] {
+    static func checklist(for draft: WorkspaceDraft) throws -> [ChecklistRow] {
         let config: WorkspaceConfig?
         if case .found(let found) = existing(draft.name) { config = found } else { config = nil }
         return SaveChecklist.rows(
-            captured: draft, inPlace: SaveChecklist.inPlace(in: config, for: draft.configuration))
+            captured: draft, inPlace: SaveChecklist.inPlace(in: config, for: draft.configuration),
+            arrivals: try RestageStateStore.standard().load().arrivedTabs)
     }
 
     static func save(

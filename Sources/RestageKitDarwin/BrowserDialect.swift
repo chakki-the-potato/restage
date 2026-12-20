@@ -26,17 +26,24 @@ struct BrowserDialect {
             applicationName: name, makesWindowWithURL: name.lowercased() == safariName)
     }
 
+    static let tabIDSeparator: Character = "\u{1F}"
+
     func readWindowsScript() -> String {
         """
         set fieldSeparator to character id 9
         set lineSeparator to character id 10
+        set tabIDSeparator to character id 31
         set out to ""
         tell application "\(applicationName)"
           repeat with w in windows
             try
               set out to out & (id of w)
               repeat with t in tabs of w
-                set out to out & fieldSeparator & (URL of t)
+                set tabID to ""
+                try
+                  set tabID to (id of t) as string
+                end try
+                set out to out & fieldSeparator & tabID & tabIDSeparator & (URL of t)
               end repeat
               set out to out & lineSeparator
             end try

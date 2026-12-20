@@ -328,6 +328,16 @@ A window whose tabs are all empty — the start page a browser opens on launch �
 is reused rather than left behind, so launching a browser doesn't leave a stray
 blank window.
 
+A tab counts as already open when its address matches the saved one, ignoring
+`www.`, `http` versus `https`, a trailing `/`, the order of `?` parameters, extra
+parameters on the open tab, tracking parameters such as `utm_*`, `fbclid` and
+YouTube's `t`, and anything after `#` unless it is a route like `#/inbox`. When
+restage opens a tab that lands on another address, it remembers where it landed
+in `~/Library/Application Support/restage/state.json`, so the next run does not
+open it again. When restage launches the browser itself, it waits until the
+browser's windows and tabs stop changing for 3 seconds (30 seconds at most)
+before deciding which tabs are missing.
+
 **Backups** — before a workspace file is overwritten, given a new hotkey, or
 deleted, the previous version is copied to `~/.config/restage/.backups/`, and
 the newest ten copies per workspace are kept. Deleting from the panel also

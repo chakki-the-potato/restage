@@ -134,6 +134,8 @@
 "error.tabs.empty" = "No tabs were given";
 "error.tabs.no_new_window" = "The new window never appeared";
 "error.tabs.window_not_found" = "Couldn't find the window";
+"error.state.unreadable" = "Couldn't read the restage state file: %1$@ — %2$@";
+"error.state.unwritable" = "Couldn't save the restage state file: %1$@ — %2$@";
 "error.fullscreen.unsupported" = "This window doesn't support full screen";
 "error.fullscreen.not_completed" = "The switch to full screen didn't finish";
 "error.fullscreen.rejected" = "macOS did not accept the switch to full screen";
