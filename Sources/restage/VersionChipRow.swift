@@ -7,6 +7,7 @@ struct VersionChipRow: View {
     let isEnabled: Bool
     let onRun: () -> Void
     let onShow: (PickedVersion) -> Void
+    let onUpdate: () -> Void
 
     private var chips: [PickedVersion] {
         guard let current, case .lidClosed = current.origin else { return versions }
@@ -43,6 +44,12 @@ struct VersionChipRow: View {
         }
         .buttonStyle(.plain)
         .disabled(isCurrent && !isEnabled)
+        .contextMenu {
+            if isCurrent {
+                Button(L10n.string("chip.update"), action: onUpdate)
+                    .disabled(!isEnabled)
+            }
+        }
         .help(VersionChipLabel.text(version) + "\n" + L10n.string(isCurrent ? "chip.current" : "chip.other"))
     }
 

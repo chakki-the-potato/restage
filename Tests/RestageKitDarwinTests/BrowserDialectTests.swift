@@ -82,7 +82,7 @@ private let browserWindows = [
 }
 
 @Test func parsesBoundsAndTabs() {
-    let raw = "0\t33\t864\t1059\thttps://example.com/\thttps://example.org/\n"
+    let raw = "0\t33\t864\t1059\tnormal\thttps://example.com/\thttps://example.org/\n"
     let windows = BrowserSnapshot.parse(raw)
     #expect(windows.count == 1)
     #expect(windows[0].frame == CGRect(x: 0, y: 33, width: 864, height: 1026))
@@ -90,18 +90,26 @@ private let browserWindows = [
 }
 
 @Test func parsesWindowWithoutTabs() {
-    let windows = BrowserSnapshot.parse("100\t200\t300\t400\n")
+    let windows = BrowserSnapshot.parse("100\t200\t300\t400\tnormal\n")
     #expect(windows.count == 1)
     #expect(windows[0].tabs.isEmpty)
 }
 
 @Test func parsesNegativeCoordinates() {
-    let windows = BrowserSnapshot.parse("861\t-1410\t2141\t0\thttps://example.com/\n")
+    let windows = BrowserSnapshot.parse("861\t-1410\t2141\t0\tnormal\thttps://example.com/\n")
     #expect(windows[0].frame == CGRect(x: 861, y: -1410, width: 1280, height: 1410))
 }
 
 @Test func ignoresMalformedLines() {
     #expect(BrowserSnapshot.parse("").isEmpty)
     #expect(BrowserSnapshot.parse("1\t2\t3\n").isEmpty)
-    #expect(BrowserSnapshot.parse("a\tb\tc\td\n").isEmpty)
+    #expect(BrowserSnapshot.parse("a\tb\tc\td\tnormal\n").isEmpty)
+    #expect(BrowserSnapshot.parse("1\t2\t3\t4\n").isEmpty)
+}
+
+@Test func marksPrivateWindows() {
+    let windows = BrowserSnapshot.parse(
+        "0\t33\t864\t1059\tprivate\thttps://example.com/\n0\t33\t864\t1059\tnormal\n")
+    #expect(windows.map(\.isPrivate) == [true, false])
+    #expect(windows[0].tabs == ["https://example.com/"])
 }

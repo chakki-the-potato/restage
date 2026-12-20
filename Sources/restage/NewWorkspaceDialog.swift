@@ -1,13 +1,19 @@
 import AppKit
 import RestageKit
 import RestageKitDarwin
-import SwiftUI
 
 @MainActor
 enum NewWorkspaceDialog {
     static func run() {
         guard let name = askName() else { return }
+        save(name: name, title: L10n.string("new.contents_title", name), asksToReplace: true)
+    }
 
+    static func update(name: String) {
+        save(name: name, title: L10n.string("checklist.update_title", name), asksToReplace: false)
+    }
+
+    private static func save(name: String, title: String, asksToReplace: Bool) {
         guard AccessibilityPermission.isTrusted() else {
             Prompt.message(
                 L10n.string("panel.permission.title"),
@@ -18,32 +24,35 @@ enum NewWorkspaceDialog {
             Prompt.message(L10n.string("new.screen_locked"), ScreenLock.message)
             return
         }
-        guard let displays = DisplayCatalog.current() else {
-            Prompt.message(
-                L10n.string("new.display_failed"),
-                L10n.string("error.display.unavailable"))
-            return
-        }
 
         while true {
+            guard let displays = DisplayCatalog.current() else {
+                Prompt.message(
+                    L10n.string("new.display_failed"),
+                    L10n.string("error.display.unavailable"))
+                return
+            }
             let captured = WorkspaceCapture.capture(name: name, displays: displays)
-            guard captured.draft.itemCount > 0 else {
+            let draft = SettingSaver.prefill(captured.draft)
+            let rows = SettingSaver.checklist(for: draft)
+            guard !rows.isEmpty else {
                 Prompt.message(
                     L10n.string("new.no_windows.title"),
                     L10n.string("new.no_windows.body"))
                 return
             }
 
-            switch DraftDialog.edit(
-                SettingSaver.prefill(captured.draft), title: L10n.string("new.contents_title", name),
-                notes: notes(for: captured), allowsReload: true
-            ) {
+            switch SaveChecklistDialog.run(draft, rows: rows, title: title, notes: notes(for: captured)) {
             case .reload:
                 continue
             case .cancelled:
                 return
-            case .saved(let draft):
-                if let reason = SettingSaver.save(draft, prompt: .panel).failure {
+            case .displayChanged:
+                Prompt.message(L10n.string("save.display_changed"), "")
+                return
+            case .saved(let result):
+                if let reason = SettingSaver.save(
+                    result, prompt: .panel, asksToReplace: asksToReplace).failure {
                     Prompt.message(L10n.string("new.save_failed"), reason)
                 }
                 return

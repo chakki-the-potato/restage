@@ -28,7 +28,8 @@ enum NewCommand {
         }
 
         let captured = WorkspaceCapture.capture(name: name, displays: displays)
-        var draft = SettingSaver.prefill(captured.draft)
+        let prefilled = SettingSaver.prefill(captured.draft)
+        var draft = SaveChecklist.draft(from: SettingSaver.checklist(for: prefilled), of: prefilled)
         printIntro(captured)
         return edit(&draft)
     }

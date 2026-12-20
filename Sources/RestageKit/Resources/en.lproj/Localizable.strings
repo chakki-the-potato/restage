@@ -345,3 +345,16 @@
 "preview.title" = "'%1$@' for %2$@";
 "preview.read_only" = "This layout is shown read-only.";
 "cli.list.auto" = "%@ (auto)";
+"chip.update" = "Update with current layout";
+"checklist.update_title" = "Update '%@' with the current layout";
+"checklist.pick_windows" = "Choose the windows and tabs to keep.";
+"checklist.waiting" = "The screens are changing. You can save once they settle.";
+"checklist.mark.minimized" = "Minimized";
+"checklist.mark.hidden" = "Hidden";
+"checklist.mark.closed" = "Closed";
+"save.display_changed" = "The display setup changed, so nothing was saved.";
+"save.remove_elsewhere.title" = "Remove %@ from the other layouts too?";
+"save.remove_elsewhere.body" = "It is gone from this layout. Other display setups still have it.";
+"save.remove_elsewhere.this_only" = "This Layout Only";
+"save.remove_elsewhere.all" = "Remove Everywhere";
+"save.remove_elsewhere_confirm" = "%@ is gone from this layout. Remove it from the other layouts too?";

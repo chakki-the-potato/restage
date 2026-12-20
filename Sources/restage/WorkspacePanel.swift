@@ -157,7 +157,13 @@ struct WorkspacePanel: View {
                 presentMenu(cardMenuItems(item), anchor)
             },
             onDismissMessage: { store.dismissMessage(for: item.name) },
-            onShowVersion: { version in act { VersionPreview.show(version, of: item.name) } })
+            onShowVersion: { version in act { VersionPreview.show(version, of: item.name) } },
+            onUpdate: {
+                act {
+                    NewWorkspaceDialog.update(name: item.name)
+                    return nil
+                }
+            })
     }
 
     private var createButton: some View {
@@ -336,7 +342,7 @@ struct WorkspacePanel: View {
         existing.name = name
 
         guard case .saved(let edited) = DraftDialog.edit(
-            existing, title: L10n.string("dialog.edit.title", name), notes: [])
+            existing, title: L10n.string("dialog.edit.title", name))
         else { return nil }
 
         guard edited.name != name else {

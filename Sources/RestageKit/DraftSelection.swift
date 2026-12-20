@@ -36,12 +36,18 @@ public enum DraftSelection {
     }
 
     public static func label(for entry: Entry, titleLimit: Int = 24) -> String {
-        if let title = entry.item.titleHint, !title.isEmpty {
+        label(app: entry.item.app, title: entry.item.titleHint, ordinal: entry.ordinal, titleLimit: titleLimit)
+    }
+
+    public static func label(
+        app: String, title: String?, ordinal: Int? = nil, titleLimit: Int = 24
+    ) -> String {
+        if let title, !title.isEmpty {
             let short = title.count > titleLimit ? String(title.prefix(titleLimit)) + "…" : title
-            return "\(entry.item.app) · \(short)"
+            return "\(app) · \(short)"
         }
-        if let ordinal = entry.ordinal { return "\(entry.item.app) \(ordinal)" }
-        return entry.item.app
+        if let ordinal { return "\(app) \(ordinal)" }
+        return app
     }
 
     public static func apply(

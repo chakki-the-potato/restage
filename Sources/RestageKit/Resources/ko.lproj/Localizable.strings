@@ -345,3 +345,16 @@
 "preview.title" = "'%1$@'의 %2$@ 배치";
 "preview.read_only" = "보기 전용입니다.";
 "cli.list.auto" = "%@ (자동)";
+"chip.update" = "현재 배치로 업데이트";
+"checklist.update_title" = "'%@'을(를) 현재 배치로 업데이트";
+"checklist.pick_windows" = "넣을 창과 탭을 고르세요.";
+"checklist.waiting" = "화면이 바뀌는 중입니다. 안정되면 저장할 수 있습니다.";
+"checklist.mark.minimized" = "최소화됨";
+"checklist.mark.hidden" = "숨김";
+"checklist.mark.closed" = "닫혀 있음";
+"save.display_changed" = "화면 구성이 바뀌어 저장하지 않았습니다.";
+"save.remove_elsewhere.title" = "다른 버전에서도 %@을(를) 뺄까요?";
+"save.remove_elsewhere.body" = "이 버전에서는 뺐습니다. 다른 화면 구성의 버전에는 아직 있습니다.";
+"save.remove_elsewhere.this_only" = "이 버전만";
+"save.remove_elsewhere.all" = "다른 버전에서도 빼기";
+"save.remove_elsewhere_confirm" = "이 버전에서 %@을(를) 뺐습니다. 다른 버전에서도 뺄까요?";

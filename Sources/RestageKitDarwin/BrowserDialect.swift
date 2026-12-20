@@ -71,8 +71,13 @@ struct BrowserDialect {
           repeat with w in windows
             try
               set b to bounds of w
+              set windowMode to "normal"
+              try
+                if (mode of w) is "incognito" then set windowMode to "private"
+              end try
               set out to out & (item 1 of b) & fieldSeparator & (item 2 of b) ¬
-                & fieldSeparator & (item 3 of b) & fieldSeparator & (item 4 of b)
+                & fieldSeparator & (item 3 of b) & fieldSeparator & (item 4 of b) ¬
+                & fieldSeparator & windowMode
               repeat with t in tabs of w
                 set out to out & fieldSeparator & (URL of t)
               end repeat

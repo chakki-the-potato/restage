@@ -1,5 +1,6 @@
 import Foundation
 import RestageKit
+import RestageKitDarwin
 
 @MainActor
 enum SettingSaver {
@@ -34,7 +35,19 @@ enum SettingSaver {
         return result
     }
 
-    static func save(_ draft: WorkspaceDraft, prompt: Prompting) -> Outcome {
+    static func checklist(for draft: WorkspaceDraft) -> [ChecklistRow] {
+        let config: WorkspaceConfig?
+        if case .found(let found) = existing(draft.name) { config = found } else { config = nil }
+        return SaveChecklist.rows(
+            captured: draft, inPlace: SaveChecklist.inPlace(in: config, for: draft.configuration))
+    }
+
+    static func save(
+        _ draft: WorkspaceDraft, prompt: Prompting, asksToReplace: Bool = true
+    ) -> Outcome {
+        guard DisplayCatalog.current()?.configuration == draft.configuration else {
+            return .failed(L10n.string("save.display_changed"))
+        }
         let base: SettingDraft
         switch existing(draft.name) {
         case .none:
@@ -48,13 +61,21 @@ enum SettingSaver {
         }
 
         let configuration = draft.configuration
-        if VersionSaving.hasVersion(for: configuration, in: base),
+        if asksToReplace, VersionSaving.hasVersion(for: configuration, in: base),
            !confirmReplace(name: draft.name, configuration: configuration, prompt: prompt) {
             return .kept
         }
 
-        var setting = VersionSaving.saving(
-            VersionDraft(editedAt: Date(), screens: draft.screens), into: base)
+        let version = VersionDraft(editedAt: Date(), screens: draft.screens)
+        var setting = VersionSaving.saving(version, into: base)
+        if let previous = base.versions.first(where: { $0.configuration == configuration }) {
+            let changes = VersionSaving.changes(replacing: previous, with: version, in: base)
+            setting = VersionSaving.propagating(changes.added, from: version, into: setting)
+            let shared = VersionSaving.sharing(changes.removed, outside: configuration, in: setting)
+            if !shared.isEmpty, confirmRemoveElsewhere(shared, prompt: prompt) {
+                setting = VersionSaving.removing(shared, outside: configuration, from: setting)
+            }
+        }
         setting.name = draft.name
         setting.hideOthers = draft.hideOthers
 
@@ -76,6 +97,22 @@ enum SettingSaver {
         case .console:
             return Console.confirm(
                 L10n.string("save.replace_confirm", name, configuration.description))
+        }
+    }
+
+    private static func confirmRemoveElsewhere(_ apps: [String], prompt: Prompting) -> Bool {
+        let names: String = apps.joined(separator: ", ")
+        switch prompt {
+        case .none:
+            return false
+        case .panel:
+            return Prompt.choose(
+                title: L10n.string("save.remove_elsewhere.title", names),
+                body: L10n.string("save.remove_elsewhere.body"),
+                defaultTitle: L10n.string("save.remove_elsewhere.this_only"),
+                otherTitle: L10n.string("save.remove_elsewhere.all"))
+        case .console:
+            return Console.confirm(L10n.string("save.remove_elsewhere_confirm", names))
         }
     }
 

@@ -10,10 +10,13 @@ public struct CapturedWindow: Sendable, Equatable {
     public let isOnCurrentSpace: Bool
     public let isFullScreen: Bool
     public let isSharedFullScreen: Bool
+    public let isMinimized: Bool
+    public let isHidden: Bool
 
     public init(
         appName: String, bundleID: String, title: String, frame: CGRect,
-        isOnCurrentSpace: Bool, isFullScreen: Bool = false, isSharedFullScreen: Bool = false
+        isOnCurrentSpace: Bool, isFullScreen: Bool = false, isSharedFullScreen: Bool = false,
+        isMinimized: Bool = false, isHidden: Bool = false
     ) {
         self.appName = appName
         self.bundleID = bundleID
@@ -22,6 +25,8 @@ public struct CapturedWindow: Sendable, Equatable {
         self.isOnCurrentSpace = isOnCurrentSpace
         self.isFullScreen = isFullScreen
         self.isSharedFullScreen = isSharedFullScreen
+        self.isMinimized = isMinimized
+        self.isHidden = isHidden
     }
 }
 
@@ -35,6 +40,7 @@ public enum WindowSnapshot {
         let displays = NSScreen.screens.map(\.frame)
         let bounds = WindowInventory.displayBounds()
         let map = SpaceInventory.map()
+        let ax = OpenWindows.axWindowNumbers(of: Array(apps.keys))
 
         let all = CGWindowListCopyWindowInfo(
             [.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
@@ -47,29 +53,35 @@ public enum WindowSnapshot {
                   frame.width >= minimumSide, frame.height >= minimumSide else { return nil }
 
             let id = window[kCGWindowNumber as String] as? Int ?? -1
+            let isMinimized = ax.minimized.contains(id)
+            let isHidden = app.isHidden
+            let isTucked = isMinimized || (isHidden && ax.listed.contains(id))
             guard let map else {
-                let onCurrentSpace = visible.contains(id)
+                let onCurrentSpace = visible.contains(id) || isTucked
                 return (CapturedWindow(
                     appName: app.name, bundleID: app.bundleID,
                     title: (window[kCGWindowName as String] as? String) ?? "",
                     frame: frame, isOnCurrentSpace: onCurrentSpace,
-                    isFullScreen: !onCurrentSpace && coversWholeDisplay(frame, displays)),
+                    isFullScreen: !onCurrentSpace && coversWholeDisplay(frame, displays),
+                    isMinimized: isMinimized, isHidden: isHidden),
                     Int.max)
             }
 
             let spaces = SpaceInventory.spaces(ofWindow: id) ?? []
-            guard !spaces.isEmpty,
-                  bounds.contains(where: { $0.intersects(frame) }),
-                  map.holdsAllOf(spaces, window: id) else { return nil }
+            let isPlaceable = !spaces.isEmpty
+                && bounds.contains(where: { $0.intersects(frame) })
+                && map.holdsAllOf(spaces, window: id)
+            guard isPlaceable || isTucked else { return nil }
 
             return (CapturedWindow(
                 appName: app.name,
                 bundleID: app.bundleID,
                 title: (window[kCGWindowName as String] as? String) ?? "",
                 frame: frame,
-                isOnCurrentSpace: map.isCurrent(spaces),
-                isFullScreen: map.isFullScreen(spaces),
-                isSharedFullScreen: map.isSharedFullScreen(spaces)),
+                isOnCurrentSpace: spaces.isEmpty || map.isCurrent(spaces),
+                isFullScreen: !spaces.isEmpty && map.isFullScreen(spaces),
+                isSharedFullScreen: !spaces.isEmpty && map.isSharedFullScreen(spaces),
+                isMinimized: isMinimized, isHidden: isHidden),
                 map.position(of: spaces))
         }
         .sorted { lhs, rhs in
@@ -94,6 +106,7 @@ public enum WindowSnapshot {
     private struct AppInfo {
         let name: String
         let bundleID: String
+        let isHidden: Bool
     }
 
     private static func regularApps() -> [Int32: AppInfo] {
@@ -105,7 +118,7 @@ public enum WindowSnapshot {
             && app.processIdentifier != selfPID {
             guard let identity = RunningAppOwner.identity(of: app) else { continue }
             result[app.processIdentifier] = AppInfo(
-                name: identity.name, bundleID: identity.bundleID)
+                name: identity.name, bundleID: identity.bundleID, isHidden: app.isHidden)
         }
         return result
     }

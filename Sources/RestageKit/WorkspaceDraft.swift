@@ -93,6 +93,8 @@ public struct ItemDraft: Sendable, Equatable {
     public var kind: Kind
     public var overlap: Double?
     public var wasOnCurrentSpace = true
+    public var isMinimized = false
+    public var isHidden = false
     public var sourceFrame: CGRect?
 
     public init(

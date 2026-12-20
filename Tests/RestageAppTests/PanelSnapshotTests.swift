@@ -41,7 +41,8 @@ func renderPanelForReview() throws {
     ) -> some View {
         WorkspaceCard(
             item: value, isRunning: running, isBusy: false, progress: progress, message: message,
-            onRun: {}, onEdit: {}, onToggleActions: {}, onDismissMessage: {}, onShowVersion: { _ in })
+            onRun: {}, onEdit: {}, onToggleActions: {}, onDismissMessage: {}, onShowVersion: { _ in },
+            onUpdate: {})
     }
 
     let sheet = VStack(alignment: .leading, spacing: 6) {

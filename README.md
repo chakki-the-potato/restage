@@ -139,8 +139,23 @@ says so and asks you to save the current screens. Each card shows a chip per
 layout; the chip for the current setup runs it, and any other chip shows what
 it holds. `restage list` lists the setups each workspace covers and marks the
 auto ones. You are asked
-before a save replaces a layout only when this setup already has one. The menu bar's **New from Current Layout** does the
-same thing with checkboxes and dropdowns.
+before a save replaces a layout only when this setup already has one.
+
+The menu bar's **New from Current Layout** shows the windows as a checklist, with
+a checkbox per browser tab. On a setup with no layout of its own yet everything
+starts checked; saving again starts with only what that layout holds checked.
+Minimized windows and windows of hidden apps are listed too, checked only when
+the layout already holds them, and they keep their saved place. Windows on
+another desktop and full screen windows carry a mark. Items of the layout that
+are closed now show as Closed, checked, and keep their place if you leave them
+checked. Private windows of Chrome-family browsers are left out; Safari's are
+not told apart. Right-click the current setup's chip and choose **Update with
+current layout** to get the same list for that layout. An app added on a re-save
+is added to the other layouts you saved yourself, on the same kind of screen;
+an app removed is removed from this layout only unless you choose to remove it
+everywhere. If the screens change while the list is open, Save waits until they
+settle for 5 seconds; if the setup is different by then, the list closes without
+saving. `restage new` starts from the same checked items.
 
 <img src="docs/images/editor-light.png" width="460" alt="The editor listing windows, with duplicates numbered and a browser without addresses">
 

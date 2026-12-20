@@ -286,3 +286,35 @@ versions:
         source: DisplayConfiguration(kinds: [.laptop, .horizontal])))
     #expect(entry.summary?.itemCount == 3)
 }
+
+@Test func anAppAddedAtTheDeskReachesTheLaptopVersion() throws {
+    let directory = try makeTemporaryDirectory()
+    defer { try? FileManager.default.removeItem(atPath: directory) }
+
+    let laptop = active(.laptop, laptopFrame)
+    let horizontal = active(.horizontal, horizontalFrame)
+    try save(
+        [draftScreen(laptop, ["Cursor"]), draftScreen(horizontal, ["Safari"])],
+        as: "dev", in: directory, at: 1)
+    try save([draftScreen(laptop, ["Notion"])], as: "dev", in: directory, at: 2)
+
+    let registry = WorkspaceRegistry(directory: directory)
+    let path: String = try registry.resolve("dev")
+    let base: SettingDraft = DraftFromConfig.setting(from: try ConfigLoader.load(path: path))
+    let previous: VersionDraft = try #require(base.versions.first)
+    let resaved = VersionDraft(
+        editedAt: Date(timeIntervalSince1970: 3),
+        screens: [draftScreen(laptop, ["Cursor"]), draftScreen(horizontal, ["Safari", "Slack"])])
+    let changes = VersionSaving.changes(replacing: previous, with: resaved, in: base)
+    let setting = VersionSaving.propagating(
+        changes.added, from: resaved, into: VersionSaving.saving(resaved, into: base))
+    try ConfigWriter.yaml(for: setting).write(toFile: path, atomically: true, encoding: .utf8)
+
+    let config = try ConfigLoader.load(path: path)
+    let alone = try #require(VersionPicker.pick(
+        from: config, for: DisplayList(screens: [laptop]).configuration))
+    #expect(changes.added == ["Slack"])
+    #expect(alone.origin == .manual)
+    #expect(alone.version.screens.map { $0.items.map(\.appID.rawValue) } == [["Notion", "Slack"]])
+    #expect(alone.version.editedAt == Date(timeIntervalSince1970: 2))
+}

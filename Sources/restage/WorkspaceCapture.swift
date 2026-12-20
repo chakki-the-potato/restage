@@ -37,10 +37,11 @@ enum WorkspaceCapture {
                     ?? displays.screens.indices.first else { continue }
             let display = displays.screens[index].display
 
-            let item = draft(
+            guard let item = draft(
                 for: window, position: WindowGeometry.position(of: window.frame, in: display),
                 title: needsTitle.contains(position) ? WindowIdentity.stableTitle(window.title) : nil,
                 tabsByApp: &tabsByApp, withoutTabs: &withoutTabs, withoutURLs: &withoutURLs)
+            else { continue }
             itemsByScreen[index, default: []].append(item)
         }
 
@@ -65,7 +66,7 @@ enum WorkspaceCapture {
         for window: CapturedWindow, position: WindowPosition, title: String?,
         tabsByApp: inout [String: [CapturedBrowserWindow]], withoutTabs: inout [String: String],
         withoutURLs: inout [String]
-    ) -> ItemDraft {
+    ) -> ItemDraft? {
         let slot: Slot? = window.isFullScreen ? .full : position.slot
         let frame: RatioFrame? = window.isFullScreen ? nil : position.frame
         var asApp = ItemDraft(
@@ -73,6 +74,8 @@ enum WorkspaceCapture {
             wasOnCurrentSpace: window.isOnCurrentSpace, fullscreen: window.isFullScreen)
         asApp.frame = frame
         asApp.sourceFrame = window.frame
+        asApp.isMinimized = window.isMinimized
+        asApp.isHidden = window.isHidden
         guard InstalledApps.isBrowser(bundleID: window.bundleID) else { return asApp }
 
         if tabsByApp[window.appName] == nil {
@@ -90,6 +93,7 @@ enum WorkspaceCapture {
                 ?? L10n.string("error.capture.window_not_in_browser", window.title)
             return asApp
         }
+        guard !entry.isPrivate else { return nil }
 
         let tabs = entry.tabs.filter(URLNormalizer.isSavable)
         if tabs.isEmpty { withoutURLs.append(window.appName) }
@@ -98,6 +102,8 @@ enum WorkspaceCapture {
             wasOnCurrentSpace: window.isOnCurrentSpace, fullscreen: window.isFullScreen)
         browser.frame = frame
         browser.sourceFrame = window.frame
+        browser.isMinimized = window.isMinimized
+        browser.isHidden = window.isHidden
         return browser
     }
 }
