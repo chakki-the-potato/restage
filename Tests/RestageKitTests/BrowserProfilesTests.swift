@@ -19,7 +19,14 @@ private let home = BrowserProfile(directory: "Profile 1", name: "Home")
         ofWindowTitled: "Inbox - Aside - Home", browserName: "Aside", profiles: [work, home])
         == "Profile 1")
     #expect(BrowserProfiles.directory(
-        ofWindowTitled: "Inbox - Aside", browserName: "Aside", profiles: [work, home]) == nil)
+        ofWindowTitled: "Inbox - Aside", browserName: "Aside", profiles: [work, home])
+        == "Default")
+    #expect(BrowserProfiles.directory(
+        ofWindowTitled: "Inbox - Chrome - Home", browserName: "Google Chrome",
+        profiles: [work, home]) == "Profile 1")
+    #expect(BrowserProfiles.directory(
+        ofWindowTitled: "Inbox - Other - Home", browserName: "Google Chrome",
+        profiles: [work, home]) == "Default")
     #expect(BrowserProfiles.directory(
         ofWindowTitled: "Inbox", browserName: "Aside", profiles: [work]) == "Default")
 }

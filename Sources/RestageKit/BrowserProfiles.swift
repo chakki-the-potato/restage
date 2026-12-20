@@ -30,6 +30,8 @@ public enum ProfileScope: Sendable, Equatable {
 public enum BrowserProfiles {
     public static let frameTolerance: CGFloat = 2
 
+    public static let defaultDirectory = "Default"
+
     private static let titleSeparator = " - "
 
     private struct LocalState: Decodable {
@@ -64,14 +66,21 @@ public enum BrowserProfiles {
         ofWindowTitled title: String, browserName: String, profiles: [BrowserProfile]
     ) -> String? {
         if profiles.count == 1 { return profiles[0].directory }
-        let tail: String = titleSeparator + browserName + titleSeparator
-        return profiles
-            .filter { profile in
-                title == browserName + titleSeparator + profile.name
-                    || title.hasSuffix(tail + profile.name)
-            }
-            .max { $0.name.count < $1.name.count }?
-            .directory
+        let named: BrowserProfile? = profiles
+            .filter { endsWithBrowser(title, browserName: browserName, then: $0.name) }
+            .max { $0.name.count < $1.name.count }
+        if let named { return named.directory }
+        return profiles.first { $0.directory == defaultDirectory }?.directory
+    }
+
+    private static func endsWithBrowser(
+        _ title: String, browserName: String, then profileName: String
+    ) -> Bool {
+        let suffix: String = titleSeparator + profileName
+        guard title.hasSuffix(suffix) else { return false }
+        let head: String = String(title.dropLast(suffix.count))
+        let label: String = head.components(separatedBy: titleSeparator).last ?? head
+        return !label.isEmpty && (browserName == label || browserName.hasSuffix(" " + label))
     }
 
     public static func directory(
