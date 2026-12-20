@@ -157,6 +157,18 @@ everywhere. If the screens change while the list is open, Save waits until they
 settle for 5 seconds; if the setup is different by then, the list closes without
 saving. `restage new` starts from the same checked items.
 
+Right-click any chip and choose **Edit** to fix that layout by hand. Drag a
+window to another place or another screen and it keeps its size relative to the
+screen, or check **Snap to cells** to drop it into a half or a quarter.
+Right-click a window to remove it. New apps and windows come in only by saving
+or updating. Only **Done** with a change counts: editing an auto layout or the
+lid-closed layout saves it as your own layout for that setup, and the layout it
+came from stays as it was. **Delete Layout…** removes a layout you saved
+yourself; auto and lid-closed layouts can't be deleted. The confirmation says
+what takes its place and which other layouts are made again or go away.
+Deleting a workspace removes all its layouts and its shortcut and leaves open
+windows alone. Neither delete works while that workspace is running.
+
 <img src="docs/images/editor-light.png" width="460" alt="The editor listing windows, with duplicates numbered and a browser without addresses">
 
 ## The menu bar

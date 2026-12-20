@@ -44,7 +44,10 @@ struct WorkspacePanel: View {
             PanelMenu.Item(
                 title: L10n.string("card.menu.delete"), symbol: "trash", isDestructive: true
             ) {
-                act { delete(item.name) }
+                act {
+                    SettingActions.deleteSetting(
+                        item.name, isRunning: store.runningName == item.name)
+                }
             },
         ]
     }
@@ -157,7 +160,27 @@ struct WorkspacePanel: View {
                 presentMenu(cardMenuItems(item), anchor)
             },
             onDismissMessage: { store.dismissMessage(for: item.name) },
-            onShowVersion: { version in act { VersionPreview.show(version, of: item.name) } },
+            onShowVersion: { version in
+                act {
+                    VersionEditorDialog.open(version, of: item.name, editing: false) {
+                        store.runningName == item.name
+                    }
+                }
+            },
+            onEditVersion: { version in
+                act {
+                    VersionEditorDialog.open(version, of: item.name, editing: true) {
+                        store.runningName == item.name
+                    }
+                }
+            },
+            onDeleteVersion: { version in
+                act {
+                    SettingActions.deleteVersion(
+                        version.configuration, of: item.name,
+                        isRunning: store.runningName == item.name)
+                }
+            },
             onUpdate: {
                 act {
                     NewWorkspaceDialog.update(name: item.name)
@@ -423,14 +446,5 @@ struct WorkspacePanel: View {
             break
         }
         return nil
-    }
-
-    private func delete(_ name: String) -> String? {
-        guard Prompt.confirmDestructive(
-            title: L10n.string("dialog.delete.title", name),
-            body: L10n.string("dialog.delete.body"),
-            confirmTitle: L10n.string("card.menu.delete"))
-        else { return nil }
-        return WorkspaceFiles.moveToTrash(name)
     }
 }

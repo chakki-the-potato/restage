@@ -5,8 +5,11 @@ struct VersionChipRow: View {
     let versions: [PickedVersion]
     let current: PickedVersion?
     let isEnabled: Bool
+    let canDelete: Bool
     let onRun: () -> Void
     let onShow: (PickedVersion) -> Void
+    let onEdit: (PickedVersion) -> Void
+    let onDelete: (PickedVersion) -> Void
     let onUpdate: () -> Void
 
     private var chips: [PickedVersion] {
@@ -48,6 +51,12 @@ struct VersionChipRow: View {
             if isCurrent {
                 Button(L10n.string("chip.update"), action: onUpdate)
                     .disabled(!isEnabled)
+            }
+            Button(L10n.string("chip.edit")) { onEdit(version) }
+            if version.origin == .manual {
+                Divider()
+                Button(L10n.string("chip.delete")) { onDelete(version) }
+                    .disabled(!canDelete)
             }
         }
         .help(VersionChipLabel.text(version) + "\n" + L10n.string(isCurrent ? "chip.current" : "chip.other"))

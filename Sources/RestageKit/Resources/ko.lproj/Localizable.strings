@@ -38,7 +38,7 @@
 "dialog.rename.title" = "이름 바꾸기";
 "dialog.rename.body" = "'%@'의 새 이름을 정하세요.";
 "dialog.delete.title" = "'%@'을 삭제할까요?";
-"dialog.delete.body" = "휴지통으로 보냅니다. 필요하면 거기서 되돌릴 수 있습니다.";
+"dialog.delete.body" = "모든 버전과 단축키를 지웁니다. 열려 있는 창과 탭은 그대로 둡니다. 파일은 휴지통으로 보내므로 거기서 되돌릴 수 있습니다.";
 "dialog.edit.title" = "'%@' 편집";
 
 "update.current.title" = "최신 버전입니다";
@@ -341,9 +341,8 @@
 "chip.auto" = "%1$@, %2$@ 배치로 만든 자동 버전";
 "chip.lid_closed" = "덮개 닫힌 %1$@, %2$@ 배치로 만든 배치";
 "chip.current" = "지금 화면 구성입니다. 누르면 실행합니다.";
-"chip.other" = "누르면 배치를 봅니다.";
+"chip.other" = "누르면 배치를 봅니다. 편집하려면 오른쪽 클릭하세요.";
 "preview.title" = "'%1$@'의 %2$@ 배치";
-"preview.read_only" = "보기 전용입니다.";
 "cli.list.auto" = "%@ (자동)";
 "chip.update" = "현재 배치로 업데이트";
 "checklist.update_title" = "'%@'을(를) 현재 배치로 업데이트";
@@ -358,3 +357,21 @@
 "save.remove_elsewhere.this_only" = "이 버전만";
 "save.remove_elsewhere.all" = "다른 버전에서도 빼기";
 "save.remove_elsewhere_confirm" = "이 버전에서 %@을(를) 뺐습니다. 다른 버전에서도 뺄까요?";
+"common.close" = "닫기";
+"chip.edit" = "편집";
+"chip.delete" = "버전 지우기…";
+"delete.running" = "실행 중인 세팅입니다. 끝난 뒤 다시 해 주세요.";
+"delete_version.missing" = "%@에 직접 저장한 버전이 없습니다.";
+"delete_version.last.title" = "'%@'에는 이 버전뿐입니다";
+"delete_version.last.body" = "세팅에는 버전이 하나 이상 있어야 합니다. 지우려면 세팅을 지워 주세요.";
+"delete_version.title" = "'%2$@'의 %1$@ 버전을 지울까요?";
+"delete_version.confirm" = "버전 지우기";
+"delete_version.becomes_auto" = "%1$@ 자리는 %2$@ 배치로 만든 자동 버전이 됩니다.";
+"delete_version.becomes_lid_closed" = "%1$@ 자리는 %2$@ 배치로 만든 덮개 닫힘 배치로 돌아갑니다.";
+"delete_version.becomes_empty" = "%@ 자리는 비게 됩니다.";
+"delete_version.rebuilt" = "%1$@은(는) %2$@ 배치로 다시 만들어집니다.";
+"delete_version.vanished" = "%@도 배치가 없어집니다.";
+"version_editor.hint" = "창을 드래그해 옮기세요. 빼려면 오른쪽 클릭하세요.";
+"version_editor.snap" = "칸에 맞추기";
+"version_editor.remove" = "빼기";
+"version_editor.done" = "완료";

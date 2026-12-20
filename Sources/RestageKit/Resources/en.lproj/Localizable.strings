@@ -38,7 +38,7 @@
 "dialog.rename.title" = "Rename";
 "dialog.rename.body" = "Choose a new name for '%@'.";
 "dialog.delete.title" = "Delete '%@'?";
-"dialog.delete.body" = "It goes to the Trash. You can put it back from there.";
+"dialog.delete.body" = "All its layouts and its shortcut are deleted. Open windows and tabs stay as they are. The file goes to the Trash, so you can put it back from there.";
 "dialog.edit.title" = "Edit '%@'";
 
 "update.current.title" = "You're up to date";
@@ -341,9 +341,8 @@
 "chip.auto" = "%1$@, made from the %2$@ layout";
 "chip.lid_closed" = "%1$@ with the lid closed, made from the %2$@ layout";
 "chip.current" = "Current display setup. Click to run.";
-"chip.other" = "Click to view.";
+"chip.other" = "Click to view. Right-click to edit.";
 "preview.title" = "'%1$@' for %2$@";
-"preview.read_only" = "This layout is shown read-only.";
 "cli.list.auto" = "%@ (auto)";
 "chip.update" = "Update with current layout";
 "checklist.update_title" = "Update '%@' with the current layout";
@@ -358,3 +357,21 @@
 "save.remove_elsewhere.this_only" = "This Layout Only";
 "save.remove_elsewhere.all" = "Remove Everywhere";
 "save.remove_elsewhere_confirm" = "%@ is gone from this layout. Remove it from the other layouts too?";
+"common.close" = "Close";
+"chip.edit" = "Edit";
+"chip.delete" = "Delete Layout…";
+"delete.running" = "This setting is running. Try again when it finishes.";
+"delete_version.missing" = "There is no layout saved for %@.";
+"delete_version.last.title" = "'%@' has only this layout";
+"delete_version.last.body" = "A setting keeps at least one layout. To remove it, delete the setting.";
+"delete_version.title" = "Delete the %1$@ layout of '%2$@'?";
+"delete_version.confirm" = "Delete Layout";
+"delete_version.becomes_auto" = "%1$@ will use a layout made from %2$@.";
+"delete_version.becomes_lid_closed" = "%1$@ goes back to the lid-closed layout made from %2$@.";
+"delete_version.becomes_empty" = "%@ will have no layout.";
+"delete_version.rebuilt" = "%1$@ will be made again from %2$@.";
+"delete_version.vanished" = "%@ will have no layout either.";
+"version_editor.hint" = "Drag a window to move it. Right-click to remove it.";
+"version_editor.snap" = "Snap to cells";
+"version_editor.remove" = "Remove";
+"version_editor.done" = "Done";
