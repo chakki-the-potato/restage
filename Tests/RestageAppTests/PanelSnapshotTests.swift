@@ -41,7 +41,10 @@ func renderPanelForReview() throws {
     ) -> some View {
         WorkspaceCard(
             item: value, isRunning: running, isBusy: false, progress: progress, message: message,
-            onRun: {}, onEdit: {}, onToggleActions: {}, onDismissMessage: {})
+            list: nil, onRun: {}, onAccept: {}, onEdit: {}, onToggleActions: {}, onDismissMessage: {}, onShowVersion: { _ in },
+            onEditVersion: { _ in }, onDeleteVersion: { _ in }, onUpdate: {},
+            isAutoArrange: value.name == "dev", canUndo: false, onToggleAutoArrange: { _ in },
+            onUndo: {})
     }
 
     let sheet = VStack(alignment: .leading, spacing: 6) {
@@ -80,7 +83,8 @@ func renderPanelForReview() throws {
         name: "w",
         screens: [
             ScreenDraft(
-                id: "main", display: .builtin,
+                kind: .laptop, area: CGSize(width: 1512, height: 982),
+                center: CGPoint(x: 756, y: 491),
                 items: [
                     .app("Cursor", slot: .q1, title: "restage"),
                     .app("Cursor", slot: .q2),

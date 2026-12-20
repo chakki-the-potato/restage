@@ -6,13 +6,64 @@ private let builtin = DisplayInfo(
     visibleFrame: CGRect(x: 0, y: 57, width: 1728, height: 1027), primaryMaxY: 1117)
 private let external = DisplayInfo(
     visibleFrame: CGRect(x: -419, y: 1117, width: 2560, height: 1440), primaryMaxY: 1117)
+private let rightExternal = DisplayInfo(
+    visibleFrame: CGRect(x: 2141, y: 1117, width: 2560, height: 1440), primaryMaxY: 1117)
 
-private let singleDisplay = DisplayList(primary: builtin, externals: [])
-private let twoDisplays = DisplayList(primary: builtin, externals: [external])
+private let laptopScreen = ActiveScreen(
+    kind: .laptop, display: builtin, frame: CGRect(x: 0, y: 0, width: 1728, height: 1117))
+private let leftScreen = ActiveScreen(
+    kind: .horizontal, display: external,
+    frame: CGRect(x: -419, y: -1440, width: 2560, height: 1440))
+private let rightScreen = ActiveScreen(
+    kind: .horizontal, display: rightExternal,
+    frame: CGRect(x: 2141, y: -1440, width: 2560, height: 1440))
 
-private func resolve(_ yaml: String, _ displays: DisplayList) throws -> ResolvedWorkspace {
-    WorkspaceResolver.resolve(
-        try ConfigLoader.validated(WorkspaceConfig.decode(yaml: yaml)), displays: displays)
+private let singleDisplay = DisplayList(screens: [laptopScreen])
+private let twoDisplays = DisplayList(screens: [laptopScreen, leftScreen])
+private let threeDisplays = DisplayList(screens: [rightScreen, laptopScreen, leftScreen])
+
+private func resolve(
+    _ configuration: String, screens: String, _ displays: DisplayList
+) throws -> ResolvedWorkspace {
+    let yaml = """
+    format: 2
+    workspace: dev
+    versions:
+      - configuration: \(configuration)
+        editedAt: 2026-12-20T09:00:00Z
+        screens:
+    \(screens)
+    """
+    let config = try ConfigLoader.validated(WorkspaceConfig.decode(yaml: yaml))
+    return WorkspaceResolver.resolve(config.versions[0], workspace: "dev", displays: displays)
+}
+
+private func laptop(_ items: String, extra: String = "") -> String {
+    screen("L", area: "[1728, 1117]", center: "[864, 558]", items: items, extra: extra)
+}
+
+private func horizontal(_ items: String) -> String {
+    screen("H", area: "[2560, 1440]", center: "[861, -720]", items: items)
+}
+
+private func screen(
+    _ kind: String, area: String, center: String, items: String, extra: String = ""
+) -> String {
+    var lines: [String] = [
+        "      - kind: \(kind)",
+        "        area: \(area)",
+        "        center: \(center)",
+    ]
+    if !extra.isEmpty {
+        lines.append(contentsOf: extra.split(separator: "\n").map { "        " + $0 })
+    }
+    if items.isEmpty {
+        lines.append("        items: []")
+    } else {
+        lines.append("        items:")
+        lines.append(contentsOf: items.split(separator: "\n").map { "          " + $0 })
+    }
+    return lines.joined(separator: "\n")
 }
 
 private func firstPlacement(_ screen: ScreenPlan) -> Placement? {
@@ -22,97 +73,73 @@ private func firstPlacement(_ screen: ScreenPlan) -> Placement? {
     return nil
 }
 
-@Test func resolvesBuiltinToPrimary() throws {
-    let result = try resolve("""
-    workspace: dev
-    screens:
-      - id: code
-        display: builtin
-        items: [{type: app, app: safari, slot: left-half}]
-    """, twoDisplays)
-    #expect(result.screens.count == 1)
+@Test func resolvesLaptopToLaptop() throws {
+    let result = try resolve(
+        "L+H",
+        screens: laptop("- {type: app, app: safari, cell: left-half}")
+            + "\n" + horizontal("- {type: app, app: iterm, cell: full}"),
+        twoDisplays)
+    #expect(result.screens.count == 2)
+    #expect(result.screens[0].id == "L")
+    #expect(result.screens[0].display.visibleFrame == builtin.visibleFrame)
     #expect(firstPlacement(result.screens[0])!.target
         == SlotGeometry.frame(for: .leftHalf, in: builtin.visibleFrame, primaryMaxY: 1117))
 }
 
-@Test func resolvesAnyToPrimary() throws {
-    let result = try resolve("""
-    workspace: dev
-    screens:
-      - id: code
-        display: any
-        items: [{type: app, app: safari, slot: full}]
-    """, twoDisplays)
-    #expect(result.screens[0].display.visibleFrame == builtin.visibleFrame)
-}
-
-@Test func resolvesExternalOne() throws {
-    let result = try resolve("""
-    workspace: dev
-    screens:
-      - id: side
-        display: external-1
-        items: [{type: app, app: safari, slot: full}]
-    """, twoDisplays)
+@Test func resolvesHorizontalToTheExternalScreen() throws {
+    let result = try resolve(
+        "L+H",
+        screens: laptop("") + "\n" + horizontal("- {type: app, app: safari, cell: full}"),
+        twoDisplays)
+    #expect(result.screens.count == 1)
     #expect(result.screens[0].display.visibleFrame == external.visibleFrame)
     #expect(firstPlacement(result.screens[0])!.target
         == SlotGeometry.frame(for: .full, in: external.visibleFrame, primaryMaxY: 1117))
-}
-
-@Test func externalTargetHasNegativeAXY() throws {
-    let result = try resolve("""
-    workspace: dev
-    screens:
-      - id: side
-        display: external-1
-        items: [{type: app, app: safari, slot: full}]
-    """, twoDisplays)
     #expect(firstPlacement(result.screens[0])!.target.minY < 0)
 }
 
-@Test func skipsScreenWhenDisplayMissing() throws {
-    let result = try resolve("""
-    workspace: dev
-    screens:
-      - id: code
-        display: builtin
-        items: [{type: app, app: safari, slot: full}]
-      - id: side
-        display: external-1
-        items: [{type: app, app: iterm, slot: full}]
-    """, singleDisplay)
-    #expect(result.screens.count == 1)
-    #expect(result.screens[0].id == "code")
-    #expect(result.skipped.count == 1)
-    #expect(result.skipped[0].id == "side")
+@Test func twoHorizontalScreensKeepLeftToRightOrder() throws {
+    let result = try resolve(
+        "L+H+H",
+        screens: laptop("- {type: app, app: notion, cell: full}")
+            + "\n" + horizontal("- {type: app, app: safari, cell: full}")
+            + "\n" + horizontal("- {type: app, app: iterm, cell: full}"),
+        threeDisplays)
+    #expect(result.screens.map(\.id) == ["L", "H1", "H2"])
+    #expect(result.screens[1].display.visibleFrame == external.visibleFrame)
+    #expect(result.screens[2].display.visibleFrame == rightExternal.visibleFrame)
+    #expect(result.screens[2].items.map(\.app.rawValue) == ["iterm"])
 }
 
-@Test func keepsRemainingScreensWhenOneIsSkipped() throws {
-    let result = try resolve("""
-    workspace: dev
-    screens:
-      - id: missing
-        display: external-2
-        items: [{type: app, app: safari, slot: full}]
-      - id: code
-        display: builtin
-        items: [{type: app, app: iterm, slot: full}]
-    """, twoDisplays)
-    #expect(result.skipped.map(\.id) == ["missing"])
-    #expect(result.screens.map(\.id) == ["code"])
+@Test func emptyScreensProduceNoPlan() throws {
+    let result = try resolve(
+        "L+H",
+        screens: laptop("- {type: app, app: safari, cell: full}") + "\n" + horizontal(""),
+        twoDisplays)
+    #expect(result.screens.map(\.id) == ["L"])
+    #expect(result.skipped.isEmpty)
+}
+
+@Test func reportsAMissingScreenAsSkipped() throws {
+    let result = try resolve(
+        "L+H",
+        screens: laptop("- {type: app, app: safari, cell: full}")
+            + "\n" + horizontal("- {type: app, app: iterm, cell: full}"),
+        singleDisplay)
+    #expect(result.screens.map(\.id) == ["L"])
+    #expect(result.skipped.map(\.id) == ["H"])
 }
 
 @Test func browserItemsBecomeTabPlans() throws {
-    let result = try resolve("""
-    workspace: dev
-    screens:
-      - id: web
-        items:
-          - {type: app, app: safari, slot: left-half}
-          - type: browser
-            app: chrome
-            tabs: [example.com/a, https://example.com/b/]
-    """, singleDisplay)
+    let result = try resolve(
+        "L",
+        screens: laptop("""
+        - {type: app, app: safari, cell: left-half}
+        - type: browser
+          app: chrome
+          tabs: [example.com/a, https://example.com/b/]
+        """),
+        singleDisplay)
     #expect(result.screens[0].items.count == 2)
     guard case .tabs(let plan) = result.screens[0].items[1] else {
         Issue.record("not a tabs item")
@@ -125,18 +152,17 @@ private func firstPlacement(_ screen: ScreenPlan) -> Placement? {
     #expect(plan.tabs == ["https://example.com/a", "https://example.com/b"])
 }
 
-@Test func browserSlotProducesTarget() throws {
-    let result = try resolve("""
-    workspace: dev
-    screens:
-      - id: web
-        items:
-          - type: browser
-            app: safari
-            window: shared
-            slot: right-half
-            tabs: [https://example.com]
-    """, singleDisplay)
+@Test func browserCellProducesTarget() throws {
+    let result = try resolve(
+        "L",
+        screens: laptop("""
+        - type: browser
+          app: safari
+          window: shared
+          cell: right-half
+          tabs: [https://example.com]
+        """),
+        singleDisplay)
     guard case .tabs(let plan) = result.screens[0].items[0] else {
         Issue.record("not a tabs item")
         return
@@ -148,67 +174,35 @@ private func firstPlacement(_ screen: ScreenPlan) -> Placement? {
 }
 
 @Test func preservesItemOrder() throws {
-    let result = try resolve("""
-    workspace: dev
-    screens:
-      - id: code
-        items:
-          - {type: app, app: safari, slot: left-half}
-          - {type: app, app: iterm, slot: right-half}
-          - {type: app, app: notion, slot: q1}
-    """, singleDisplay)
+    let result = try resolve(
+        "L",
+        screens: laptop("""
+        - {type: app, app: safari, cell: left-half}
+        - {type: app, app: iterm, cell: right-half}
+        - {type: app, app: notion, cell: q1}
+        """),
+        singleDisplay)
     #expect(result.screens[0].items.map(\.app.rawValue) == ["safari", "iterm", "notion"])
 }
 
 @Test func carriesModeAndAnchor() throws {
-    let result = try resolve("""
-    workspace: dev
-    screens:
-      - id: code
-        mode: fullscreen
-        anchor: safari
-        items: [{type: app, app: safari, slot: full}]
-    """, singleDisplay)
+    let result = try resolve(
+        "L",
+        screens: laptop(
+            "- {type: app, app: safari, cell: full}", extra: "mode: fullscreen\nanchor: safari"),
+        singleDisplay)
     #expect(result.screens[0].mode == .fullscreen)
     #expect(result.screens[0].anchor == AppID("safari"))
 }
 
-@Test func allScreensSkippedYieldsEmptyPlan() throws {
-    let result = try resolve("""
-    workspace: dev
-    screens:
-      - id: side
-        display: external-1
-        items: [{type: app, app: safari, slot: full}]
-    """, singleDisplay)
-    #expect(result.screens.isEmpty)
-    #expect(result.skipped.count == 1)
-}
-
-@Test func twoScreensMayTargetSameDisplay() throws {
-    let result = try resolve("""
-    workspace: dev
-    screens:
-      - id: a
-        display: builtin
-        items: [{type: app, app: safari, slot: left-half}]
-      - id: b
-        display: builtin
-        items: [{type: app, app: iterm, slot: right-half}]
-    """, singleDisplay)
-    #expect(result.screens.count == 2)
-    #expect(result.skipped.isEmpty)
-}
-
 @Test func openFolderBecomesTheTitleSelector() throws {
-    let result = try resolve("""
-    workspace: dev
-    screens:
-      - id: main
-        items:
-          - {type: app, app: safari, slot: full, open: ~/work/alpha}
-          - {type: app, app: safari, slot: full, open: ~/work/beta, title: custom}
-    """, singleDisplay)
+    let result = try resolve(
+        "L",
+        screens: laptop("""
+        - {type: app, app: safari, cell: full, open: ~/work/alpha}
+        - {type: app, app: safari, cell: full, open: ~/work/beta, title: custom}
+        """),
+        singleDisplay)
     guard case .place(let first) = result.screens[0].items[0],
           case .place(let second) = result.screens[0].items[1] else {
         Issue.record("not a place item")

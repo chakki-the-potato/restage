@@ -1,15 +1,21 @@
+format: 2
 workspace: split
-screens:
-  - id: main
-    display: builtin
-    mode: desktop
-    anchor: safari
-    items:
-      - {type: app, app: safari, slot: left-half}
-      - {type: app, app: notion, slot: right-half}
+versions:
+  - configuration: L+H
+    editedAt: 2026-12-20T09:00:00Z
+    screens:
+      - kind: L
+        area: [1512, 982]
+        center: [756, 491]
+        mode: desktop
+        anchor: safari
+        items:
+          - {type: app, app: safari, cell: left-half}
+          - {type: app, app: notion, cell: right-half}
 
-  - id: side
-    display: external-1
-    mode: desktop
-    items:
-      - {type: app, app: iterm, slot: full}
+      - kind: H
+        area: [2560, 1440]
+        center: [2792, -229]
+        mode: desktop
+        items:
+          - {type: app, app: iterm, cell: full}

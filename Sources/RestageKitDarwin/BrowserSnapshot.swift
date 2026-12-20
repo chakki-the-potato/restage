@@ -5,10 +5,14 @@ import RestageKit
 public struct CapturedBrowserWindow: Sendable, Equatable {
     public let frame: CGRect
     public let tabs: [String]
+    public let isPrivate: Bool
+    public let profile: String?
 
-    public init(frame: CGRect, tabs: [String]) {
+    public init(frame: CGRect, tabs: [String], isPrivate: Bool = false, profile: String? = nil) {
         self.frame = frame
         self.tabs = tabs
+        self.isPrivate = isPrivate
+        self.profile = profile
     }
 }
 
@@ -16,11 +20,13 @@ public struct CapturedBrowserWindow: Sendable, Equatable {
 public enum BrowserSnapshot {
     public nonisolated static let defaultTolerance: CGFloat = 2
 
+    private nonisolated static let privateMode = "private"
+
     public static func windows(of app: AppID) throws -> [CapturedBrowserWindow] {
         let dialect = try BrowserDialect.forApp(app)
         let raw = try AppleScriptRunner.run(
             dialect.readWindowGeometryScript(), applicationName: dialect.applicationName)
-        return parse(raw)
+        return BrowserProfileWindows.withProfiles(parse(raw), dialect: dialect)
     }
 
     public nonisolated static func index(
@@ -42,7 +48,7 @@ public enum BrowserSnapshot {
     nonisolated static func parse(_ raw: String) -> [CapturedBrowserWindow] {
         raw.split(separator: "\n").compactMap { line in
             let fields = line.split(separator: "\t", omittingEmptySubsequences: false)
-            guard fields.count >= 4 else { return nil }
+            guard fields.count >= 5 else { return nil }
             let edges = fields.prefix(4).compactMap {
                 Double($0.trimmingCharacters(in: .whitespaces))
             }
@@ -50,7 +56,9 @@ public enum BrowserSnapshot {
             let frame = CGRect(
                 x: edges[0], y: edges[1],
                 width: edges[2] - edges[0], height: edges[3] - edges[1])
-            return CapturedBrowserWindow(frame: frame, tabs: fields.dropFirst(4).map(String.init))
+            return CapturedBrowserWindow(
+                frame: frame, tabs: fields.dropFirst(5).map(String.init),
+                isPrivate: fields[4] == privateMode)
         }
     }
 }

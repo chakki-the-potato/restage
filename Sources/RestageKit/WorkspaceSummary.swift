@@ -21,19 +21,19 @@ public struct WorkspaceSummary: Sendable, Equatable {
         self.itemCount = itemCount
     }
 
-    public init(config: WorkspaceConfig) {
-        apps = Self.apps(in: config)
-        shape = config.screens.first.map(Self.shape(of:)) ?? .mixed
-        screenCount = config.screens.count
-        itemCount = config.screens.reduce(0) { $0 + $1.items.count }
+    public init(version: LayoutVersion) {
+        apps = Self.apps(in: version)
+        shape = version.screens.first { !$0.items.isEmpty }.map(Self.shape(of:)) ?? .mixed
+        screenCount = version.screens.count
+        itemCount = version.itemCount
     }
 
-    private static func apps(in config: WorkspaceConfig) -> [AppID] {
+    private static func apps(in version: LayoutVersion) -> [AppID] {
         var seen: Set<AppID> = []
-        return config.screens.flatMap(\.items).map(\.appID).filter { seen.insert($0).inserted }
+        return version.screens.flatMap(\.items).map(\.appID).filter { seen.insert($0).inserted }
     }
 
-    private static func shape(of screen: ScreenConfig) -> LayoutShape {
+    private static func shape(of screen: VersionScreen) -> LayoutShape {
         if screen.mode == .fullscreen { return .fullScreen }
 
         let slots = Set(screen.items.compactMap(\.slot))

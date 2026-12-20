@@ -2,76 +2,50 @@ import CoreGraphics
 
 public enum WorkspaceResolver {
     public static func resolve(
-        _ config: WorkspaceConfig, displays: DisplayList
+        _ version: LayoutVersion, workspace: String, displays: DisplayList
     ) -> ResolvedWorkspace {
+        let pairs: [ScreenPair] = ScreenMatcher.pairs(saved: version.screens, current: displays.screens)
         var plans: [ScreenPlan] = []
         var skipped: [SkippedScreen] = []
 
-        for screen in config.screens {
-            guard let display = display(for: screen.display, in: displays) else {
-                switch screen.whenMissing {
-                case .skip:
-                    skipped.append(SkippedScreen(
-                        id: screen.id, reason: reason(forMissing: screen.display)))
-                case .fullscreen:
-                    plans.append(plan(for: screen, on: displays.primary, mode: .fullscreen))
-                }
+        for (index, (screen, name)) in zip(version.screens, version.screenNames).enumerated() {
+            guard let pair = pairs.first(where: { $0.saved == index }) else {
+                skipped.append(SkippedScreen(
+                    id: name.id, reason: L10n.string("error.display.screen_missing", name.id)))
                 continue
             }
-            plans.append(plan(for: screen, on: display))
+            guard !screen.items.isEmpty else { continue }
+            plans.append(plan(for: screen, id: name.id, on: displays.screens[pair.current].display))
         }
 
-        return ResolvedWorkspace(workspace: config.workspace, screens: plans, skipped: skipped)
+        return ResolvedWorkspace(
+            workspace: workspace, configuration: version.configuration, screens: plans,
+            skipped: skipped)
     }
 
     private static func plan(
-        for screen: ScreenConfig, on display: DisplayInfo, mode: ScreenMode? = nil
+        for screen: VersionScreen, id: String, on display: DisplayInfo
     ) -> ScreenPlan {
-        let items = screen.items.map { item -> PlannedItem in
+        let items = screen.items.compactMap { item -> PlannedItem? in
             switch item {
             case .app(let app):
-                let target = SlotGeometry.frame(
-                    for: app.slot, in: display.visibleFrame, primaryMaxY: display.primaryMaxY)
+                guard let target = WindowGeometry.target(
+                    slot: app.slot, frame: app.frame, in: display) else { return nil }
                 return .place(Placement(
                     app: app.app, slot: app.slot, target: target,
                     selector: WindowSelector(titleContains: app.windowTitleHint),
                     open: app.open, fullscreen: app.fullscreen))
             case .browser(let browser):
-                let target = browser.slot.map {
-                    SlotGeometry.frame(
-                        for: $0, in: display.visibleFrame, primaryMaxY: display.primaryMaxY)
-                }
                 return .tabs(TabPlan(
                     app: browser.app, window: browser.window, slot: browser.slot,
-                    target: target, tabs: browser.tabs.map(URLNormalizer.normalize),
-                    fullscreen: browser.fullscreen))
+                    target: WindowGeometry.target(
+                        slot: browser.slot, frame: browser.frame, in: display),
+                    tabs: browser.tabs.map(URLNormalizer.normalize),
+                    fullscreen: browser.fullscreen, profile: browser.profile))
             }
         }
 
         return ScreenPlan(
-            id: screen.id, display: display, mode: mode ?? screen.mode,
-            anchor: screen.anchor, items: items)
-    }
-
-    private static func display(
-        for selector: DisplaySelector, in displays: DisplayList
-    ) -> DisplayInfo? {
-        switch selector {
-        case .builtin, .any:
-            return displays.primary
-        case .external(let index):
-            let position = index - 1
-            guard displays.externals.indices.contains(position) else { return nil }
-            return displays.externals[position]
-        }
-    }
-
-    private static func reason(forMissing selector: DisplaySelector) -> String {
-        switch selector {
-        case .builtin, .any:
-            return L10n.string("error.display.no_primary")
-        case .external(let index):
-            return L10n.string("error.display.external_missing", index)
-        }
+            id: id, display: display, mode: screen.mode, anchor: screen.anchor, items: items)
     }
 }

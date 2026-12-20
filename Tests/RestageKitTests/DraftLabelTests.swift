@@ -1,8 +1,15 @@
+import CoreGraphics
 import Testing
 @testable import RestageKit
 
 private func draft(_ items: [ItemDraft]) -> WorkspaceDraft {
-    WorkspaceDraft(name: "w", screens: [ScreenDraft(id: "main", display: .builtin, items: items)])
+    WorkspaceDraft(
+        name: "w",
+        screens: [
+            ScreenDraft(
+                kind: .laptop, area: CGSize(width: 1512, height: 982),
+                center: CGPoint(x: 756, y: 491), items: items),
+        ])
 }
 
 private func labels(_ items: [ItemDraft]) -> [String] {

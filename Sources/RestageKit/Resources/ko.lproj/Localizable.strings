@@ -38,7 +38,7 @@
 "dialog.rename.title" = "이름 바꾸기";
 "dialog.rename.body" = "'%@'의 새 이름을 정하세요.";
 "dialog.delete.title" = "'%@'을 삭제할까요?";
-"dialog.delete.body" = "휴지통으로 보냅니다. 필요하면 거기서 되돌릴 수 있습니다.";
+"dialog.delete.body" = "모든 버전과 단축키를 지웁니다. 열려 있는 창과 탭은 그대로 둡니다. 파일은 휴지통으로 보내므로 거기서 되돌릴 수 있습니다.";
 "dialog.edit.title" = "'%@' 편집";
 
 "update.current.title" = "최신 버전입니다";
@@ -70,6 +70,9 @@
 "slot.q2" = "우상";
 "slot.q3" = "좌하";
 "slot.q4" = "우하";
+"slot.third_1" = "왼쪽 1/3";
+"slot.third_2" = "가운데 1/3";
+"slot.third_3" = "오른쪽 1/3";
 "slot.centered" = "가운데";
 "placement.fullscreen" = "전체 화면";
 "placement.keep_size" = "크기 유지";
@@ -92,15 +95,24 @@
 "error.engine.ax_disabled" = "AX API가 비활성 상태입니다 (kAXErrorAPIDisabled). 접근성 권한을 확인하세요.";
 "error.engine.browser_without_tab_control" = "%@은 탭 제어를 지원하지 않습니다. 창 배치는 되지만 tabs는 열 수 없습니다.";
 "error.engine.not_a_browser" = "%@은 브라우저가 아닙니다. type을 app으로 바꾸세요.";
+"error.engine.browser_profile_missing" = "저장된 프로필 %1$@이(가) %2$@에 더 이상 없습니다. 다른 프로필로 열지 않았습니다.";
+"error.engine.browser_profiles_unreadable" = "%1$@의 프로필을 읽을 수 없습니다: %2$@";
+"error.engine.browser_profile_open_failed" = "%2$@의 프로필 %1$@에서 창을 열 수 없습니다: %3$@";
+"error.profiles.no_data_folder" = "이 브라우저가 프로필을 어디에 두는지 알 수 없습니다";
 
 "error.config.file_not_found" = "config 파일을 찾을 수 없습니다: %@";
 "error.config.unreadable" = "config 파일을 읽을 수 없습니다: %1$@ — %2$@";
 "error.config.malformed" = "config 형식이 올바르지 않습니다. %@";
 "error.config.unknown_item_type" = "알 수 없는 항목 type입니다: %@. 가능한 값: app, browser";
-"error.config.invalid_display" = "알 수 없는 display입니다: %@. 가능한 값: builtin, any, external-1 이상";
-"error.config.empty_screens" = "screens가 비어 있습니다. 화면을 하나 이상 선언하세요";
-"error.config.empty_items" = "화면 '%@'의 items가 비어 있습니다";
-"error.config.duplicate_screen_id" = "화면 id가 중복됩니다: %@";
+"error.config.empty_screens" = "%@ 배치에 화면이 없습니다";
+"error.config.empty_items" = "%@ 배치에 항목이 없습니다";
+"error.config.outdated_format" = "이전 restage로 저장된 파일입니다. 앱을 열어 두고 다시 저장해 주세요.";
+"error.config.empty_versions" = "versions가 비어 있습니다. 먼저 배치를 저장하세요";
+"error.config.invalid_configuration" = "알 수 없는 화면 구성입니다: %@. L, H, V를 이 순서로 +로 이어 쓰세요. 예: L+H+V";
+"error.config.invalid_date" = "날짜 형식이 올바르지 않습니다: %@. 2026-12-20T09:00:00Z 같은 형식을 쓰세요";
+"error.config.wrong_number_count" = "%1$@에는 숫자가 %2$d개 필요합니다";
+"error.config.configuration_mismatch" = "배치에는 %1$@로 적혀 있지만 화면은 %2$@입니다";
+"error.config.duplicate_configuration" = "%@ 배치가 두 개 있습니다";
 "error.config.anchor_not_in_items" = "화면 '%1$@'의 anchor '%2$@'가 그 화면의 items에 없습니다";
 "error.config.directory_not_found" = "워크스페이스 디렉토리가 없습니다: %1$@\nmkdir -p %1$@ 로 만들고 <이름>.yaml 파일을 두세요";
 "error.config.invalid_hotkey" = "hotkey 형식이 올바르지 않습니다: '%1$@'. %2$@";
@@ -118,8 +130,6 @@
 "error.hotkey.unknown_modifier" = "알 수 없는 수식키입니다: %@. 가능한 값: cmd, ctrl, alt, shift";
 "error.hotkey.unknown_key" = "알 수 없는 키입니다: %@. 가능한 값: 0-9, a-z, f1-f12, space, return, tab, escape";
 
-"error.display.no_primary" = "주 디스플레이를 찾을 수 없습니다";
-"error.display.external_missing" = "외장 디스플레이 %d번이 연결되어 있지 않습니다";
 
 "error.window.unsupported_handle" = "지원하지 않는 WindowHandle 구현";
 "error.applescript.compile_failed" = "AppleScript 컴파일 실패: %@";
@@ -128,6 +138,8 @@
 "error.tabs.empty" = "탭이 비어 있습니다";
 "error.tabs.no_new_window" = "새 창이 나타나지 않았습니다";
 "error.tabs.window_not_found" = "창을 찾을 수 없습니다";
+"error.state.unreadable" = "restage 상태 파일을 읽을 수 없습니다: %1$@ — %2$@";
+"error.state.unwritable" = "restage 상태 파일을 저장할 수 없습니다: %1$@ — %2$@";
 "error.fullscreen.unsupported" = "전체화면을 지원하지 않는 창입니다";
 "error.fullscreen.not_completed" = "전체화면 전환이 완료되지 않았습니다";
 "error.fullscreen.rejected" = "macOS가 전체화면 전환을 받아들이지 않았습니다";
@@ -150,6 +162,8 @@
 "outcome.tabs_added_with_placement" = "탭 %1$d개 추가. %2$@";
 "outcome.tabs_all_open" = "탭 %d개 모두 이미 열려 있음";
 "outcome.tabs_added" = "탭 %d개 추가";
+"outcome.tabs_open_elsewhere" = "탭 %d개 모두 다른 창에 이미 열려 있음";
+"outcome.tabs_moved" = "탭 %d개를 이 창으로 옮김";
 
 "common.ok" = "확인";
 "common.cancel" = "취소";
@@ -172,6 +186,7 @@
 "error.hotkey.conflict" = "단축키 %@를 등록하지 못했습니다. 다른 앱이 쓰고 있거나 중복입니다";
 
 "error.display.unavailable" = "디스플레이 정보를 조회할 수 없습니다";
+"error.display.screen_missing" = "화면 %@이 연결되어 있지 않습니다";
 
 "error.update.bad_current" = "현재 버전을 읽지 못했습니다: %@";
 "error.update.bad_url" = "주소가 올바르지 않습니다";
@@ -229,9 +244,6 @@
 "new.no_windows.body" = "열린 창이 없습니다. 앱을 배치한 뒤 다시 시도하세요.";
 "new.contents_title" = "'%@'에 담을 내용";
 "new.save_failed" = "저장하지 못했습니다";
-"new.exists.title" = "'%@'이 이미 있습니다";
-"new.exists.body" = "덮어쓰면 기존 내용은 사라집니다.";
-"new.exists.confirm" = "덮어쓰기";
 "new.note.by_order_windows" = "창 %1$d개는 제목이 같아 순서대로 자리를 잡습니다 (%2$@).";
 "new.note.browser_no_urls" = "%@는 시작 페이지뿐입니다. 주소 수를 눌러 넣으세요.";
 "new.note.tabs_unreadable" = "%@의 탭은 읽지 못해 창 위치만 담았습니다.";
@@ -265,14 +277,17 @@
 "new.uncertainty_hint" = "%@ 번호를 눌러 직접 고르세요.";
 "new.no_such_item" = "%d번 항목이 없습니다";
 "new.nothing_to_save" = "담긴 항목이 없어 저장하지 않았습니다";
-"new.overwrite_confirm" = "%@가 이미 있습니다. 덮어쓸까요?";
 "new.not_saved" = "저장하지 않았습니다";
 "new.saved" = "저장했습니다: %@";
 "new.run_hint" = "실행하려면: restage open %@";
 
 "draft.added_by_hand" = "직접 추가";
-"screen.primary" = "주 모니터";
-"screen.monitor" = "모니터 %d";
+"screen.laptop" = "내장 화면";
+"screen.laptop.numbered" = "내장 화면 %d";
+"screen.horizontal" = "가로 모니터";
+"screen.horizontal.numbered" = "가로 모니터 %d";
+"screen.vertical" = "세로 모니터";
+"screen.vertical.numbered" = "세로 모니터 %d";
 "draft.keep_count" = "%d개 담기";
 "draft.hide_others" = "다른 앱 숨기기";
 "draft.select_all" = "전체 선택";
@@ -322,3 +337,76 @@
 "close.remaining.body" = "다음은 닫힌 것을 확인하지 못했습니다. 앱이 저장 여부를 묻고 있거나, 아직 종료 중일 수 있습니다.\n\n%@";
 
 "cli.usage" = "restage — 워크스페이스 복원 도구\n\n사용법:\n  restage new <name>\n  restage open <name|path>\n  restage list\n  restage menubar\n  restage probe [--slot <slot>] [--app <name>] [--fullscreen] [--cold]\n\nnew:\n  지금 열린 창 배치를 읽어 워크스페이스를 만듭니다\n  보여주는 목록을 고친 뒤 Enter를 누르면 저장됩니다\n\nopen 옵션:\n  <name|path>     워크스페이스 이름 또는 config 파일 경로\n                  이름은 ~/.config/restage/<이름>.yaml 에서 찾습니다\n\nmenubar:\n  메뉴바에 아이콘을 띄우고 워크스페이스를 클릭해 실행합니다\n  종료하려면 메뉴에서 종료를 누르세요\n\nprobe 옵션:\n  --slot <slot>   배치할 위치. 기본값 left-half\n  --app <name>    단일 앱만 검증. 기본값은 실행 중인 앱 전부\n  --fullscreen    배치 후 전체화면 전환까지 검증\n  --cold          콜드 스타트까지 검증. 대상 앱을 강제 종료하므로 --app이 필요하고\n                  실행 전에 확인을 받는다";
+
+"run.no_version.title" = "이 화면 구성의 배치가 없습니다.";
+"run.no_version.body" = "지금 화면을 저장해 주세요.";
+"save.replace.title" = "'%1$@'에는 이 화면 구성(%2$@)의 배치가 이미 있습니다";
+"save.replace.body" = "저장하면 이 배치를 바꿉니다. 다른 화면 구성의 배치는 그대로 둡니다.";
+"save.replace.confirm" = "바꾸기";
+"save.replace_confirm" = "'%1$@'에는 이 화면 구성(%2$@)의 배치가 이미 있습니다. 바꿀까요?";
+"error.file.existing_unreadable" = "저장된 파일을 읽을 수 없어 저장하지 않았습니다: %1$@\n%2$@";
+"chip.manual" = "%@에서 직접 저장한 배치";
+"chip.auto" = "%1$@, %2$@ 배치로 만든 자동 버전";
+"chip.lid_closed" = "덮개 닫힌 %1$@, %2$@ 배치로 만든 배치";
+"chip.current" = "지금 화면 구성입니다. 누르면 실행합니다.";
+"chip.other" = "누르면 배치를 봅니다. 편집하려면 오른쪽 클릭하세요.";
+"preview.title" = "'%1$@'의 %2$@ 배치";
+"cli.list.auto" = "%@ (자동)";
+"chip.update" = "현재 배치로 업데이트";
+"checklist.update_title" = "'%@'을(를) 현재 배치로 업데이트";
+"checklist.pick_windows" = "넣을 창과 탭을 고르세요.";
+"checklist.waiting" = "화면이 바뀌는 중입니다. 안정되면 저장할 수 있습니다.";
+"checklist.mark.minimized" = "최소화됨";
+"checklist.mark.hidden" = "숨김";
+"checklist.mark.closed" = "닫혀 있음";
+"save.display_changed" = "화면 구성이 바뀌어 저장하지 않았습니다.";
+"save.remove_elsewhere.title" = "다른 버전에서도 %@을(를) 뺄까요?";
+"save.remove_elsewhere.body" = "이 버전에서는 뺐습니다. 다른 화면 구성의 버전에는 아직 있습니다.";
+"save.remove_elsewhere.this_only" = "이 버전만";
+"save.remove_elsewhere.all" = "다른 버전에서도 빼기";
+"save.remove_elsewhere_confirm" = "이 버전에서 %@을(를) 뺐습니다. 다른 버전에서도 뺄까요?";
+"common.close" = "닫기";
+"chip.edit" = "편집";
+"chip.delete" = "버전 지우기…";
+"delete.running" = "실행 중인 세팅입니다. 끝난 뒤 다시 해 주세요.";
+"delete_version.missing" = "%@에 직접 저장한 버전이 없습니다.";
+"delete_version.last.title" = "'%@'에는 이 버전뿐입니다";
+"delete_version.last.body" = "세팅에는 버전이 하나 이상 있어야 합니다. 지우려면 세팅을 지워 주세요.";
+"delete_version.title" = "'%2$@'의 %1$@ 버전을 지울까요?";
+"delete_version.confirm" = "버전 지우기";
+"delete_version.becomes_auto" = "%1$@ 자리는 %2$@ 배치로 만든 자동 버전이 됩니다.";
+"delete_version.becomes_lid_closed" = "%1$@ 자리는 %2$@ 배치로 만든 덮개 닫힘 배치로 돌아갑니다.";
+"delete_version.becomes_empty" = "%@ 자리는 비게 됩니다.";
+"delete_version.rebuilt" = "%1$@은(는) %2$@ 배치로 다시 만들어집니다.";
+"delete_version.vanished" = "%@도 배치가 없어집니다.";
+"version_editor.hint" = "창을 드래그해 옮기세요. 빼려면 오른쪽 클릭하세요.";
+"version_editor.snap" = "칸에 맞추기";
+"version_editor.remove" = "빼기";
+"version_editor.done" = "완료";
+"run.locked" = "화면 잠금을 풀고 다시 실행해 주세요.";
+"run.no_version.save" = "지금 저장";
+"run.busy" = "실행 중인 세팅입니다. 끝난 뒤 다시 해 주세요.";
+"run.done" = "완료했습니다.";
+"run.stopped.failures" = "실패한 항목이 있습니다.";
+"run.stopped.session" = "화면이 잠기거나 잠자기에 들어가 멈췄습니다.";
+"run.use_as_is" = "이대로 쓰기";
+"run.waiting_for_displays" = "화면이 바뀌었습니다. 안정되면 다시 실행합니다.";
+"run.mark.constrained" = "크기 제한";
+"run.mark.other_desktop" = "다른 데스크탑";
+"run.mark.full_screen" = "전체화면";
+"run.mark.failed" = "실패";
+"card.auto_arrange" = "화면이 바뀌면 자동 배치";
+"card.auto_arrange.help" = "화면이 바뀐 뒤 5초 동안 그대로면 열려 있는 창을 이 세팅의 새 화면 구성 배치로 옮깁니다. 켤 수 있는 세팅은 하나뿐입니다.";
+"card.auto_arranged" = "창을 자동으로 옮겼습니다.";
+"auto_arrange.undo" = "되돌리기";
+"auto_arrange.apply" = "적용";
+"auto_arrange.done.title" = "'%@' 배치를 적용했습니다";
+"auto_arrange.done.body" = "열려 있는 창을 이 화면 구성의 배치로 옮겼습니다. 10분 동안 되돌릴 수 있습니다.";
+"auto_arrange.ask.title" = "'%@' 배치를 적용할까요?";
+"auto_arrange.ask.body" = "화면 구성이 %@(으)로 바뀌었습니다. 이미 열려 있는 창만 옮깁니다.";
+"auto_arrange.ask.restore_body" = "%@ 화면에서 자리를 벗어난 창이 있습니다. 이미 열려 있는 창만 제자리로 옮깁니다.";
+"auto_arrange.tabs_unreadable" = "%@의 탭을 읽지 못했습니다: %@";
+"auto_arrange.restored.title" = "'%@' 창을 제자리로 돌려놓았습니다";
+"auto_arrange.restored.body" = "macOS가 옮긴 창을 원래 자리로 돌려놓았습니다.";
+"dialog.delete.auto_arrange_moves" = "자동 배치는 '%@'(으)로 넘어갑니다.";
+"dialog.delete.auto_arrange_off" = "넘겨받을 세팅이 없어 자동 배치가 꺼집니다.";

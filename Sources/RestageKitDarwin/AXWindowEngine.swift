@@ -21,9 +21,19 @@ public struct AXWindowEngine: WindowEngine {
         _ handle: ProcessHandle, selector: WindowSelector, timeout: Duration,
         mayFollowOtherSpaces: Bool = false, claim: Bool = true
     ) async throws -> WindowHandle {
+        try await waitForWindow(
+            handle, selector: selector, timeout: timeout,
+            mayFollowOtherSpaces: mayFollowOtherSpaces, claim: claim, preferring: nil)
+    }
+
+    public func waitForWindow(
+        _ handle: ProcessHandle, selector: WindowSelector, timeout: Duration,
+        mayFollowOtherSpaces: Bool = false, claim: Bool = true, preferring remembered: Int?
+    ) async throws -> WindowHandle {
         try await WindowWaiter.wait(
             pid: handle.pid, timeout: timeout, selector: selector,
-            mayFollowOtherSpaces: mayFollowOtherSpaces, claims: claim ? claims : nil)
+            mayFollowOtherSpaces: mayFollowOtherSpaces, claims: claim ? claims : nil,
+            preferring: remembered)
     }
 
     public func claim(pid: Int32, matching target: CGRect) {
@@ -36,25 +46,26 @@ public struct AXWindowEngine: WindowEngine {
     }
 
     public func place(
-        _ window: WindowHandle, slot: Slot, display: DisplayInfo
+        _ window: WindowHandle, target: CGRect, display: DisplayInfo
     ) async -> PlacementResult {
         guard let axWindow = window as? AXWindow else {
             return .failed(expected: .zero, actual: nil, reason: L10n.string("error.window.unsupported_handle"))
         }
-        let target = SlotGeometry.frame(
-            for: slot, in: display.visibleFrame, primaryMaxY: display.primaryMaxY)
-        let result = await placeOnce(axWindow, target: target)
+        let result = await placeOnce(axWindow, target: target, bounds: display.axBounds)
 
         guard case .failed = result, axWindow.isStale else { return result }
         guard let fresh = try? await WindowWaiter.wait(
             pid: axWindow.pid, timeout: Self.staleRetryTimeout, claims: claims)
         else { return result }
-        return await placeOnce(fresh, target: target)
+        return await placeOnce(fresh, target: target, bounds: display.axBounds)
     }
 
-    private func placeOnce(_ window: AXWindow, target: CGRect) async -> PlacementResult {
+    private func placeOnce(
+        _ window: AXWindow, target: CGRect, bounds: CGRect
+    ) async -> PlacementResult {
         await WindowWaiter.prepareForDesktopPlacement(window)
-        return await WindowPlacer.place(window, target: target)
+        return await WindowPlacer.keepInside(
+            window, after: WindowPlacer.place(window, target: target), bounds: bounds)
     }
 
     public func fullscreen(_ window: WindowHandle) async -> PlacementResult {

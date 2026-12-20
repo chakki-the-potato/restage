@@ -27,12 +27,21 @@ public enum AppLauncher {
 
     public static func runningApplications(bundleID: String) -> [NSRunningApplication] {
         NSWorkspace.shared.runningApplications
-            .filter { $0.bundleIdentifier == bundleID && !$0.isTerminated }
+            .filter { !$0.isTerminated && belongs($0, to: bundleID) }
             .sorted { $0.processIdentifier < $1.processIdentifier }
     }
 
     public static func runningApplication(bundleID: String) -> NSRunningApplication? {
-        runningApplications(bundleID: bundleID).first
+        let running: [NSRunningApplication] = runningApplications(bundleID: bundleID)
+        guard let owner = running.first(where: { $0.bundleIdentifier == bundleID }) else {
+            return running.first
+        }
+        guard owner.activationPolicy != .regular else { return owner }
+        return running.first { $0.bundleIdentifier != bundleID } ?? owner
+    }
+
+    private static func belongs(_ app: NSRunningApplication, to bundleID: String) -> Bool {
+        app.bundleIdentifier == bundleID || RunningAppOwner.owner(of: app)?.bundleID == bundleID
     }
 
     public static func isRunning(bundleID: String) -> Bool {

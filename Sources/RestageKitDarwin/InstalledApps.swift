@@ -5,11 +5,13 @@ public struct InstalledApp: Sendable, Equatable {
     public let name: String
     public let bundleID: String
     public let fileName: String
+    public let path: String
 
-    public init(name: String, bundleID: String, fileName: String) {
+    public init(name: String, bundleID: String, fileName: String, path: String) {
         self.name = name
         self.bundleID = bundleID
         self.fileName = fileName
+        self.path = path
     }
 }
 
@@ -73,6 +75,13 @@ public enum InstalledApps {
 
     public static func displayName(bundleID: String) -> String? {
         all().first { $0.bundleID == bundleID }?.name
+    }
+
+    public static func owner(ofBundlePath path: String) -> InstalledApp? {
+        let apps: [InstalledApp] = all()
+        guard let ownerPath = AppOwnership.owner(
+            ofBundlePath: path, installedPaths: apps.map(\.path)) else { return nil }
+        return apps.first { $0.path == ownerPath }
     }
 
     public static func suggestions(for name: String) -> [String] {
@@ -170,6 +179,7 @@ public enum InstalledApps {
         guard let bundle = Bundle(path: path), let id = bundle.bundleIdentifier else { return nil }
         let fileName = String((path as NSString).lastPathComponent.dropLast(".app".count))
         return InstalledApp(
-            name: fileManager.displayName(atPath: path), bundleID: id, fileName: fileName)
+            name: fileManager.displayName(atPath: path), bundleID: id, fileName: fileName,
+            path: path)
     }
 }

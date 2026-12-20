@@ -27,7 +27,7 @@ public enum OtherAppsHider {
         let wanted = Set(targets(
             running: running.map {
                 RunningApp(
-                    bundleID: $0.bundleIdentifier ?? "",
+                    bundleID: RunningAppOwner.bundleID(of: $0) ?? "",
                     isRegular: $0.activationPolicy == .regular,
                     isHidden: $0.isHidden,
                     pid: $0.processIdentifier)
@@ -35,7 +35,7 @@ public enum OtherAppsHider {
             keeping: keeping,
             selfPID: ProcessInfo.processInfo.processIdentifier))
 
-        let asked = running.filter { wanted.contains($0.bundleIdentifier ?? "") }
+        let asked = running.filter { wanted.contains(RunningAppOwner.bundleID(of: $0) ?? "") }
         guard !asked.isEmpty else { return [] }
 
         for app in asked { app.hide() }

@@ -26,13 +26,19 @@ Every time you sit down to work you open the same apps and drag the same windows
 into the same corners. Write it down once instead.
 
 ```yaml
+format: 2
 workspace: dev
 hotkey: "ctrl+alt+cmd+1"
-screens:
-  - id: main
-    items:
-      - {type: app, app: cursor, slot: left-half}
-      - {type: app, app: iterm,  slot: right-half}
+versions:
+  - configuration: L
+    editedAt: 2026-12-20T09:00:00Z
+    screens:
+      - kind: L
+        area: [1512, 982]
+        center: [756, 491]
+        items:
+          - {type: app, app: cursor, cell: left-half}
+          - {type: app, app: iterm,  cell: right-half}
 ```
 
 ```console
@@ -102,10 +108,10 @@ It reads what you have open and shows it back to you:
 ```
 Read the current window layout.
 
-  main
+  Built-in display
     1. Safari · Docs        Left half    2 tabs
     2. Safari · Mail        Right half
-  external-1
+  Landscape monitor
     3. iTerm                Bottom left? [another desktop]
 
   ? means the position is ambiguous. Press its number to choose one yourself.
@@ -113,8 +119,55 @@ Read the current window layout.
 ```
 
 Press Enter and `~/.config/restage/dev.yaml` is written. From then on `restage
-open dev` brings it back. The menu bar's **New from Current Layout** does the
-same thing with checkboxes and dropdowns.
+open dev` brings it back.
+
+A workspace keeps one layout per display setup: how many screens are on and
+what kind each is (the built-in display `L`, a landscape monitor `H`, a portrait
+monitor `V`). Saving stores the layout under the setup you have now and keeps
+the layouts saved for other setups. A save on a setup that includes the
+built-in display also covers every smaller setup you get by unplugging
+monitors: save at `L+H+V` and `L+H`, `L+V` and `L` work too. These auto
+layouts are worked out when the file is read and are never written to it, and
+a layout you saved yourself always wins over them. Windows from an unplugged
+monitor go to the widest remaining screen of the same kind, then the widest
+monitor, then the built-in display, and keep their position on the screen.
+With the lid closed and no layout saved for that setup, restage uses the open
+lid layout with the built-in display's windows moved to the widest landscape
+monitor (or, with a single landscape monitor and nothing else, the `L` layout).
+Running picks the layout for the current setup. When there is none, restage
+says so and asks you to save the current screens. Each card shows a chip per
+layout; the chip for the current setup runs it, and any other chip shows what
+it holds. `restage list` lists the setups each workspace covers and marks the
+auto ones. You are asked
+before a save replaces a layout only when this setup already has one.
+
+The menu bar's **New from Current Layout** shows the windows as a checklist, with
+a checkbox per browser tab. On a setup with no layout of its own yet everything
+starts checked; saving again starts with only what that layout holds checked.
+Minimized windows and windows of hidden apps are listed too, checked only when
+the layout already holds them, and they keep their saved place. Windows on
+another desktop and full screen windows carry a mark. Items of the layout that
+are closed now show as Closed, checked, and keep their place if you leave them
+checked. Private windows of Chrome-family browsers are left out; Safari's are
+not told apart. Right-click the current setup's chip and choose **Update with
+current layout** to get the same list for that layout. An app added on a re-save
+is added to the other layouts you saved yourself, on the same kind of screen;
+an app removed is removed from this layout only unless you choose to remove it
+everywhere. If the screens change while the list is open, Save waits until they
+settle for 5 seconds; if the setup is different by then, the list closes without
+saving. `restage new` starts from the same checked items.
+
+Right-click any chip and choose **Edit** to fix that layout by hand. Drag a
+window to another place or another screen and it keeps its size relative to the
+screen, or check **Snap to cells** to drop it into a half or a quarter.
+Right-click a window to remove it. New apps and windows come in only by saving
+or updating. Only **Done** with a change counts: editing an auto layout or the
+lid-closed layout saves it as your own layout for that setup, and the layout it
+came from stays as it was. **Delete Layout…** removes a layout you saved
+yourself; auto and lid-closed layouts can't be deleted. The confirmation says
+what takes its place and which other layouts are made again or go away.
+Deleting a workspace removes all its layouts and its shortcut and leaves open
+windows alone. Neither delete works while that workspace is running.
 
 <img src="docs/images/editor-light.png" width="460" alt="The editor listing windows, with duplicates numbered and a browser without addresses">
 
@@ -131,6 +184,27 @@ Close. An app whose windows are all checked quits; otherwise only the checked
 windows close. Apps with unsaved work still ask before closing, and nothing is
 force quit.
 
+**Arrange when screens change** is a switch on each card, and only one card has
+it on. When you plug in or unplug a screen, open or close the lid, and the
+screens stay put for 5 seconds, that setting moves the windows that are already
+open to its layout for the new screens. It launches nothing, opens no tabs and
+leaves minimized, hidden and full screen windows alone. If you used the setting
+in the last 12 hours it moves them right away; otherwise a notification asks
+"Apply the layout?" first, and a setting you never used does nothing. After a
+move, Undo stays on the notification and the card for 10 minutes, until the
+screens change again, or until any setting runs or saves. Nothing moves while
+the screen is locked or asleep, or in the first 30 seconds after restage starts.
+The first setting you create starts with the switch on.
+
+Automatic arrangement stays out of your way. Going back to the previous screens
+within a minute of a move, or plugging in a screen the setting has never seen
+(it learns screens when it runs, saves or applies), asks instead of moving.
+Turning mirroring on or off moves nothing. While a mouse button is held it
+waits until a second after you let go. Coming back within 12 hours to screens you
+left puts windows where they were when you left. If macOS piles windows onto one
+screen while the screens stay the same, they go back to their places without a
+new Undo.
+
 The gear holds Open at Login, Appearance, Cycle Shortcut, Check for Updates,
 Open Config Folder, and Quit.
 
@@ -143,53 +217,80 @@ Configs live in `~/.config/restage/<name>.yaml`. `examples/` has a single
 screen, browser tabs, and a dual monitor setup.
 
 ```yaml
+format: 2                 # required. files without it are from an older restage
 workspace: dev            # required. the workspace name
 hideOthers: false         # optional. hide apps not listed here when this runs
+autoArrange: false        # optional. move open windows when the screens change
+createdAt: 2026-12-20T09:00:00Z  # written when the setting is created
 hotkey: "ctrl+alt+cmd+1"  # optional. only works while the menu bar app runs
 
-screens:
-  - id: main              # required. it appears in the report
-    display: builtin      # builtin | external-N | any. defaults to any
-    mode: desktop         # desktop | fullscreen. defaults to desktop
-    anchor: cursor        # optional. the app to focus after this screen
-    items:
-      - {type: app, app: cursor, slot: left-half}
-      - {type: app, app: iterm,  slot: right-half}
+versions:
+  - configuration: L+H    # required. one layout per display setup
+    editedAt: 2026-12-20T09:00:00Z
+    uncheckedApps: [slack] # written on save. apps left unchecked, never added here from other versions
+    screens:
+      - kind: L           # L | H | V
+        area: [1512, 982] # the screen size in points
+        center: [756, 491]
+        mode: desktop     # desktop | fullscreen. defaults to desktop
+        anchor: cursor    # optional. the app to focus after this screen
+        items:
+          - {type: app, app: cursor, cell: left-half}
+          - {type: app, app: iterm,  cell: right-half}
+          - {type: app, app: notes,  frame: [0.1, 0.2, 0.6, 0.5]}
 
-  - id: web
-    display: external-1
-    items:
-      - type: browser
-        app: safari
-        window: existing  # existing | separate | shared. defaults to existing
-        slot: full        # optional. without it the window size is left alone
-        tabs:
-          - https://example.com
-          - https://example.org
+      - kind: H
+        area: [2560, 1440]
+        center: [2792, -229]
+        items:
+          - type: browser
+            app: safari
+            window: existing  # existing | separate | shared. defaults to existing
+            cell: full        # optional. without cell or frame the window size is left alone
+            tabs:
+              - https://example.com
+              - https://example.org
+
+  - configuration: L
+    editedAt: 2026-12-19T18:30:00Z
+    screens:
+      - kind: L
+        area: [1512, 982]
+        center: [756, 491]
+        items:
+          - {type: app, app: cursor, cell: full}
 ```
 
-**slot** — `full`, `left-half`, `right-half`, `top-half`, `bottom-half`,
-`q1`–`q4`, `centered`. The quadrants follow reading order: `q1` top left, `q2`
-top right, `q3` bottom left, `q4` bottom right. Omitted on `type: app` it means
-`full`; omitted on `type: browser` the window size is left alone.
+**configuration** — the display setup a layout belongs to: the kinds of the
+screens that are on, sorted `L`, `H`, `V` and joined by `+`, such as `L+H+V`,
+`H+V` or `L`. `L` is the built-in display; with the lid closed there is no `L`.
+An external screen is `H` when it is at least as wide as it is tall and `V`
+otherwise. Mirrored screens count as one. Each configuration appears once, and
+its `screens` must have exactly those kinds. Size in inches doesn't matter.
+The laptop screen pairs with the laptop screen, and external screens pair
+within each orientation: largest first (screens within 2% of each other count
+as the same size), then left to right and top to bottom. If the same-size
+groups differ between the saved and the current screens, that orientation pairs
+left to right and top to bottom only.
 
-**display** — `builtin` is the primary display. `external-N` sorts external
-displays by frame origin and takes the Nth, from 1. `any` behaves like `builtin`
-today.
+**area** and **center** — the screen size in points and its center in global
+points, recorded when the layout is saved.
 
-**whenMissing** — what to do when that display isn't connected. `skip` is the
-default: the screen is dropped and the reason reported, so its apps never open.
-`fullscreen` puts the screen on the primary display instead, with every item full
-screen, so macOS gives each one its own desktop rather than piling them on top of
-the layout that is already there. Saving a workspace writes `fullscreen` for
-external screens, because arriving with fewer monitors than you left with is the
-normal case.
+**cell** — `full`, `left-half`, `right-half`, `top-half`, `bottom-half`,
+`q1`–`q4`, `third-1`–`third-3`, `center`. The quadrants follow reading order:
+`q1` top left, `q2` top right, `q3` bottom left, `q4` bottom right. The thirds
+are columns from left to right. `center` keeps the size given by `frame`.
+Without `cell` and `frame`, `type: app` means `full` and `type: browser` leaves
+the window size alone.
 
-```yaml
-- id: wide
-  display: external-1
-  whenMissing: fullscreen
-```
+**frame** — `[x, y, width, height]` as fractions of the screen's usable area
+(without the menu bar and the Dock), measured from its top left corner. A window
+is saved with a `frame` when it is not within 3% of a cell, so it keeps its share
+of the screen on a screen of another size.
+
+A file saved by an older restage, without `format: 2`, shows as an error until
+you open the apps and save again under the same name. The old file goes to the
+backups.
 
 **hideOthers** — off unless you say otherwise. On, every visible app that the
 file does not list is hidden once the workspace has run, so what is left on
@@ -197,11 +298,19 @@ screen is what you declared. Nothing is quit and nothing is closed; the Finder
 and background agents are left alone, and a hidden app comes back the moment you
 click it. The report says how many were hidden and which.
 
+**autoArrange** — `true` on at most one setting: the one that rearranges open
+windows when the screens change (see The menu bar). Turning it on for one
+setting turns it off for the others. Deleting that setting hands it to the
+remaining setting with the earliest `createdAt`.
+
+**createdAt** — when the setting was first saved. It only decides which setting
+takes over `autoArrange`; settings without it come last.
+
 **Full screen** — choosing it sends that app to its own desktop, the same as
 "Enter Full Screen" in the window menu.
 
 ```yaml
-- {type: app, app: Cursor, slot: full, fullscreen: true}
+- {type: app, app: Cursor, cell: full, fullscreen: true}
 ```
 
 Full screen items are opened one at a time, in the order they are listed, so
@@ -223,8 +332,8 @@ windows.
 
 ```yaml
 items:
-  - {type: app, app: safari, slot: left-half,  title: Start Page}
-  - {type: app, app: safari, slot: right-half, title: Work}
+  - {type: app, app: safari, cell: left-half,  title: Start Page}
+  - {type: app, app: safari, cell: right-half, title: Work}
 ```
 
 **A project per window** — `open` names a folder for the app to open, and the
@@ -243,13 +352,28 @@ items:
   - {type: app, app: Cursor, open: ~/code/web,  fullscreen: true}
 ```
 
-**Browser windows** — `window: existing`, the default, adds the tabs to the
-front window when the browser was already running, and opens a fresh window
-when restage had to launch it. `separate` always gives the item a window of its
-own, reusing one whose first tab matches; `shared` always uses the front window.
+**Browser windows** — with `window: existing`, the default, or `separate`,
+every saved window of a browser is paired one to one with an open window of
+that browser, the pair sharing the most tabs first. Only the missing tabs are
+opened in the paired window, and a saved window that shares no tab gets a new
+window, unless all its tabs are already open elsewhere, in which case the row
+says so. Tabs that sit in another window stay where they are, because no
+supported browser can move a tab without losing its page. No tab is ever closed. `shared` uses the front window when the
+saved window has no pair. A saved `profile` keeps all of this inside that
+Chromium profile, and the row fails if the profile is gone.
 A window whose tabs are all empty — the start page a browser opens on launch —
 is reused rather than left behind, so launching a browser doesn't leave a stray
 blank window.
+
+A tab counts as already open when its address matches the saved one, ignoring
+`www.`, `http` versus `https`, a trailing `/`, the order of `?` parameters, extra
+parameters on the open tab, tracking parameters such as `utm_*`, `fbclid` and
+YouTube's `t`, and anything after `#` unless it is a route like `#/inbox`. When
+restage opens a tab that lands on another address, it remembers where it landed
+in `~/Library/Application Support/restage/state.json`, so the next run does not
+open it again. When restage launches the browser itself, it waits until the
+browser's windows and tabs stop changing for 3 seconds (30 seconds at most)
+before deciding which tabs are missing.
 
 **Backups** — before a workspace file is overwritten, given a new hotkey, or
 deleted, the previous version is copied to `~/.config/restage/.backups/`, and
@@ -288,8 +412,12 @@ can tell which is which, and **Web** adds a browser with the addresses you paste
 |---|---|
 | **Hover** | the shortcut chip gives way to Edit and More |
 | **Shortcut** | press the combination you want; only the `hotkey` line changes |
-| **While running** | the card says which app it's opening and how far along |
-| **On failure** | the reason and a Retry, right in the card |
+| **While running** | the card says which app it's opening and checks off each item |
+| **When done** | a clean run says so and the list goes away |
+| **On failure** | the list stays with each item's result, Retry and Use as is |
+| **Another setting** | pressing it mid-run stops the current run and starts that one |
+| **Screens change** | the run stops and starts over once the screens settle for 5 seconds |
+| **Lock or sleep** | the run stops and leaves Retry |
 | **Missing app** | drawn as a dashed placeholder with the reason underneath |
 
 **Cycle Shortcut** moves to the next workspace on one key, in the order the list
@@ -324,8 +452,8 @@ restage --help                # this list
 
 ```
 SCREEN   APP      RESULT            EXPECTED         ACTUAL           NOTE
-main     safari   placed            0,33 864x1027    0,33 864x1027
-main     notion   alreadySatisfied  864,33 864x1027  -                Already where it should be
+L        safari   placed            0,33 864x1027    0,33 864x1027
+L        notion   alreadySatisfied  864,33 864x1027  -                Already where it should be
 ```
 
 | Result | Meaning |
@@ -363,19 +491,13 @@ accessibility reports the attribute as unsettable, exposes no window buttons, an
 leaves its own View > Enter Full Screen menu item disabled. `fullscreen: true` on
 such a window is reported as `constrained` and the window is left as it is.
 
-**Windows on another desktop are reached by sending the view there.** Moving a
-window to another desktop works through neither the public nor the private API —
+**Windows on another desktop or in full screen are left where they are.** Moving
+a window to another desktop works through neither the public nor the private API —
 the window server's private functions were called directly to check, and they're
 silently ignored for other apps' windows. That's why tools like yabai ask you to
-partially disable SIP. What does work is sending the *view* to the Space the
-window is on. restage does that, places the window, and puts the view back where
-it started. No system setting is needed: none of the public ways of activating an
-app move the view at all, measured one by one in
-[findings](docs/findings.md#spaces).
-
-Sending the view uses a private window server call. If a macOS update takes it
-away, restage says why it couldn't reach the window and leaves it alone rather
-than guessing.
+partially disable SIP. A run doesn't switch your view to chase them either: such
+an item is marked "Other desktop" or "Full screen" and doesn't count as a failure.
+The measurements are in [findings](docs/findings.md#spaces).
 
 **Some apps enforce a minimum size.** Xcode won't go under 940 wide, KakaoTalk
 under 640 tall. Those are reported as `constrained`.

@@ -46,6 +46,17 @@ enum Prompt {
         return field.stringValue
     }
 
+    static func choose(
+        title: String, body: String, defaultTitle: String, otherTitle: String
+    ) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = body
+        alert.addButton(withTitle: defaultTitle)
+        alert.addButton(withTitle: otherTitle)
+        return alert.runModal() == .alertSecondButtonReturn
+    }
+
     enum Choice {
         case confirmed
         case alternate

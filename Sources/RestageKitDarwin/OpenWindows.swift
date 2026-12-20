@@ -81,23 +81,34 @@ public enum OpenWindows {
         where app.activationPolicy == .regular
             && !app.isTerminated
             && app.processIdentifier != selfPID {
-            guard let bundleID = app.bundleIdentifier else { continue }
-            let name = InstalledApps.displayName(bundleID: bundleID)
-                ?? app.localizedName ?? bundleID
-            result[app.processIdentifier] = AppInfo(name: name, bundleID: bundleID)
+            guard let identity = RunningAppOwner.identity(of: app) else { continue }
+            result[app.processIdentifier] = AppInfo(
+                name: identity.name, bundleID: identity.bundleID)
         }
         return result
     }
 
     private static func minimizedNumbers(of apps: [Int32: AppInfo]) -> Set<Int> {
-        var result: Set<Int> = []
-        for pid in apps.keys {
+        axWindowNumbers(of: Array(apps.keys)).minimized
+    }
+
+    struct AXWindowNumbers {
+        let listed: Set<Int>
+        let minimized: Set<Int>
+    }
+
+    static func axWindowNumbers(of pids: [Int32]) -> AXWindowNumbers {
+        var listed: Set<Int> = []
+        var minimized: Set<Int> = []
+        for pid in pids {
             let windows = (try? AXWindow.windows(ofPID: pid, timeout: messagingTimeout)) ?? []
-            for window in windows where window.isMinimized {
-                if let number = window.windowNumber { result.insert(number) }
+            for window in windows {
+                guard let number = window.windowNumber else { continue }
+                listed.insert(number)
+                if window.isMinimized { minimized.insert(number) }
             }
         }
-        return result
+        return AXWindowNumbers(listed: listed, minimized: minimized)
     }
 
     private static func isCurrent(spaces: [Int], map: SpaceMap?) -> Bool {

@@ -28,7 +28,15 @@ enum NewCommand {
         }
 
         let captured = WorkspaceCapture.capture(name: name, displays: displays)
-        var draft = captured.draft
+        let prefilled = SettingSaver.prefill(captured.draft)
+        let rows: [ChecklistRow]
+        do {
+            rows = try SettingSaver.checklist(for: prefilled)
+        } catch {
+            print(String(describing: error))
+            return 1
+        }
+        var draft = SaveChecklist.draft(from: rows, of: prefilled)
         printIntro(captured)
         return edit(&draft)
     }
@@ -86,9 +94,6 @@ enum NewCommand {
         if command.hasPrefix("-"), let number = Int(command.dropFirst()) {
             guard let position = position(number, in: draft) else { return warnRange(number) }
             let removed = draft.screens[position.screen].items.remove(at: position.item)
-            if draft.screens[position.screen].items.isEmpty {
-                draft.screens.remove(at: position.screen)
-            }
             print(L10n.string("new.removed", "\(removed.app)"))
             return
         }
@@ -176,15 +181,11 @@ enum NewCommand {
     }
 
     private static func askScreen(in draft: inout WorkspaceDraft) -> Int? {
-        if draft.screens.isEmpty {
-            draft.screens.append(ScreenDraft(id: "main", display: .builtin, items: []))
-            return 0
-        }
         if draft.screens.count == 1 { return 0 }
 
         print(L10n.string("new.which_screen"))
-        for (index, screen) in draft.screens.enumerated() {
-            print("  \(index + 1) \(screen.id)")
+        for (index, name) in draft.screenNames.enumerated() {
+            print("  \(index + 1) \(ScreenLabel.text(name))")
         }
         guard let raw = Console.ask(L10n.string("new.prompt.screen_number")),
               let choice = Int(raw.trimmingCharacters(in: .whitespaces)),
@@ -230,23 +231,18 @@ enum NewCommand {
             print(L10n.string("new.nothing_to_save"))
             return 1
         }
-        let path = "\(WorkspaceRegistry.defaultDirectory)/\(draft.name).yaml"
-
-        if FileManager.default.fileExists(atPath: path) {
-            guard Console.confirm(L10n.string("new.overwrite_confirm", path)) else {
-                print(L10n.string("new.not_saved"))
-                return 1
-            }
-        }
-
-        if let reason = WorkspaceFiles.save(draft) {
+        switch SettingSaver.save(draft, prompt: .console) {
+        case .kept:
+            print(L10n.string("new.not_saved"))
+            return 1
+        case .failed(let reason):
             print(reason)
             return 1
+        case .saved(let path):
+            print(L10n.string("new.saved", path))
+            print(L10n.string("new.run_hint", draft.name))
+            return 0
         }
-
-        print(L10n.string("new.saved", path))
-        print(L10n.string("new.run_hint", draft.name))
-        return 0
     }
 
 }

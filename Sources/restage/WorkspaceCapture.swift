@@ -28,32 +28,29 @@ enum WorkspaceCapture {
         })
 
         var tabsByApp: [String: [CapturedBrowserWindow]] = [:]
-        var itemsByScreen: [String: [ItemDraft]] = [:]
-        var order: [DisplaySelector] = []
+        var itemsByScreen: [Int: [ItemDraft]] = [:]
         var withoutTabs: [String: String] = [:]
         var withoutURLs: [String] = []
 
         for (position, window) in windows.enumerated() {
-            let selector = displays.selector(containing: window.frame)
-            guard let display = displays.info(for: selector) else { continue }
-            let key = screenID(for: selector)
-            if itemsByScreen[key] == nil {
-                itemsByScreen[key] = []
-                order.append(selector)
-            }
+            guard let index = displays.index(containing: window.frame)
+                    ?? displays.screens.indices.first else { continue }
+            let display = displays.screens[index].display
 
-            let match = SlotClassifier.classify(frame: window.frame, in: display)
-            let item = draft(
-                for: window, slot: match?.slot, overlap: match?.overlap,
+            guard let item = draft(
+                for: window, position: WindowGeometry.position(of: window.frame, in: display),
                 title: needsTitle.contains(position) ? WindowIdentity.stableTitle(window.title) : nil,
                 tabsByApp: &tabsByApp, withoutTabs: &withoutTabs, withoutURLs: &withoutURLs)
-            itemsByScreen[key]?.append(item)
+            else { continue }
+            itemsByScreen[index, default: []].append(item)
         }
 
-        let screens = order.sorted { rank($0) < rank($1) }.map { selector in
+        let screens = displays.screens.enumerated().map { index, screen in
             ScreenDraft(
-                id: screenID(for: selector), display: selector,
-                items: itemsByScreen[screenID(for: selector)] ?? [])
+                kind: screen.kind,
+                area: screen.frame.size,
+                center: CGPoint(x: screen.frame.midX, y: screen.frame.midY),
+                items: itemsByScreen[index] ?? [])
         }
         return Result(
             draft: WorkspaceDraft(name: name, screens: screens),
@@ -66,16 +63,20 @@ enum WorkspaceCapture {
     }
 
     private static func draft(
-        for window: CapturedWindow, slot: Slot?, overlap: Double?, title: String?,
+        for window: CapturedWindow, position: WindowPosition, title: String?,
         tabsByApp: inout [String: [CapturedBrowserWindow]], withoutTabs: inout [String: String],
         withoutURLs: inout [String]
-    ) -> ItemDraft {
-        var asApp = ItemDraft.app(
-            window.appName, slot: slot ?? .full, title: title,
-            overlap: window.isFullScreen ? nil : overlap,
-            wasOnCurrentSpace: window.isOnCurrentSpace,
-            fullscreen: window.isFullScreen)
+    ) -> ItemDraft? {
+        let slot: Slot? = window.isFullScreen ? .full : position.slot
+        let frame: RatioFrame? = window.isFullScreen ? nil : position.frame
+        var asApp = ItemDraft(
+            app: window.appName, slot: slot, kind: .app(title: title),
+            wasOnCurrentSpace: window.isOnCurrentSpace, fullscreen: window.isFullScreen)
+        asApp.frame = frame
         asApp.sourceFrame = window.frame
+        asApp.sourceWindow = window.sourceWindow
+        asApp.isMinimized = window.isMinimized
+        asApp.isHidden = window.isHidden
         guard InstalledApps.isBrowser(bundleID: window.bundleID) else { return asApp }
 
         if tabsByApp[window.appName] == nil {
@@ -93,27 +94,18 @@ enum WorkspaceCapture {
                 ?? L10n.string("error.capture.window_not_in_browser", window.title)
             return asApp
         }
+        guard !entry.isPrivate else { return nil }
 
         let tabs = entry.tabs.filter(URLNormalizer.isSavable)
         if tabs.isEmpty { withoutURLs.append(window.appName) }
         var browser = ItemDraft.browser(
-            window.appName, slot: slot, tabs: tabs, overlap: overlap,
+            window.appName, slot: slot, tabs: tabs,
             wasOnCurrentSpace: window.isOnCurrentSpace, fullscreen: window.isFullScreen)
+        browser.frame = frame
+        browser.profile = entry.profile
         browser.sourceFrame = window.frame
+        browser.isMinimized = window.isMinimized
+        browser.isHidden = window.isHidden
         return browser
-    }
-
-    private static func rank(_ selector: DisplaySelector) -> Int {
-        switch selector {
-        case .builtin, .any: return 0
-        case .external(let index): return index
-        }
-    }
-
-    static func screenID(for selector: DisplaySelector) -> String {
-        switch selector {
-        case .builtin, .any: return "main"
-        case .external(let index): return "external-\(index)"
-        }
     }
 }

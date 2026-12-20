@@ -2,35 +2,71 @@ import Testing
 @testable import RestageKit
 
 private let sample = """
+format: 2
 workspace: dev
 hotkey: "ctrl+alt+cmd+1"
-screens:
-  - id: code
-    display: builtin
-    mode: fullscreen
-    anchor: cursor
-    items:
-      - {type: app, app: cursor, slot: left-half}
-      - {type: app, app: iterm}
-  - id: research
-    items:
-      - type: browser
-        app: chrome
-        tabs:
-          - https://example.com/a
-          - https://example.com/b
+versions:
+  - configuration: L+H
+    editedAt: 2026-12-20T09:00:00Z
+    screens:
+      - kind: L
+        area: [1512, 982]
+        center: [756, 491]
+        mode: fullscreen
+        anchor: cursor
+        items:
+          - {type: app, app: cursor, cell: left-half}
+          - {type: app, app: iterm}
+      - kind: H
+        area: [2560, 1440]
+        center: [2792, -229]
+        items:
+          - type: browser
+            app: chrome
+            tabs:
+              - https://example.com/a
+              - https://example.com/b
 """
+
+private func screens(_ yaml: String) throws -> [VersionScreen] {
+    try WorkspaceConfig.decode(yaml: yaml).versions[0].screens
+}
+
+private func single(_ items: String) -> String {
+    """
+    format: 2
+    workspace: x
+    versions:
+      - configuration: L
+        editedAt: 2026-12-20T09:00:00Z
+        screens:
+          - kind: L
+            area: [1512, 982]
+            center: [756, 491]
+            items: \(items)
+    """
+}
 
 @Test func decodesFullSchema() throws {
     let config = try WorkspaceConfig.decode(yaml: sample)
     #expect(config.workspace == "dev")
     #expect(config.hotkey == "ctrl+alt+cmd+1")
-    #expect(config.screens.count == 2)
+    #expect(config.versions.count == 1)
+    #expect(config.versions[0].configuration == DisplayConfiguration(kinds: [.laptop, .horizontal]))
+    #expect(config.versions[0].screens.count == 2)
 }
 
-@Test func decodesAppItemsWithSlot() throws {
-    let config = try WorkspaceConfig.decode(yaml: sample)
-    let items = config.screens[0].items
+@Test func decodesScreenKindAreaAndCenter() throws {
+    let external = try screens(sample)[1]
+    #expect(external.kind == .horizontal)
+    #expect(external.area.width == 2560)
+    #expect(external.area.height == 1440)
+    #expect(external.center.x == 2792)
+    #expect(external.center.y == -229)
+}
+
+@Test func decodesAppItemsWithCell() throws {
+    let items = try screens(sample)[0].items
     #expect(items.count == 2)
     guard case .app(let first) = items[0], case .app(let second) = items[1] else {
         Issue.record("not an app item")
@@ -43,8 +79,7 @@ screens:
 }
 
 @Test func decodesBrowserItemWithTabs() throws {
-    let config = try WorkspaceConfig.decode(yaml: sample)
-    guard case .browser(let browser) = config.screens[1].items[0] else {
+    guard case .browser(let browser) = try screens(sample)[1].items[0] else {
         Issue.record("not a browser item")
         return
     }
@@ -53,78 +88,81 @@ screens:
 }
 
 @Test func appliesDefaults() throws {
-    let config = try WorkspaceConfig.decode(yaml: sample)
-    let research = config.screens[1]
-    #expect(research.display == .any)
-    #expect(research.mode == .desktop)
-    #expect(research.anchor == nil)
+    let external = try screens(sample)[1]
+    #expect(external.mode == .desktop)
+    #expect(external.anchor == nil)
 }
 
-@Test func parsesDisplaySelectors() throws {
+@Test func rejectsAFileWithoutFormatTwo() {
     let yaml = """
     workspace: x
     screens:
       - id: a
         display: builtin
         items: [{type: app, app: safari}]
-      - id: b
-        display: external-1
-        items: [{type: app, app: safari}]
-      - id: c
-        display: external-2
-        items: [{type: app, app: safari}]
-      - id: d
-        display: any
-        items: [{type: app, app: safari}]
-    """
-    let config = try WorkspaceConfig.decode(yaml: yaml)
-    #expect(config.screens.map(\.display) == [.builtin, .external(index: 1), .external(index: 2), .any])
-}
-
-@Test func rejectsInvalidSlot() {
-    let yaml = """
-    workspace: x
-    screens:
-      - id: a
-        items: [{type: app, app: safari, slot: bogus}]
     """
     #expect(throws: ConfigError.self) { try WorkspaceConfig.decode(yaml: yaml) }
+    do {
+        _ = try WorkspaceConfig.decode(yaml: yaml)
+    } catch ConfigError.outdatedFormat {
+    } catch {
+        Issue.record("expected outdatedFormat, got \(error)")
+    }
+}
+
+@Test func rejectsUnknownConfiguration() {
+    let yaml = single("[{type: app, app: safari}]")
+        .replacingOccurrences(of: "configuration: L", with: "configuration: H+L")
+    #expect(throws: ConfigError.self) { try WorkspaceConfig.decode(yaml: yaml) }
+}
+
+@Test func rejectsAreaWithWrongNumberCount() {
+    let yaml = single("[{type: app, app: safari}]")
+        .replacingOccurrences(of: "area: [1512, 982]", with: "area: [1512]")
+    #expect(throws: ConfigError.self) { try WorkspaceConfig.decode(yaml: yaml) }
+}
+
+@Test func rejectsInvalidCell() {
+    #expect(throws: ConfigError.self) {
+        try WorkspaceConfig.decode(yaml: single("[{type: app, app: safari, cell: bogus}]"))
+    }
 }
 
 @Test func rejectsUnknownItemType() {
-    let yaml = """
-    workspace: x
-    screens:
-      - id: a
-        items: [{type: widget, app: safari}]
-    """
-    #expect(throws: ConfigError.self) { try WorkspaceConfig.decode(yaml: yaml) }
-}
-
-@Test func rejectsInvalidDisplaySelector() {
-    let yaml = """
-    workspace: x
-    screens:
-      - id: a
-        display: external-0
-        items: [{type: app, app: safari}]
-    """
-    #expect(throws: ConfigError.self) { try WorkspaceConfig.decode(yaml: yaml) }
+    #expect(throws: ConfigError.self) {
+        try WorkspaceConfig.decode(yaml: single("[{type: widget, app: safari}]"))
+    }
 }
 
 @Test func errorMessageKeepsPath() {
-    let yaml = """
-    workspace: x
-    screens:
-      - id: a
-        items: [{type: app, app: safari, slot: bogus}]
-    """
     do {
-        _ = try WorkspaceConfig.decode(yaml: yaml)
+        _ = try WorkspaceConfig.decode(yaml: single("[{type: app, app: safari, cell: bogus}]"))
         Issue.record("no error was raised")
     } catch {
-        #expect("\(error)".contains("slot"))
+        #expect("\(error)".contains("cell"))
     }
+}
+
+@Test func decodesFrameAndProfile() throws {
+    let items = try screens(single("""
+    [{type: app, app: iterm, frame: [0.5, 0.0, 0.5, 0.62]}, {type: browser, app: chrome, profile: Default, cell: center}]
+    """))[0].items
+    guard case .app(let app) = items[0], case .browser(let browser) = items[1] else {
+        Issue.record("unexpected item kinds")
+        return
+    }
+    #expect(app.frame == RatioFrame(x: 0.5, y: 0.0, width: 0.5, height: 0.62))
+    #expect(browser.profile == "Default")
+    #expect(browser.slot == .centered)
+}
+
+@Test func browserWithoutProfileMeansAnyProfile() throws {
+    let items = try screens(single("[{type: browser, app: chrome, tabs: [https://a.com]}]"))[0].items
+    guard case .browser(let browser) = items[0] else {
+        Issue.record("unexpected item kind")
+        return
+    }
+    #expect(browser.profile == nil)
 }
 
 @Test func hideOthersDefaultsToOff() throws {
@@ -132,27 +170,15 @@ screens:
 }
 
 @Test func hideOthersIsReadWhenDeclared() throws {
-    let yaml = """
-    workspace: dev
-    hideOthers: true
-    screens:
-      - id: main
-        items:
-          - {type: app, app: safari}
-    """
+    let yaml = single("[{type: app, app: safari}]")
+        .replacingOccurrences(of: "workspace: x", with: "workspace: x\nhideOthers: true")
     #expect(try WorkspaceConfig.decode(yaml: yaml).hideOthers)
 }
 
 @Test func aBrowserCanAskForFullScreen() throws {
-    let yaml = """
-    workspace: web
-    screens:
-      - id: main
-        items:
-          - {type: browser, app: safari, fullscreen: true}
-          - {type: browser, app: chrome}
-    """
-    let items = try WorkspaceConfig.decode(yaml: yaml).screens[0].items
+    let items = try screens(single("""
+    [{type: browser, app: safari, fullscreen: true}, {type: browser, app: chrome}]
+    """))[0].items
     guard case .browser(let safari) = items[0], case .browser(let chrome) = items[1] else {
         Issue.record("not a browser item")
         return

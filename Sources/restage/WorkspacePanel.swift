@@ -13,7 +13,7 @@ struct WorkspacePanel: View {
     let onQuit: () -> Void
 
     @State private var anchors: [String: CGRect] = [:]
-    private var isBusy: Bool { store.runningName != nil || store.isClosingWindows }
+    private var isBusy: Bool { store.runs.runningName != nil || store.isClosingWindows }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -44,7 +44,10 @@ struct WorkspacePanel: View {
             PanelMenu.Item(
                 title: L10n.string("card.menu.delete"), symbol: "trash", isDestructive: true
             ) {
-                act { delete(item.name) }
+                act {
+                    SettingActions.deleteSetting(
+                        item.name, isRunning: store.runs.isBusy(item.name))
+                }
             },
         ]
     }
@@ -146,17 +149,55 @@ struct WorkspacePanel: View {
     private func card(_ item: PanelStore.Item) -> some View {
         WorkspaceCard(
             item: item,
-            isRunning: store.runningName == item.name,
-            isBusy: isBusy,
-            progress: store.runningName == item.name ? store.progress : nil,
-            message: store.messages[item.name],
+            isRunning: store.runs.isBusy(item.name),
+            isBusy: store.isClosingWindows,
+            progress: store.runs.isBusy(item.name) ? store.runs.progress : nil,
+            message: store.runs.messages[item.name],
+            list: store.runs.list(for: item.name),
             onRun: { store.run(item.name) },
+            onAccept: { store.runs.accept(item.name) },
             onEdit: { act { editWorkspace(item.name) } },
             onToggleActions: {
                 guard let anchor = anchors[item.name] else { return }
                 presentMenu(cardMenuItems(item), anchor)
             },
-            onDismissMessage: { store.dismissMessage(for: item.name) })
+            onDismissMessage: { store.runs.dismissMessage(for: item.name) },
+            onShowVersion: { version in
+                act {
+                    VersionEditorDialog.open(version, of: item.name, editing: false) {
+                        store.runs.isBusy(item.name)
+                    }
+                }
+            },
+            onEditVersion: { version in
+                act {
+                    VersionEditorDialog.open(version, of: item.name, editing: true) {
+                        store.runs.isBusy(item.name)
+                    }
+                }
+            },
+            onDeleteVersion: { version in
+                act {
+                    SettingActions.deleteVersion(
+                        version.configuration, of: item.name,
+                        isRunning: store.runs.isBusy(item.name))
+                }
+            },
+            onUpdate: {
+                act {
+                    NewWorkspaceDialog.update(name: item.name) { store.runs.isBusy(item.name) }
+                    return nil
+                }
+            },
+            isAutoArrange: store.autoArrange.owner == item.name,
+            canUndo: store.autoArrange.undo?.setting == item.name,
+            onToggleAutoArrange: { isOn in
+                if let failure = AutoArrangeSetting.set(isOn, for: item.name) {
+                    Prompt.message(L10n.string("dialog.failed.title"), failure)
+                }
+                store.reload()
+            },
+            onUndo: { store.autoArrange.undoLast() })
     }
 
     private var createButton: some View {
@@ -292,7 +333,7 @@ struct WorkspacePanel: View {
 
     private func create() {
         act {
-            NewWorkspaceDialog.run()
+            NewWorkspaceDialog.run { store.runs.isBusy($0) }
             return nil
         }
     }
@@ -319,25 +360,35 @@ struct WorkspacePanel: View {
     }
 
     private func editWorkspace(_ name: String) -> String? {
-        let existing: WorkspaceDraft
+        guard let displays = DisplayCatalog.current() else {
+            return L10n.string("error.display.unavailable")
+        }
+        var existing: WorkspaceDraft
         do {
             let path = try WorkspaceRegistry().resolve(name)
-            existing = DraftFromConfig.draft(from: try ConfigLoader.load(path: path))
+            let config = try ConfigLoader.load(path: path)
+            guard let picked = VersionPicker.pick(from: config, for: displays.configuration)
+            else { return RunPreparation.noVersionMessage }
+            existing = DraftFromConfig.draft(from: config, version: picked.version)
         } catch {
             return L10n.string("error.read_failed", name, "\(error)")
         }
+        existing.name = name
 
         guard case .saved(let edited) = DraftDialog.edit(
-            existing, title: L10n.string("dialog.edit.title", name), notes: [])
+            existing, title: L10n.string("dialog.edit.title", name))
         else { return nil }
+        guard !store.runs.isBusy(name) else { return L10n.string("run.busy") }
 
-        guard edited.name != name else { return WorkspaceFiles.save(edited) }
+        guard edited.name != name else {
+            return SettingSaver.save(edited, prompt: .none).failure
+        }
         if let reason = WorkspaceName.validate(edited.name) { return reason }
         guard !WorkspaceFiles.exists(edited.name) else {
             return L10n.string("error.file.name_taken", edited.name)
         }
-        if let reason = WorkspaceFiles.save(edited) { return reason }
-        return WorkspaceFiles.moveToTrash(name)
+        if let reason = SettingActions.rename(name, to: edited.name) { return reason }
+        return SettingSaver.save(edited, prompt: .none).failure
     }
 
     private func checkForUpdate() {
@@ -381,7 +432,7 @@ struct WorkspacePanel: View {
             title: L10n.string("dialog.rename.title"),
             body: L10n.string("dialog.rename.body", name), initial: name)
         else { return nil }
-        return WorkspaceFiles.rename(name, to: typed)
+        return SettingActions.rename(name, to: typed)
     }
 
     private func setHotkey(for item: PanelStore.Item) -> String? {
@@ -407,14 +458,5 @@ struct WorkspacePanel: View {
             break
         }
         return nil
-    }
-
-    private func delete(_ name: String) -> String? {
-        guard Prompt.confirmDestructive(
-            title: L10n.string("dialog.delete.title", name),
-            body: L10n.string("dialog.delete.body"),
-            confirmTitle: L10n.string("card.menu.delete"))
-        else { return nil }
-        return WorkspaceFiles.moveToTrash(name)
     }
 }

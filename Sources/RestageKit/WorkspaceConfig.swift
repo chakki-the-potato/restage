@@ -1,22 +1,49 @@
 import Foundation
 import Yams
 
-public struct WorkspaceConfig: Decodable, Sendable {
+public struct WorkspaceConfig: Decodable, Sendable, Equatable {
+    public static let currentFormat = 2
+
     public let workspace: String
     public let hotkey: String?
     public let hideOthers: Bool
-    public let screens: [ScreenConfig]
+    public let autoArrange: Bool
+    public let createdAt: Date?
+    public let versions: [LayoutVersion]
 
     private enum Keys: String, CodingKey {
-        case workspace, hotkey, hideOthers, screens
+        case format, workspace, hotkey, hideOthers, autoArrange, createdAt, versions
+    }
+
+    public init(
+        workspace: String, hotkey: String?, hideOthers: Bool, autoArrange: Bool = false,
+        createdAt: Date? = nil, versions: [LayoutVersion]
+    ) {
+        self.workspace = workspace
+        self.hotkey = hotkey
+        self.hideOthers = hideOthers
+        self.autoArrange = autoArrange
+        self.createdAt = createdAt
+        self.versions = versions
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: Keys.self)
+        let format: Int? = try container.decodeIfPresent(Int.self, forKey: .format)
+        guard format == Self.currentFormat else { throw ConfigError.outdatedFormat }
         workspace = try container.decode(String.self, forKey: .workspace)
         hotkey = try container.decodeIfPresent(String.self, forKey: .hotkey)
         hideOthers = try container.decodeIfPresent(Bool.self, forKey: .hideOthers) ?? false
-        screens = try container.decode([ScreenConfig].self, forKey: .screens)
+        autoArrange = try container.decodeIfPresent(Bool.self, forKey: .autoArrange) ?? false
+        if let created = try container.decodeIfPresent(String.self, forKey: .createdAt) {
+            guard let date = EditedAt.date(from: created) else {
+                throw ConfigError.invalidDate(created)
+            }
+            createdAt = date
+        } else {
+            createdAt = nil
+        }
+        versions = try container.decode([LayoutVersion].self, forKey: .versions)
     }
 
     public static func decode(yaml: String) throws -> WorkspaceConfig {
@@ -25,32 +52,12 @@ public struct WorkspaceConfig: Decodable, Sendable {
         } catch let error as ConfigError {
             throw error
         } catch {
+            if case DecodingError.dataCorrupted(let context) = error,
+               let cause = context.underlyingError as? ConfigError {
+                throw cause
+            }
             throw ConfigError.malformed(detail: String(describing: error))
         }
-    }
-}
-
-public struct ScreenConfig: Decodable, Sendable {
-    public let id: String
-    public let display: DisplaySelector
-    public let mode: ScreenMode
-    public let anchor: AppID?
-    public let whenMissing: MissingDisplayPolicy
-    public let items: [ItemConfig]
-
-    private enum Keys: String, CodingKey {
-        case id, display, mode, anchor, items, whenMissing
-    }
-
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: Keys.self)
-        id = try container.decode(String.self, forKey: .id)
-        display = try container.decodeIfPresent(DisplaySelector.self, forKey: .display) ?? .any
-        mode = try container.decodeIfPresent(ScreenMode.self, forKey: .mode) ?? .desktop
-        anchor = try container.decodeIfPresent(AppID.self, forKey: .anchor)
-        whenMissing = try container.decodeIfPresent(
-            MissingDisplayPolicy.self, forKey: .whenMissing) ?? .skip
-        items = try container.decode([ItemConfig].self, forKey: .items)
     }
 }
 
@@ -59,32 +66,24 @@ public enum ScreenMode: String, Decodable, Sendable {
     case desktop
 }
 
-public enum MissingDisplayPolicy: String, Decodable, Sendable {
-    case skip
-    case fullscreen
-}
+public struct RatioFrame: Sendable, Equatable {
+    public let x: Double
+    public let y: Double
+    public let width: Double
+    public let height: Double
 
-public enum DisplaySelector: Decodable, Sendable, Equatable {
-    case builtin
-    case external(index: Int)
-    case any
-
-    private static let externalPrefix = "external-"
-
-    public init(from decoder: Decoder) throws {
-        let raw = try decoder.singleValueContainer().decode(String.self)
-        switch raw {
-        case "builtin": self = .builtin
-        case "any": self = .any
-        default:
-            guard raw.hasPrefix(Self.externalPrefix),
-                  let index = Int(raw.dropFirst(Self.externalPrefix.count)),
-                  index >= 1 else {
-                throw ConfigError.invalidDisplaySelector(raw)
-            }
-            self = .external(index: index)
-        }
+    public init(x: Double, y: Double, width: Double, height: Double) {
+        self.x = x
+        self.y = y
+        self.width = width
+        self.height = height
     }
+
+    init(values: [Double]) {
+        self.init(x: values[0], y: values[1], width: values[2], height: values[3])
+    }
+
+    public var values: [Double] { [x, y, width, height] }
 }
 
 public enum ItemConfig: Sendable, Equatable {
@@ -101,7 +100,8 @@ public enum ItemConfig: Sendable, Equatable {
 
 public struct AppItem: Sendable, Equatable {
     public let app: AppID
-    public let slot: Slot
+    public let slot: Slot?
+    public let frame: RatioFrame?
     public let title: String?
     public let open: String?
     public let fullscreen: Bool
@@ -121,37 +121,46 @@ public enum BrowserWindowMode: String, Decodable, Sendable {
 public struct BrowserItem: Sendable, Equatable {
     public let app: AppID
     public let window: BrowserWindowMode
+    public let profile: String?
     public let slot: Slot?
+    public let frame: RatioFrame?
     public let tabs: [String]
     public let fullscreen: Bool
 }
 
 extension ItemConfig: Decodable {
     private enum Keys: String, CodingKey {
-        case type, app, slot, tabs, window, title, open, fullscreen
+        case type, app, cell, frame, tabs, window, profile, title, open, fullscreen
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: Keys.self)
         let type = try container.decode(String.self, forKey: .type)
         let app = try container.decode(AppID.self, forKey: .app)
+        let frame: RatioFrame? = try container.contains(.frame)
+            ? RatioFrame(values: container.decodeNumbers(forKey: .frame, count: 4)) : nil
 
         switch type {
         case "app":
-            let slot = try container.decodeIfPresent(Slot.self, forKey: .slot) ?? .full
+            let cell: Slot? = try container.decodeIfPresent(Slot.self, forKey: .cell)
+            let slot: Slot? = cell ?? (frame == nil ? .full : nil)
             let title = try container.decodeIfPresent(String.self, forKey: .title)
             let open = try container.decodeIfPresent(String.self, forKey: .open)
             let fullscreen = try container.decodeIfPresent(Bool.self, forKey: .fullscreen) ?? false
-            self = .app(AppItem(app: app, slot: slot, title: title, open: open, fullscreen: fullscreen))
+            self = .app(AppItem(
+                app: app, slot: slot, frame: frame, title: title, open: open,
+                fullscreen: fullscreen))
         case "browser":
             let tabs = try container.decodeIfPresent([String].self, forKey: .tabs) ?? []
             let window = try container.decodeIfPresent(
                 BrowserWindowMode.self, forKey: .window) ?? .existing
-            let slot = try container.decodeIfPresent(Slot.self, forKey: .slot)
+            let slot = try container.decodeIfPresent(Slot.self, forKey: .cell)
+            let profile = try container.decodeIfPresent(String.self, forKey: .profile)
             let fullscreen = try container.decodeIfPresent(Bool.self, forKey: .fullscreen) ?? false
             self = .browser(
                 BrowserItem(
-                    app: app, window: window, slot: slot, tabs: tabs, fullscreen: fullscreen))
+                    app: app, window: window, profile: profile, slot: slot, frame: frame,
+                    tabs: tabs, fullscreen: fullscreen))
         default:
             throw ConfigError.unknownItemType(type)
         }
@@ -160,13 +169,3 @@ extension ItemConfig: Decodable {
 
 extension AppID: Decodable {}
 extension Slot: Decodable {}
-
-extension DisplaySelector {
-    public var yamlValue: String {
-        switch self {
-        case .builtin: return "builtin"
-        case .any: return "any"
-        case .external(let index): return "\(Self.externalPrefix)\(index)"
-        }
-    }
-}

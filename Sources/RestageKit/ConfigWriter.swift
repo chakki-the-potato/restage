@@ -1,48 +1,101 @@
+import CoreGraphics
+
 public enum ConfigWriter {
-    public static func yaml(for draft: WorkspaceDraft) -> String {
-        var lines: [String] = ["workspace: \(scalar(draft.name))"]
-        if draft.hideOthers {
-            lines.append("hideOthers: true")
-        }
-        if let hotkey = draft.hotkey {
+    public static func yaml(for setting: SettingDraft) -> String {
+        var lines: [String] = [
+            "format: \(WorkspaceConfig.currentFormat)",
+            "workspace: \(scalar(setting.name))",
+        ]
+        if let hotkey = setting.hotkey {
             lines.append("hotkey: \(scalar(hotkey))")
         }
-        lines.append("screens:")
+        if setting.hideOthers {
+            lines.append("hideOthers: true")
+        }
+        if setting.autoArrange {
+            lines.append("autoArrange: true")
+        }
+        if let createdAt = setting.createdAt {
+            lines.append("createdAt: \(scalar(EditedAt.text(from: createdAt)))")
+        }
+        lines.append("versions:")
 
-        for (index, screen) in draft.screens.enumerated() {
+        for (index, version) in setting.versions.enumerated() {
             if index > 0 { lines.append("") }
-            lines.append("  - id: \(scalar(screen.id))")
-            lines.append("    display: \(screen.display.yamlValue)")
-            if case .external = screen.display {
-                lines.append("    whenMissing: \(MissingDisplayPolicy.fullscreen.rawValue)")
-            }
-            lines.append("    items:")
-            lines.append(contentsOf: screen.items.flatMap(itemLines))
+            lines.append(contentsOf: versionLines(version))
         }
 
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    private static func versionLines(_ version: VersionDraft) -> [String] {
+        var lines: [String] = [
+            "  - configuration: \(version.configuration)",
+            "    editedAt: \(scalar(EditedAt.text(from: version.editedAt)))",
+        ]
+        if !version.uncheckedApps.isEmpty {
+            lines.append("    uncheckedApps: [\(version.uncheckedApps.map(scalar).joined(separator: ", "))]")
+        }
+        lines.append("    screens:")
+        for screen in version.screens {
+            lines.append("      - kind: \(screen.kind.rawValue)")
+            lines.append("        area: \(pair(screen.area.width, screen.area.height))")
+            lines.append("        center: \(pair(screen.center.x, screen.center.y))")
+            if screen.mode == .fullscreen {
+                lines.append("        mode: \(ScreenMode.fullscreen.rawValue)")
+            }
+            if let anchor = screen.anchor {
+                lines.append("        anchor: \(scalar(anchor))")
+            }
+            guard !screen.items.isEmpty else {
+                lines.append("        items: []")
+                continue
+            }
+            lines.append("        items:")
+            lines.append(contentsOf: screen.items.flatMap(itemLines))
+        }
+        return lines
+    }
+
+    private static func pair(_ first: CGFloat, _ second: CGFloat) -> String {
+        numbers([Double(first), Double(second)])
+    }
+
+    static func numbers(_ values: [Double]) -> String {
+        let texts: [String] = values.map { value in
+            value == value.rounded() ? String(Int(value)) : String(value)
+        }
+        return "[\(texts.joined(separator: ", "))]"
     }
 
     private static func itemLines(_ item: ItemDraft) -> [String] {
         switch item.kind {
         case .app(let title):
             var fields = ["type: app", "app: \(scalar(item.app))"]
-            if let slot = item.slot { fields.append("slot: \(slot.rawValue)") }
+            if let slot = item.slot { fields.append("cell: \(slot.rawValue)") }
+            if let frame = item.frame { fields.append("frame: \(numbers(frame.values))") }
             if let title { fields.append("title: \(scalar(title))") }
             if let open = item.open { fields.append("open: \(scalar(open))") }
             if item.fullscreen { fields.append("fullscreen: true") }
-            return ["      - {\(fields.joined(separator: ", "))}"]
+            return ["          - {\(fields.joined(separator: ", "))}"]
 
         case .browser(let tabs):
             var lines = [
-                "      - type: browser",
-                "        app: \(scalar(item.app))",
+                "          - type: browser",
+                "            app: \(scalar(item.app))",
             ]
-            if let slot = item.slot { lines.append("        slot: \(slot.rawValue)") }
-            if item.fullscreen { lines.append("        fullscreen: true") }
+            if let profile = item.profile { lines.append("            profile: \(scalar(profile))") }
+            if let window = item.window, window != .existing {
+                lines.append("            window: \(window.rawValue)")
+            }
+            if let slot = item.slot { lines.append("            cell: \(slot.rawValue)") }
+            if let frame = item.frame {
+                lines.append("            frame: \(numbers(frame.values))")
+            }
+            if item.fullscreen { lines.append("            fullscreen: true") }
             if !tabs.isEmpty {
-                lines.append("        tabs:")
-                lines.append(contentsOf: tabs.map { "          - \(scalar($0))" })
+                lines.append("            tabs:")
+                lines.append(contentsOf: tabs.map { "              - \(scalar($0))" })
             }
             return lines
         }

@@ -1,30 +1,34 @@
 import CoreGraphics
 
+public struct ActiveScreen: Sendable {
+    public let kind: ScreenKind
+    public let display: DisplayInfo
+    public let frame: CGRect
+
+    public init(kind: ScreenKind, display: DisplayInfo, frame: CGRect) {
+        self.kind = kind
+        self.display = display
+        self.frame = frame
+    }
+}
+
 public struct DisplayList: Sendable {
-    public let primary: DisplayInfo
-    public let externals: [DisplayInfo]
+    public let screens: [ActiveScreen]
 
-    public init(primary: DisplayInfo, externals: [DisplayInfo]) {
-        self.primary = primary
-        self.externals = externals
+    public init(screens: [ActiveScreen]) {
+        self.screens = screens.sorted { lhs, rhs in
+            if lhs.kind != rhs.kind { return lhs.kind < rhs.kind }
+            if lhs.frame.minX != rhs.frame.minX { return lhs.frame.minX < rhs.frame.minX }
+            return lhs.frame.minY < rhs.frame.minY
+        }
     }
 
-    public func selector(containing frame: CGRect) -> DisplaySelector {
-        let center = CGPoint(x: frame.midX, y: frame.midY)
-        if primary.axBounds.contains(center) { return .builtin }
-        for (offset, display) in externals.enumerated() where display.axBounds.contains(center) {
-            return .external(index: offset + 1)
-        }
-        return .builtin
+    public var configuration: DisplayConfiguration {
+        DisplayConfiguration(kinds: screens.map(\.kind))
     }
 
-    public func info(for selector: DisplaySelector) -> DisplayInfo? {
-        switch selector {
-        case .builtin, .any: return primary
-        case .external(let index):
-            let position = index - 1
-            return externals.indices.contains(position) ? externals[position] : nil
-        }
+    public func index(containing frame: CGRect) -> Int? {
+        WindowGeometry.screenIndex(containing: frame, in: screens.map(\.frame))
     }
 }
 
@@ -37,14 +41,14 @@ extension PlannedItem {
 
 public struct Placement: Sendable, Equatable {
     public let app: AppID
-    public let slot: Slot
+    public let slot: Slot?
     public let target: CGRect
     public let selector: WindowSelector
     public let open: String?
     public let fullscreen: Bool
 
     public init(
-        app: AppID, slot: Slot, target: CGRect,
+        app: AppID, slot: Slot?, target: CGRect,
         selector: WindowSelector = .mostRecentlyActive,
         open: String? = nil,
         fullscreen: Bool = false
@@ -75,10 +79,11 @@ public struct TabPlan: Sendable, Equatable {
     public let target: CGRect?
     public let tabs: [String]
     public let fullscreen: Bool
+    public let profile: String?
 
     public init(
         app: AppID, window: BrowserWindowMode, slot: Slot?, target: CGRect?, tabs: [String],
-        fullscreen: Bool = false
+        fullscreen: Bool = false, profile: String? = nil
     ) {
         self.app = app
         self.window = window
@@ -86,15 +91,7 @@ public struct TabPlan: Sendable, Equatable {
         self.target = target
         self.tabs = tabs
         self.fullscreen = fullscreen
-    }
-}
-
-extension TabPlan {
-    public func resolvingWindowMode(wasLaunched: Bool) -> TabPlan {
-        guard window == .existing else { return self }
-        return TabPlan(
-            app: app, window: wasLaunched ? .separate : .shared, slot: slot, target: target,
-            tabs: tabs, fullscreen: fullscreen)
+        self.profile = profile
     }
 }
 
@@ -125,6 +122,7 @@ public struct SkippedScreen: Sendable, Equatable {
 
 public struct ResolvedWorkspace: Sendable {
     public let workspace: String
+    public let configuration: DisplayConfiguration
     public let screens: [ScreenPlan]
     public let skipped: [SkippedScreen]
 }

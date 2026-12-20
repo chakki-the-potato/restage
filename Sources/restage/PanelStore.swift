@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import RestageKit
 import RestageKitDarwin
@@ -14,12 +15,14 @@ final class PanelStore: ObservableObject {
         let hotkeySpec: HotkeySpec?
         let hotkeyWarning: String?
         var isLastOpened = false
+        var versions: [PickedVersion] = []
+        var current: PickedVersion?
 
         var isRunnable: Bool { error == nil }
 
         var subtitle: String {
             if let error { return firstLine(of: error) }
-            guard let summary else { return "" }
+            guard let summary else { return L10n.string("run.no_version.title") }
             return LayoutSummaryLabel.text(summary)
         }
 
@@ -29,9 +32,6 @@ final class PanelStore: ObservableObject {
     }
 
     @Published private(set) var items: [Item] = []
-    @Published private(set) var runningName: String?
-    @Published private(set) var progress: RunProgress?
-    @Published private(set) var messages: [String: String] = [:]
     @Published private(set) var accessibilityGranted = true
     @Published private(set) var listError: String?
     @Published private(set) var loginItemEnabled = false
@@ -39,11 +39,32 @@ final class PanelStore: ObservableObject {
     @Published var isClosingWindows = false
 
     let loginItemSupported = LoginItem.isSupported
+    let runs = RunCoordinator()
+    lazy var autoArrange = AutoArrangeController(runs: runs)
+    private var runsObserver: AnyCancellable?
+    private var autoArrangeObserver: AnyCancellable?
 
-    init() {}
+    init() {
+        observeRuns()
+    }
 
     init(items: [Item]) {
         self.items = items
+        observeRuns()
+    }
+
+    private func observeRuns() {
+        runsObserver = runs.objectWillChange.sink { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.objectWillChange.send()
+            }
+        }
+        runs.onSettingsChanged = { [weak self] in self?.reload() }
+        autoArrangeObserver = autoArrange.objectWillChange.sink { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.objectWillChange.send()
+            }
+        }
     }
 
     private let hotkeys = HotkeyRegistry()
@@ -54,8 +75,14 @@ final class PanelStore: ObservableObject {
     func installHotkeys() {
         hotkeys.install { [weak self] identifier in
             guard let self else { return }
-            if identifier == Self.cycleIdentifier { runNext() } else { run(identifier) }
+            if identifier == Self.cycleIdentifier {
+                runNext()
+            } else {
+                run(identifier, source: .hotkey)
+            }
         }
+        runs.startMonitoring()
+        autoArrange.start()
         reload()
     }
 
@@ -63,7 +90,7 @@ final class PanelStore: ObservableObject {
         let names = items.filter(\.isRunnable).map(\.name).sorted()
         guard let next = WorkspaceCycle.next(after: CycleSettings.lastOpened, in: names)
         else { return }
-        run(next)
+        run(next, source: .hotkey)
     }
 
     func reload() {
@@ -72,8 +99,9 @@ final class PanelStore: ObservableObject {
 
         let entries: [WorkspaceEntry]
         do {
-            entries = try WorkspaceRegistry().list()
+            entries = try WorkspaceRegistry().list(current: DisplayCatalog.current()?.configuration)
             listError = nil
+            runs.retain(Set(entries.map(\.name)))
         } catch {
             entries = []
             listError = "\(error)".split(separator: "\n").first.map(String.init) ?? "\(error)"
@@ -83,6 +111,7 @@ final class PanelStore: ObservableObject {
         if let cycle = CycleSettings.hotkey {
             declared.append((Self.cycleIdentifier, cycle))
         }
+        autoArrange.refresh()
         registrations = hotkeys.reload(declared)
         cycleWarning = hotkeyWarning(for: Self.cycleIdentifier)
         let specs = Dictionary(
@@ -98,30 +127,14 @@ final class PanelStore: ObservableObject {
                 hotkey: hotkeyLabel(for: entry.name),
                 hotkeySpec: specs[entry.name],
                 hotkeyWarning: hotkeyWarning(for: entry.name),
-                isLastOpened: entry.name == CycleSettings.lastOpened)
-        }
-        messages = messages.filter { key, _ in entries.contains { $0.name == key } }
-    }
-
-    func run(_ name: String) {
-        guard runningName == nil else { return }
-        CycleSettings.lastOpened = name
-        runningName = name
-        messages[name] = nil
-
-        Task { @MainActor in
-            let outcome = await WorkspaceLauncher.run(name) { [weak self] step in
-                self?.progress = step
-            }
-            runningName = nil
-            progress = nil
-            messages[name] = outcome.message
-            reload()
+                isLastOpened: entry.name == CycleSettings.lastOpened,
+                versions: entry.versions,
+                current: entry.current)
         }
     }
 
-    func dismissMessage(for name: String) {
-        messages[name] = nil
+    func run(_ name: String, source: RunCoordinator.Source = .panel) {
+        runs.press(name, source: source)
     }
 
     func toggleLoginItem() {

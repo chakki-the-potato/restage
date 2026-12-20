@@ -1,8 +1,7 @@
 public enum DraftSelection {
     public struct Entry: Sendable, Equatable {
         public let index: Int
-        public let screenID: String
-        public let display: DisplaySelector
+        public let display: ScreenName
         public let startsScreen: Bool
         public let item: ItemDraft
         public let ordinal: Int?
@@ -19,7 +18,7 @@ public enum DraftSelection {
         var result: [Entry] = []
         var index = 0
         var seen: [String: Int] = [:]
-        for screen in draft.screens {
+        for (screen, name) in zip(draft.screens, draft.screenNames) {
             for (position, item) in screen.items.enumerated() {
                 var ordinal: Int?
                 if !item.hasIdentity, unnamedCounts[item.app, default: 0] > 1 {
@@ -28,7 +27,7 @@ public enum DraftSelection {
                 }
                 result.append(
                     Entry(
-                        index: index, screenID: screen.id, display: screen.display,
+                        index: index, display: name,
                         startsScreen: position == 0, item: item, ordinal: ordinal))
                 index += 1
             }
@@ -37,12 +36,18 @@ public enum DraftSelection {
     }
 
     public static func label(for entry: Entry, titleLimit: Int = 24) -> String {
-        if let title = entry.item.titleHint, !title.isEmpty {
+        label(app: entry.item.app, title: entry.item.titleHint, ordinal: entry.ordinal, titleLimit: titleLimit)
+    }
+
+    public static func label(
+        app: String, title: String?, ordinal: Int? = nil, titleLimit: Int = 24
+    ) -> String {
+        if let title, !title.isEmpty {
             let short = title.count > titleLimit ? String(title.prefix(titleLimit)) + "…" : title
-            return "\(entry.item.app) · \(short)"
+            return "\(app) · \(short)"
         }
-        if let ordinal = entry.ordinal { return "\(entry.item.app) \(ordinal)" }
-        return entry.item.app
+        if let ordinal { return "\(app) \(ordinal)" }
+        return app
     }
 
     public static func apply(
@@ -76,19 +81,15 @@ public enum DraftSelection {
                 }
                 kept.append(updated)
             }
-            guard !kept.isEmpty else { continue }
-            screens.append(ScreenDraft(id: screen.id, display: screen.display, items: kept))
+            var updatedScreen = screen
+            updatedScreen.items = kept
+            screens.append(updatedScreen)
         }
 
         var result = draft
         result.screens = screens
-        guard !added.isEmpty else { return result }
-
-        if result.screens.isEmpty {
-            result.screens = [ScreenDraft(id: "main", display: .builtin, items: added)]
-        } else {
-            result.screens[0].items.append(contentsOf: added)
-        }
+        guard !added.isEmpty, !result.screens.isEmpty else { return result }
+        result.screens[0].items.append(contentsOf: added)
         return result
     }
 }

@@ -38,7 +38,7 @@
 "dialog.rename.title" = "Rename";
 "dialog.rename.body" = "Choose a new name for '%@'.";
 "dialog.delete.title" = "Delete '%@'?";
-"dialog.delete.body" = "It goes to the Trash. You can put it back from there.";
+"dialog.delete.body" = "All its layouts and its shortcut are deleted. Open windows and tabs stay as they are. The file goes to the Trash, so you can put it back from there.";
 "dialog.edit.title" = "Edit '%@'";
 
 "update.current.title" = "You're up to date";
@@ -70,6 +70,9 @@
 "slot.q2" = "Top right";
 "slot.q3" = "Bottom left";
 "slot.q4" = "Bottom right";
+"slot.third_1" = "Left third";
+"slot.third_2" = "Middle third";
+"slot.third_3" = "Right third";
 "slot.centered" = "Centered";
 "placement.fullscreen" = "Full screen";
 "placement.keep_size" = "Keep size";
@@ -92,15 +95,24 @@
 "error.engine.ax_disabled" = "The accessibility API is disabled (kAXErrorAPIDisabled). Check Accessibility permission.";
 "error.engine.browser_without_tab_control" = "%@ doesn't support tab control. Windows are still placed, but tabs can't be opened.";
 "error.engine.not_a_browser" = "%@ is not a browser. Change its type to app.";
+"error.engine.browser_profile_missing" = "The saved profile %1$@ no longer exists in %2$@. Nothing was opened in another profile.";
+"error.engine.browser_profiles_unreadable" = "Couldn't read the profiles of %1$@: %2$@";
+"error.engine.browser_profile_open_failed" = "Couldn't open a window in profile %1$@ of %2$@: %3$@";
+"error.profiles.no_data_folder" = "restage doesn't know where this browser keeps its profiles";
 
 "error.config.file_not_found" = "Couldn't find the config file: %@";
 "error.config.unreadable" = "Couldn't read the config file: %1$@ — %2$@";
 "error.config.malformed" = "The config isn't valid. %@";
 "error.config.unknown_item_type" = "Unknown item type: %@. Valid values: app, browser";
-"error.config.invalid_display" = "Unknown display: %@. Valid values: builtin, any, external-1 and up";
-"error.config.empty_screens" = "screens is empty. Declare at least one screen";
-"error.config.empty_items" = "items is empty on screen '%@'";
-"error.config.duplicate_screen_id" = "Duplicate screen id: %@";
+"error.config.empty_screens" = "The layout for %@ has no screens";
+"error.config.empty_items" = "The layout for %@ has no items";
+"error.config.outdated_format" = "Saved by an older restage. Open the apps and save again.";
+"error.config.empty_versions" = "versions is empty. Save a layout first";
+"error.config.invalid_configuration" = "Unknown display setup: %@. Use L, H and V joined by + in that order, such as L+H+V";
+"error.config.invalid_date" = "The date isn't valid: %@. Use a form like 2026-12-20T09:00:00Z";
+"error.config.wrong_number_count" = "%1$@ needs %2$d numbers";
+"error.config.configuration_mismatch" = "The layout says %1$@ but its screens make %2$@";
+"error.config.duplicate_configuration" = "There are two layouts for %@";
 "error.config.anchor_not_in_items" = "anchor '%2$@' is not among the items of screen '%1$@'";
 "error.config.directory_not_found" = "There is no workspace directory: %1$@\nCreate it with mkdir -p %1$@ and put <name>.yaml files in it";
 "error.config.invalid_hotkey" = "The hotkey format isn't valid: '%1$@'. %2$@";
@@ -118,8 +130,6 @@
 "error.hotkey.unknown_modifier" = "Unknown modifier: %@. Valid values: cmd, ctrl, alt, shift";
 "error.hotkey.unknown_key" = "Unknown key: %@. Valid values: 0-9, a-z, f1-f12, space, return, tab, escape";
 
-"error.display.no_primary" = "Couldn't find the primary display";
-"error.display.external_missing" = "External display %d isn't connected";
 
 "error.window.unsupported_handle" = "Unsupported window handle";
 "error.applescript.compile_failed" = "AppleScript failed to compile: %@";
@@ -128,6 +138,8 @@
 "error.tabs.empty" = "No tabs were given";
 "error.tabs.no_new_window" = "The new window never appeared";
 "error.tabs.window_not_found" = "Couldn't find the window";
+"error.state.unreadable" = "Couldn't read the restage state file: %1$@ — %2$@";
+"error.state.unwritable" = "Couldn't save the restage state file: %1$@ — %2$@";
 "error.fullscreen.unsupported" = "This window doesn't support full screen";
 "error.fullscreen.not_completed" = "The switch to full screen didn't finish";
 "error.fullscreen.rejected" = "macOS did not accept the switch to full screen";
@@ -150,6 +162,8 @@
 "outcome.tabs_added_with_placement" = "Added %1$d tabs. %2$@";
 "outcome.tabs_all_open" = "All %d tabs were already open";
 "outcome.tabs_added" = "Added %d tabs";
+"outcome.tabs_open_elsewhere" = "All %d tabs are already open in other windows";
+"outcome.tabs_moved" = "Moved %d tabs into this window";
 
 "common.ok" = "OK";
 "common.cancel" = "Cancel";
@@ -172,6 +186,7 @@
 "error.hotkey.conflict" = "Couldn't register %@. Another app is using it, or it's a duplicate";
 
 "error.display.unavailable" = "Couldn't read display information";
+"error.display.screen_missing" = "Screen %@ isn't connected";
 
 "error.update.bad_current" = "Couldn't read the current version: %@";
 "error.update.bad_url" = "That address isn't valid";
@@ -229,9 +244,6 @@
 "new.no_windows.body" = "No windows are open. Arrange some apps and try again.";
 "new.contents_title" = "What '%@' will hold";
 "new.save_failed" = "Couldn't save";
-"new.exists.title" = "'%@' already exists";
-"new.exists.body" = "Overwriting removes what is in it now.";
-"new.exists.confirm" = "Overwrite";
 "new.note.by_order_windows" = "%1$d windows share a title and take their positions in order (%2$@).";
 "new.note.browser_no_urls" = "%@ has only its start page open. Click the address count to add some.";
 "new.note.tabs_unreadable" = "%@'s tabs couldn't be read, so only the window position was saved.";
@@ -265,14 +277,17 @@
 "new.uncertainty_hint" = "%@ Press its number to choose one yourself.";
 "new.no_such_item" = "There is no item %d";
 "new.nothing_to_save" = "Nothing is in it, so nothing was saved";
-"new.overwrite_confirm" = "%@ already exists. Overwrite it?";
 "new.not_saved" = "Nothing was saved";
 "new.saved" = "Saved: %@";
 "new.run_hint" = "To run it: restage open %@";
 
 "draft.added_by_hand" = "Added by hand";
-"screen.primary" = "Main monitor";
-"screen.monitor" = "Monitor %d";
+"screen.laptop" = "Built-in display";
+"screen.laptop.numbered" = "Built-in display %d";
+"screen.horizontal" = "Landscape monitor";
+"screen.horizontal.numbered" = "Landscape monitor %d";
+"screen.vertical" = "Portrait monitor";
+"screen.vertical.numbered" = "Portrait monitor %d";
 "draft.keep_count" = "Keep %d";
 "draft.hide_others" = "Hide other apps";
 "draft.select_all" = "Select All";
@@ -322,3 +337,76 @@
 "close.remaining.body" = "restage could not confirm these closed. An app may be asking you to save, or may still be quitting.\n\n%@";
 
 "cli.usage" = "restage — a workspace restore tool\n\nUsage:\n  restage new <name>\n  restage open <name|path>\n  restage list\n  restage menubar\n  restage probe [--slot <slot>] [--app <name>] [--fullscreen] [--cold]\n\nnew:\n  Reads the windows you have open and saves them as a workspace\n  Edit the list it shows, then press Enter to save\n\nopen options:\n  <name|path>     A workspace name, or a path to a config file\n                  Names are looked up in ~/.config/restage/<name>.yaml\n\nmenubar:\n  Puts an icon in the menu bar; click a workspace to run it\n  Choose Quit from its menu to stop it\n\nprobe options:\n  --slot <slot>   Where to place windows. Defaults to left-half\n  --app <name>    Check one app. Defaults to every running app\n  --fullscreen    Also check the switch to full screen after placing\n  --cold          Also check a cold start. This force quits the target app,\n                  so --app is required and it asks before running";
+
+"run.no_version.title" = "No layout for this display setup.";
+"run.no_version.body" = "Save the current screens.";
+"save.replace.title" = "'%1$@' already has a layout for this display setup (%2$@)";
+"save.replace.body" = "Saving replaces it. Layouts for other display setups stay.";
+"save.replace.confirm" = "Replace";
+"save.replace_confirm" = "'%1$@' already has a layout for this display setup (%2$@). Replace it?";
+"error.file.existing_unreadable" = "Couldn't read the saved file, so nothing was saved: %1$@\n%2$@";
+"chip.manual" = "Saved for %@";
+"chip.auto" = "%1$@, made from the %2$@ layout";
+"chip.lid_closed" = "%1$@ with the lid closed, made from the %2$@ layout";
+"chip.current" = "Current display setup. Click to run.";
+"chip.other" = "Click to view. Right-click to edit.";
+"preview.title" = "'%1$@' for %2$@";
+"cli.list.auto" = "%@ (auto)";
+"chip.update" = "Update with current layout";
+"checklist.update_title" = "Update '%@' with the current layout";
+"checklist.pick_windows" = "Choose the windows and tabs to keep.";
+"checklist.waiting" = "The screens are changing. You can save once they settle.";
+"checklist.mark.minimized" = "Minimized";
+"checklist.mark.hidden" = "Hidden";
+"checklist.mark.closed" = "Closed";
+"save.display_changed" = "The display setup changed, so nothing was saved.";
+"save.remove_elsewhere.title" = "Remove %@ from the other layouts too?";
+"save.remove_elsewhere.body" = "It is gone from this layout. Other display setups still have it.";
+"save.remove_elsewhere.this_only" = "This Layout Only";
+"save.remove_elsewhere.all" = "Remove Everywhere";
+"save.remove_elsewhere_confirm" = "%@ is gone from this layout. Remove it from the other layouts too?";
+"common.close" = "Close";
+"chip.edit" = "Edit";
+"chip.delete" = "Delete Layout…";
+"delete.running" = "This setting is running. Try again when it finishes.";
+"delete_version.missing" = "There is no layout saved for %@.";
+"delete_version.last.title" = "'%@' has only this layout";
+"delete_version.last.body" = "A setting keeps at least one layout. To remove it, delete the setting.";
+"delete_version.title" = "Delete the %1$@ layout of '%2$@'?";
+"delete_version.confirm" = "Delete Layout";
+"delete_version.becomes_auto" = "%1$@ will use a layout made from %2$@.";
+"delete_version.becomes_lid_closed" = "%1$@ goes back to the lid-closed layout made from %2$@.";
+"delete_version.becomes_empty" = "%@ will have no layout.";
+"delete_version.rebuilt" = "%1$@ will be made again from %2$@.";
+"delete_version.vanished" = "%@ will have no layout either.";
+"version_editor.hint" = "Drag a window to move it. Right-click to remove it.";
+"version_editor.snap" = "Snap to cells";
+"version_editor.remove" = "Remove";
+"version_editor.done" = "Done";
+"run.locked" = "Unlock the screen and run it again.";
+"run.no_version.save" = "Save now";
+"run.busy" = "This setting is running. Try again when it finishes.";
+"run.done" = "Done.";
+"run.stopped.failures" = "Some items failed.";
+"run.stopped.session" = "Stopped because the screen locked or the Mac went to sleep.";
+"run.use_as_is" = "Use as is";
+"run.waiting_for_displays" = "The screens changed. Running again once they settle.";
+"run.mark.constrained" = "Size limited";
+"run.mark.other_desktop" = "Other desktop";
+"run.mark.full_screen" = "Full screen";
+"run.mark.failed" = "Failed";
+"card.auto_arrange" = "Arrange when screens change";
+"card.auto_arrange.help" = "When the screens change and stay put for 5 seconds, open windows move to this setting's layout for the new screens. Only one setting has this on.";
+"card.auto_arranged" = "Windows were moved automatically.";
+"auto_arrange.undo" = "Undo";
+"auto_arrange.apply" = "Apply";
+"auto_arrange.done.title" = "Arranged '%@'";
+"auto_arrange.done.body" = "Open windows moved to the layout for these screens. You can undo this for 10 minutes.";
+"auto_arrange.ask.title" = "Apply the '%@' layout?";
+"auto_arrange.ask.body" = "The screens changed to %@. Only windows that are already open move.";
+"auto_arrange.ask.restore_body" = "Some windows left their places on %@. Only windows that are already open move back.";
+"auto_arrange.tabs_unreadable" = "Could not read the tabs of %@: %@";
+"auto_arrange.restored.title" = "Put '%@' windows back";
+"auto_arrange.restored.body" = "Windows that macOS moved went back to where they were.";
+"dialog.delete.auto_arrange_moves" = "Automatic arrangement moves to '%@'.";
+"dialog.delete.auto_arrange_off" = "No setting takes over, so automatic arrangement turns off.";

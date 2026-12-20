@@ -5,14 +5,19 @@ public struct WorkspaceEntry: Sendable {
     public let path: String
     public let summary: WorkspaceSummary?
     public let error: String?
+    public let versions: [PickedVersion]
+    public let current: PickedVersion?
 
     public init(
-        name: String, path: String, summary: WorkspaceSummary?, error: String?
+        name: String, path: String, summary: WorkspaceSummary?, error: String?,
+        versions: [PickedVersion] = [], current: PickedVersion? = nil
     ) {
         self.name = name
         self.path = path
         self.summary = summary
         self.error = error
+        self.versions = versions
+        self.current = current
     }
 }
 
@@ -42,14 +47,14 @@ public struct WorkspaceRegistry {
             if FileManager.default.fileExists(atPath: candidate) { return candidate }
         }
 
-        let available = (try? list().map(\.name)) ?? []
+        let available = (try? list(current: nil).map(\.name)) ?? []
         throw ConfigError.workspaceNotFound(
             name: argument,
             path: "\(directory)/\(argument).\(Self.extensions[0])",
             available: available)
     }
 
-    public func list() throws -> [WorkspaceEntry] {
+    public func list(current configuration: DisplayConfiguration?) throws -> [WorkspaceEntry] {
         guard FileManager.default.fileExists(atPath: directory) else {
             throw ConfigError.directoryNotFound(path: directory)
         }
@@ -63,9 +68,13 @@ public struct WorkspaceRegistry {
                 let name = (fileName as NSString).deletingPathExtension
                 do {
                     let config = try ConfigLoader.load(path: path)
+                    let current: PickedVersion? = configuration.flatMap {
+                        VersionPicker.pick(from: config, for: $0)
+                    }
                     return WorkspaceEntry(
                         name: name, path: path,
-                        summary: WorkspaceSummary(config: config), error: nil)
+                        summary: current.map { WorkspaceSummary(version: $0.version) }, error: nil,
+                        versions: VersionPicker.available(in: config), current: current)
                 } catch {
                     return WorkspaceEntry(
                         name: name, path: path, summary: nil,

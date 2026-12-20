@@ -3,22 +3,34 @@ import RestageKit
 
 @MainActor
 public enum DisplayCatalog {
+    private static let screenNumberKey = NSDeviceDescriptionKey("NSScreenNumber")
+
     public static func current() -> DisplayList? {
         AppKitBootstrap.ensureGUIApplication()
-        let screens = NSScreen.screens
-        guard let primaryScreen = screens.first else { return nil }
-        let primaryMaxY = primaryScreen.frame.maxY
+        let nsScreens: [NSScreen] = NSScreen.screens
+        guard let primaryScreen = nsScreens.first else { return nil }
+        let primaryMaxY: CGFloat = primaryScreen.frame.maxY
 
-        let primary = DisplayInfo(
-            visibleFrame: primaryScreen.visibleFrame, primaryMaxY: primaryMaxY)
+        let groups: [DisplayGroup] = DisplayConfiguration.groups(of: DisplayFacts.active())
+        guard !groups.isEmpty else { return nil }
 
-        let externals = screens.dropFirst()
-            .sorted { lhs, rhs in
-                if lhs.frame.minX != rhs.frame.minX { return lhs.frame.minX < rhs.frame.minX }
-                return lhs.frame.minY < rhs.frame.minY
-            }
-            .map { DisplayInfo(visibleFrame: $0.visibleFrame, primaryMaxY: primaryMaxY) }
+        let screens: [ActiveScreen] = groups.compactMap { group in
+            guard let nsScreen = nsScreens.first(where: { screen in
+                number(of: screen).map(group.memberIDs.contains) ?? false
+            }) else { return nil }
+            let frame: CGRect = nsScreen.frame
+            return ActiveScreen(
+                kind: group.kind,
+                display: DisplayInfo(visibleFrame: nsScreen.visibleFrame, primaryMaxY: primaryMaxY),
+                frame: CGRect(
+                    x: frame.minX, y: primaryMaxY - frame.maxY,
+                    width: frame.width, height: frame.height))
+        }
+        guard screens.count == groups.count else { return nil }
+        return DisplayList(screens: screens)
+    }
 
-        return DisplayList(primary: primary, externals: externals)
+    private static func number(of screen: NSScreen) -> UInt32? {
+        (screen.deviceDescription[screenNumberKey] as? NSNumber)?.uint32Value
     }
 }

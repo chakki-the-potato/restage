@@ -37,7 +37,7 @@ enum NewWindowOpener {
 
     private static func appName(pid: Int32) -> String? {
         guard let running = NSRunningApplication(processIdentifier: pid),
-              let bundleID = running.bundleIdentifier else { return nil }
+              let bundleID = RunningAppOwner.bundleID(of: running) else { return nil }
         return InstalledApps.displayName(bundleID: bundleID)
     }
 

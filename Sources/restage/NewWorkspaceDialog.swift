@@ -1,13 +1,25 @@
 import AppKit
 import RestageKit
 import RestageKitDarwin
-import SwiftUI
 
 @MainActor
 enum NewWorkspaceDialog {
-    static func run() {
+    static func run(isBusy: @escaping (String) -> Bool) {
         guard let name = askName() else { return }
+        save(
+            name: name, title: L10n.string("new.contents_title", name), asksToReplace: true,
+            isBusy: { isBusy(name) })
+    }
 
+    static func update(name: String, isBusy: @escaping () -> Bool) {
+        save(
+            name: name, title: L10n.string("checklist.update_title", name), asksToReplace: false,
+            isBusy: isBusy)
+    }
+
+    private static func save(
+        name: String, title: String, asksToReplace: Bool, isBusy: () -> Bool
+    ) {
         guard AccessibilityPermission.isTrusted() else {
             Prompt.message(
                 L10n.string("panel.permission.title"),
@@ -18,32 +30,45 @@ enum NewWorkspaceDialog {
             Prompt.message(L10n.string("new.screen_locked"), ScreenLock.message)
             return
         }
-        guard let displays = DisplayCatalog.current() else {
-            Prompt.message(
-                L10n.string("new.display_failed"),
-                L10n.string("error.display.unavailable"))
-            return
-        }
 
         while true {
+            guard let displays = DisplayCatalog.current() else {
+                Prompt.message(
+                    L10n.string("new.display_failed"),
+                    L10n.string("error.display.unavailable"))
+                return
+            }
             let captured = WorkspaceCapture.capture(name: name, displays: displays)
-            guard captured.draft.itemCount > 0 else {
+            let draft = SettingSaver.prefill(captured.draft)
+            let rows: [ChecklistRow]
+            do {
+                rows = try SettingSaver.checklist(for: draft)
+            } catch {
+                Prompt.message(L10n.string("new.save_failed"), String(describing: error))
+                return
+            }
+            guard !rows.isEmpty else {
                 Prompt.message(
                     L10n.string("new.no_windows.title"),
                     L10n.string("new.no_windows.body"))
                 return
             }
 
-            switch DraftDialog.edit(
-                captured.draft, title: L10n.string("new.contents_title", name),
-                notes: notes(for: captured), allowsReload: true
-            ) {
+            switch SaveChecklistDialog.run(draft, rows: rows, title: title, notes: notes(for: captured)) {
             case .reload:
                 continue
             case .cancelled:
                 return
-            case .saved(let draft):
-                if let reason = WorkspaceFiles.save(draft) {
+            case .displayChanged:
+                Prompt.message(L10n.string("save.display_changed"), "")
+                return
+            case .saved(let result):
+                guard !isBusy() else {
+                    Prompt.message(L10n.string("new.save_failed"), L10n.string("run.busy"))
+                    return
+                }
+                if let reason = SettingSaver.save(
+                    result, prompt: .panel, asksToReplace: asksToReplace).failure {
                     Prompt.message(L10n.string("new.save_failed"), reason)
                 }
                 return
@@ -63,13 +88,6 @@ enum NewWorkspaceDialog {
             if let reason = WorkspaceName.validate(name) {
                 Prompt.message(L10n.string("new.bad_name"), reason)
                 continue
-            }
-            if WorkspaceFiles.exists(name) {
-                guard Prompt.confirmDestructive(
-                    title: L10n.string("new.exists.title", name),
-                    body: L10n.string("new.exists.body"),
-                    confirmTitle: L10n.string("new.exists.confirm"))
-                else { continue }
             }
             return name
         }

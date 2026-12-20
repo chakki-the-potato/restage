@@ -7,10 +7,9 @@ cd "$ROOT"
 ALLOWED='"한국어"'
 
 FOUND="$(
-  grep -rn '"[^"]*[가-힣][^"]*"' Sources \
-    --include="*.swift" \
-    --exclude-dir=Resources \
-    --exclude-dir=restage-icon \
+  find Sources -name "*.swift" -not -path "*/Resources/*" -not -path "*/restage-icon/*" -print0 \
+    | sort -z \
+    | xargs -0 perl -CSD -Mutf8 -ne 'print "$ARGV:$.:$_" if /"[^"]*[\x{AC00}-\x{D7A3}][^"]*"/; close ARGV if eof' \
     | grep -vE ':[0-9]+: *//' \
     | grep -vF "$ALLOWED" \
     || true

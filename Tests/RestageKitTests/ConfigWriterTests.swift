@@ -1,33 +1,48 @@
+import Foundation
 import Testing
 @testable import RestageKit
 
+private let editedAt: Date = Date(timeIntervalSince1970: 1_800_000_000)
+
+private func screen(_ kind: ScreenKind = .laptop, _ items: [ItemDraft]) -> ScreenDraft {
+    ScreenDraft(
+        kind: kind, area: CGSize(width: 1512, height: 982), center: CGPoint(x: 756, y: 491),
+        items: items)
+}
+
+private func yaml(_ draft: WorkspaceDraft) -> String {
+    ConfigWriter.yaml(for: SettingDraft(
+        name: draft.name, hotkey: draft.hotkey, hideOthers: draft.hideOthers,
+        versions: [VersionDraft(editedAt: editedAt, screens: draft.screens)]))
+}
+
 private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
-    try WorkspaceConfig.decode(yaml: ConfigWriter.yaml(for: draft))
+    try ConfigLoader.validated(WorkspaceConfig.decode(yaml: yaml(draft)))
+}
+
+private func items(_ config: WorkspaceConfig, screen index: Int = 0) -> [ItemConfig] {
+    config.versions[0].screens[index].items
 }
 
 @Test func writtenConfigParsesBack() throws {
     let draft = WorkspaceDraft(
         name: "dev", hotkey: "ctrl+alt+cmd+1",
         screens: [
-            ScreenDraft(
-                id: "main", display: .builtin,
-                items: [
+            screen(.laptop, [
                     .app("Safari", slot: .leftHalf),
                     .app("Notion", slot: .rightHalf),
                 ]),
-            ScreenDraft(
-                id: "external-1", display: .external(index: 1),
-                items: [.app("iTerm", slot: .full)]),
+            screen(.horizontal, [.app("iTerm", slot: .full)]),
         ])
 
     let config = try roundTrip(draft)
     #expect(config.workspace == "dev")
     #expect(config.hotkey == "ctrl+alt+cmd+1")
-    #expect(config.screens.count == 2)
-    #expect(config.screens[0].display == .builtin)
-    #expect(config.screens[1].display == .external(index: 1))
-    #expect(config.screens[0].items.count == 2)
-    #expect(config.screens[0].items[0].appID == AppID("Safari"))
+    #expect(config.versions.count == 1)
+    #expect(config.versions[0].configuration == DisplayConfiguration(kinds: [.laptop, .horizontal]))
+    #expect(config.versions[0].screens.map(\.kind) == [.laptop, .horizontal])
+    #expect(items(config, screen: 0).count == 2)
+    #expect(items(config, screen: 0)[0].appID == AppID("Safari"))
 }
 
 @Test func browserItemKeepsTabOrder() throws {
@@ -35,13 +50,11 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
     let draft = WorkspaceDraft(
         name: "web",
         screens: [
-            ScreenDraft(
-                id: "main", display: .any,
-                items: [.browser("Google Chrome", slot: .rightHalf, tabs: tabs)]),
+            screen(.laptop, [.browser("Google Chrome", slot: .rightHalf, tabs: tabs)]),
         ])
 
     let config = try roundTrip(draft)
-    guard case .browser(let item) = config.screens[0].items[0] else {
+    guard case .browser(let item) = items(config, screen: 0)[0] else {
         Issue.record("not a browser item")
         return
     }
@@ -54,13 +67,11 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
     let draft = WorkspaceDraft(
         name: "web",
         screens: [
-            ScreenDraft(
-                id: "main", display: .any,
-                items: [.browser("Safari", slot: nil, tabs: ["https://example.com"])]),
+            screen(.laptop, [.browser("Safari", slot: nil, tabs: ["https://example.com"])]),
         ])
 
     let config = try roundTrip(draft)
-    guard case .browser(let item) = config.screens[0].items[0] else {
+    guard case .browser(let item) = items(config, screen: 0)[0] else {
         Issue.record("not a browser item")
         return
     }
@@ -71,13 +82,11 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
     let draft = WorkspaceDraft(
         name: "dev",
         screens: [
-            ScreenDraft(
-                id: "main", display: .builtin,
-                items: [.app("Safari", slot: .leftHalf, title: "시작 페이지")]),
+            screen(.laptop, [.app("Safari", slot: .leftHalf, title: "시작 페이지")]),
         ])
 
     let config = try roundTrip(draft)
-    guard case .app(let item) = config.screens[0].items[0] else {
+    guard case .app(let item) = items(config, screen: 0)[0] else {
         Issue.record("not an app item")
         return
     }
@@ -88,13 +97,11 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
     let draft = WorkspaceDraft(
         name: "odd",
         screens: [
-            ScreenDraft(
-                id: "main", display: .builtin,
-                items: [.app("Weird: App, Name", slot: .full, title: "a{b}c")]),
+            screen(.laptop, [.app("Weird: App, Name", slot: .full, title: "a{b}c")]),
         ])
 
     let config = try roundTrip(draft)
-    guard case .app(let item) = config.screens[0].items[0] else {
+    guard case .app(let item) = items(config, screen: 0)[0] else {
         Issue.record("not an app item")
         return
     }
@@ -113,42 +120,56 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
 @Test func hotkeyIsOmittedWhenAbsent() {
     let draft = WorkspaceDraft(
         name: "dev",
-        screens: [ScreenDraft(id: "main", display: .builtin, items: [.app("Safari", slot: .full)])])
-    #expect(!ConfigWriter.yaml(for: draft).contains("hotkey"))
+        screens: [screen(.laptop, [.app("Safari", slot: .full)])])
+    #expect(!yaml(draft).contains("hotkey"))
 }
 
-@Test func anExternalScreenIsWrittenWithAFallback() throws {
+@Test func writesFormatConfigurationAndScreenGeometry() throws {
     let draft = WorkspaceDraft(
         name: "w",
         screens: [
+            screen(.laptop, []),
             ScreenDraft(
-                id: "wide", display: .external(index: 1),
-                items: [.app("Notion", slot: .leftHalf)]),
+                kind: .vertical, area: CGSize(width: 1080, height: 1920),
+                center: CGPoint(x: 4304, y: -470), items: [.app("Notion", slot: .leftHalf)]),
         ])
-    let yaml = ConfigWriter.yaml(for: draft)
-    #expect(yaml.contains("whenMissing: fullscreen"))
-    #expect(try roundTrip(draft).screens[0].whenMissing == .fullscreen)
+    let text = yaml(draft)
+    #expect(text.hasPrefix("format: 2\n"))
+    #expect(text.contains("configuration: L+V"))
+    #expect(text.contains("area: [1080, 1920]"))
+    #expect(text.contains("center: [4304, -470]"))
+    #expect(text.contains("items: []"))
+
+    let version = try roundTrip(draft).versions[0]
+    #expect(version.editedAt == editedAt)
+    #expect(version.screens[0].items.isEmpty)
+    #expect(version.screens[1].area == CGSize(width: 1080, height: 1920))
+    #expect(version.screens[1].center == CGPoint(x: 4304, y: -470))
 }
 
-@Test func aPrimaryScreenNeedsNoFallback() {
-    let draft = WorkspaceDraft(
-        name: "w",
-        screens: [
-            ScreenDraft(id: "main", display: .builtin, items: [.app("Safari", slot: .full)]),
-        ])
-    #expect(!ConfigWriter.yaml(for: draft).contains("whenMissing"))
+@Test func frameAndProfileSurviveRoundTrip() throws {
+    var app = ItemDraft.app("iTerm", slot: .full)
+    app.frame = RatioFrame(x: 0.5, y: 0, width: 0.5, height: 0.62)
+    var browser = ItemDraft.browser("Google Chrome", slot: .centered, tabs: ["https://example.com"])
+    browser.profile = "Default"
+    let parsed = items(try roundTrip(WorkspaceDraft(name: "w", screens: [screen(.laptop, [app, browser])])))
+    guard case .app(let parsedApp) = parsed[0], case .browser(let parsedBrowser) = parsed[1] else {
+        Issue.record("unexpected item kinds")
+        return
+    }
+    #expect(parsedApp.frame == app.frame)
+    #expect(parsedBrowser.profile == "Default")
+    #expect(parsedBrowser.slot == .centered)
 }
 
 @Test func aBrowserWithoutAddressesStaysABrowser() throws {
     let draft = WorkspaceDraft(
         name: "w",
         screens: [
-            ScreenDraft(
-                id: "main", display: .builtin,
-                items: [.browser("Safari", slot: .leftHalf, tabs: [])]),
+            screen(.laptop, [.browser("Safari", slot: .leftHalf, tabs: [])]),
         ])
     let config = try roundTrip(draft)
-    guard case .browser(let browser) = config.screens[0].items[0] else {
+    guard case .browser(let browser) = items(config, screen: 0)[0] else {
         Issue.record("not a browser")
         return
     }
@@ -157,14 +178,14 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
 }
 
 @Test func hideOthersIsWrittenOnlyWhenItIsOn() throws {
-    let screens = [ScreenDraft(id: "main", display: .builtin, items: [.app("Safari", slot: .full)])]
+    let screens = [screen(.laptop, [.app("Safari", slot: .full)])]
 
-    let off = ConfigWriter.yaml(for: WorkspaceDraft(name: "dev", screens: screens))
+    let off = yaml(WorkspaceDraft(name: "dev", screens: screens))
     #expect(!off.contains("hideOthers"))
     #expect(try roundTrip(WorkspaceDraft(name: "dev", screens: screens)).hideOthers == false)
 
     let on = WorkspaceDraft(name: "dev", hideOthers: true, screens: screens)
-    #expect(ConfigWriter.yaml(for: on).contains("\nhideOthers: true\n"))
+    #expect(yaml(on).contains("\nhideOthers: true\n"))
     #expect(try roundTrip(on).hideOthers)
 }
 
@@ -172,20 +193,17 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
     let draft = WorkspaceDraft(
         name: "web",
         screens: [
-            ScreenDraft(
-                id: "main", display: .builtin,
-                items: [
+            screen(.laptop, [
                     .browser("Safari", slot: .leftHalf, tabs: ["https://example.com"],
                              fullscreen: true),
                     .browser("Google Chrome", slot: .rightHalf, tabs: []),
                 ]),
         ])
 
-    let yaml = ConfigWriter.yaml(for: draft)
-    #expect(yaml.contains("        fullscreen: true"))
+    #expect(yaml(draft).contains("            fullscreen: true"))
 
-    let items = try roundTrip(draft).screens[0].items
-    guard case .browser(let safari) = items[0], case .browser(let chrome) = items[1] else {
+    let parsed = items(try roundTrip(draft))
+    guard case .browser(let safari) = parsed[0], case .browser(let chrome) = parsed[1] else {
         Issue.record("not a browser item")
         return
     }
@@ -198,10 +216,10 @@ private func roundTrip(_ draft: WorkspaceDraft) throws -> WorkspaceConfig {
     item.open = "~/Desktop/project one"
     let draft = WorkspaceDraft(
         name: "dev",
-        screens: [ScreenDraft(id: "main", display: .builtin, items: [item])])
+        screens: [screen(.laptop, [item])])
 
     let config = try roundTrip(draft)
-    guard case .app(let parsed) = config.screens[0].items[0] else {
+    guard case .app(let parsed) = items(config, screen: 0)[0] else {
         Issue.record("not an app item")
         return
     }
