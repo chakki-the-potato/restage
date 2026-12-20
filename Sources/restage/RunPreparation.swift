@@ -7,6 +7,7 @@ enum RunPreparation {
         case ready(config: WorkspaceConfig, resolved: ResolvedWorkspace)
         case blocked(String)
         case unreadable(String)
+        case locked
         case noVersion
     }
 
@@ -14,12 +15,14 @@ enum RunPreparation {
         L10n.string("run.no_version.title") + "\n" + L10n.string("run.no_version.body")
     }
 
+    static var lockedMessage: String { L10n.string("run.locked") }
+
     static func prepare(_ target: String) -> Outcome {
         guard AccessibilityPermission.isTrusted() else {
             return .blocked(AccessibilityPermission.onboardingMessage)
         }
         guard !ScreenLock.isLocked() else {
-            return .blocked(ScreenLock.message)
+            return .locked
         }
         guard let displays = DisplayCatalog.current() else {
             return .blocked(L10n.string("error.display.unavailable"))

@@ -13,7 +13,7 @@ struct WorkspacePanel: View {
     let onQuit: () -> Void
 
     @State private var anchors: [String: CGRect] = [:]
-    private var isBusy: Bool { store.runningName != nil || store.isClosingWindows }
+    private var isBusy: Bool { store.runs.runningName != nil || store.isClosingWindows }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -46,7 +46,7 @@ struct WorkspacePanel: View {
             ) {
                 act {
                     SettingActions.deleteSetting(
-                        item.name, isRunning: store.runningName == item.name)
+                        item.name, isRunning: store.runs.isBusy(item.name))
                 }
             },
         ]
@@ -149,28 +149,30 @@ struct WorkspacePanel: View {
     private func card(_ item: PanelStore.Item) -> some View {
         WorkspaceCard(
             item: item,
-            isRunning: store.runningName == item.name,
-            isBusy: isBusy,
-            progress: store.runningName == item.name ? store.progress : nil,
-            message: store.messages[item.name],
+            isRunning: store.runs.isBusy(item.name),
+            isBusy: store.isClosingWindows,
+            progress: store.runs.isBusy(item.name) ? store.runs.progress : nil,
+            message: store.runs.messages[item.name],
+            list: store.runs.list(for: item.name),
             onRun: { store.run(item.name) },
+            onAccept: { store.runs.accept(item.name) },
             onEdit: { act { editWorkspace(item.name) } },
             onToggleActions: {
                 guard let anchor = anchors[item.name] else { return }
                 presentMenu(cardMenuItems(item), anchor)
             },
-            onDismissMessage: { store.dismissMessage(for: item.name) },
+            onDismissMessage: { store.runs.dismissMessage(for: item.name) },
             onShowVersion: { version in
                 act {
                     VersionEditorDialog.open(version, of: item.name, editing: false) {
-                        store.runningName == item.name
+                        store.runs.isBusy(item.name)
                     }
                 }
             },
             onEditVersion: { version in
                 act {
                     VersionEditorDialog.open(version, of: item.name, editing: true) {
-                        store.runningName == item.name
+                        store.runs.isBusy(item.name)
                     }
                 }
             },
@@ -178,12 +180,12 @@ struct WorkspacePanel: View {
                 act {
                     SettingActions.deleteVersion(
                         version.configuration, of: item.name,
-                        isRunning: store.runningName == item.name)
+                        isRunning: store.runs.isBusy(item.name))
                 }
             },
             onUpdate: {
                 act {
-                    NewWorkspaceDialog.update(name: item.name)
+                    NewWorkspaceDialog.update(name: item.name) { store.runs.isBusy(item.name) }
                     return nil
                 }
             })
@@ -322,7 +324,7 @@ struct WorkspacePanel: View {
 
     private func create() {
         act {
-            NewWorkspaceDialog.run()
+            NewWorkspaceDialog.run { store.runs.isBusy($0) }
             return nil
         }
     }
@@ -367,6 +369,7 @@ struct WorkspacePanel: View {
         guard case .saved(let edited) = DraftDialog.edit(
             existing, title: L10n.string("dialog.edit.title", name))
         else { return nil }
+        guard !store.runs.isBusy(name) else { return L10n.string("run.busy") }
 
         guard edited.name != name else {
             return SettingSaver.save(edited, prompt: .none).failure

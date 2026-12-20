@@ -4,16 +4,22 @@ import RestageKitDarwin
 
 @MainActor
 enum NewWorkspaceDialog {
-    static func run() {
+    static func run(isBusy: @escaping (String) -> Bool) {
         guard let name = askName() else { return }
-        save(name: name, title: L10n.string("new.contents_title", name), asksToReplace: true)
+        save(
+            name: name, title: L10n.string("new.contents_title", name), asksToReplace: true,
+            isBusy: { isBusy(name) })
     }
 
-    static func update(name: String) {
-        save(name: name, title: L10n.string("checklist.update_title", name), asksToReplace: false)
+    static func update(name: String, isBusy: @escaping () -> Bool) {
+        save(
+            name: name, title: L10n.string("checklist.update_title", name), asksToReplace: false,
+            isBusy: isBusy)
     }
 
-    private static func save(name: String, title: String, asksToReplace: Bool) {
+    private static func save(
+        name: String, title: String, asksToReplace: Bool, isBusy: () -> Bool
+    ) {
         guard AccessibilityPermission.isTrusted() else {
             Prompt.message(
                 L10n.string("panel.permission.title"),
@@ -51,6 +57,10 @@ enum NewWorkspaceDialog {
                 Prompt.message(L10n.string("save.display_changed"), "")
                 return
             case .saved(let result):
+                guard !isBusy() else {
+                    Prompt.message(L10n.string("new.save_failed"), L10n.string("run.busy"))
+                    return
+                }
                 if let reason = SettingSaver.save(
                     result, prompt: .panel, asksToReplace: asksToReplace).failure {
                     Prompt.message(L10n.string("new.save_failed"), reason)

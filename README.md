@@ -365,8 +365,12 @@ can tell which is which, and **Web** adds a browser with the addresses you paste
 |---|---|
 | **Hover** | the shortcut chip gives way to Edit and More |
 | **Shortcut** | press the combination you want; only the `hotkey` line changes |
-| **While running** | the card says which app it's opening and how far along |
-| **On failure** | the reason and a Retry, right in the card |
+| **While running** | the card says which app it's opening and checks off each item |
+| **When done** | a clean run says so and the list goes away |
+| **On failure** | the list stays with each item's result, Retry and Use as is |
+| **Another setting** | pressing it mid-run stops the current run and starts that one |
+| **Screens change** | the run stops and starts over once the screens settle for 5 seconds |
+| **Lock or sleep** | the run stops and leaves Retry |
 | **Missing app** | drawn as a dashed placeholder with the reason underneath |
 
 **Cycle Shortcut** moves to the next workspace on one key, in the order the list
@@ -440,19 +444,13 @@ accessibility reports the attribute as unsettable, exposes no window buttons, an
 leaves its own View > Enter Full Screen menu item disabled. `fullscreen: true` on
 such a window is reported as `constrained` and the window is left as it is.
 
-**Windows on another desktop are reached by sending the view there.** Moving a
-window to another desktop works through neither the public nor the private API —
+**Windows on another desktop or in full screen are left where they are.** Moving
+a window to another desktop works through neither the public nor the private API —
 the window server's private functions were called directly to check, and they're
 silently ignored for other apps' windows. That's why tools like yabai ask you to
-partially disable SIP. What does work is sending the *view* to the Space the
-window is on. restage does that, places the window, and puts the view back where
-it started. No system setting is needed: none of the public ways of activating an
-app move the view at all, measured one by one in
-[findings](docs/findings.md#spaces).
-
-Sending the view uses a private window server call. If a macOS update takes it
-away, restage says why it couldn't reach the window and leaves it alone rather
-than guessing.
+partially disable SIP. A run doesn't switch your view to chase them either: such
+an item is marked "Other desktop" or "Full screen" and doesn't count as a failure.
+The measurements are in [findings](docs/findings.md#spaces).
 
 **Some apps enforce a minimum size.** Xcode won't go under 940 wide, KakaoTalk
 under 640 tall. Those are reported as `constrained`.

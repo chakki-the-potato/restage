@@ -375,3 +375,15 @@
 "version_editor.snap" = "칸에 맞추기";
 "version_editor.remove" = "빼기";
 "version_editor.done" = "완료";
+"run.locked" = "화면 잠금을 풀고 다시 실행해 주세요.";
+"run.no_version.save" = "지금 저장";
+"run.busy" = "실행 중인 세팅입니다. 끝난 뒤 다시 해 주세요.";
+"run.done" = "완료했습니다.";
+"run.stopped.failures" = "실패한 항목이 있습니다.";
+"run.stopped.session" = "화면이 잠기거나 잠자기에 들어가 멈췄습니다.";
+"run.use_as_is" = "이대로 쓰기";
+"run.waiting_for_displays" = "화면이 바뀌었습니다. 안정되면 다시 실행합니다.";
+"run.mark.constrained" = "크기 제한";
+"run.mark.other_desktop" = "다른 데스크탑";
+"run.mark.full_screen" = "전체화면";
+"run.mark.failed" = "실패";

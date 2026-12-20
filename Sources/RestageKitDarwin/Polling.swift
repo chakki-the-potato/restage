@@ -12,11 +12,12 @@ enum Polling {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: timeout)
 
-        while true {
+        while !Task.isCancelled {
             if let value = try body() { return value }
             if clock.now >= deadline { return nil }
             try? await Task.sleep(for: interval)
         }
+        return nil
     }
 
     static func settle<T: Equatable>(
@@ -28,7 +29,7 @@ enum Polling {
         let deadline = clock.now.advanced(by: timeout)
         var previous: T? = sample()
 
-        while clock.now < deadline {
+        while clock.now < deadline, !Task.isCancelled {
             try? await Task.sleep(for: interval)
             let current = sample()
             if let current, current == previous { return current }

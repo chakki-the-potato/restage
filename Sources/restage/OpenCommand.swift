@@ -12,6 +12,9 @@ enum OpenCommand {
         case .unreadable(let reason):
             print(reason)
             return 2
+        case .locked:
+            print(RunPreparation.lockedMessage)
+            return 1
         case .noVersion:
             print(RunPreparation.noVersionMessage)
             return 1

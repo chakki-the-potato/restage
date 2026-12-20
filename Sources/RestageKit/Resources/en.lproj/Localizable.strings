@@ -375,3 +375,15 @@
 "version_editor.snap" = "Snap to cells";
 "version_editor.remove" = "Remove";
 "version_editor.done" = "Done";
+"run.locked" = "Unlock the screen and run it again.";
+"run.no_version.save" = "Save now";
+"run.busy" = "This setting is running. Try again when it finishes.";
+"run.done" = "Done.";
+"run.stopped.failures" = "Some items failed.";
+"run.stopped.session" = "Stopped because the screen locked or the Mac went to sleep.";
+"run.use_as_is" = "Use as is";
+"run.waiting_for_displays" = "The screens changed. Running again once they settle.";
+"run.mark.constrained" = "Size limited";
+"run.mark.other_desktop" = "Other desktop";
+"run.mark.full_screen" = "Full screen";
+"run.mark.failed" = "Failed";

@@ -7,8 +7,10 @@ struct WorkspaceCard: View {
     let isBusy: Bool
     let progress: RunProgress?
     let message: String?
+    let list: RunList?
 
     let onRun: () -> Void
+    let onAccept: () -> Void
     let onEdit: () -> Void
     let onToggleActions: () -> Void
     let onDismissMessage: () -> Void
@@ -48,6 +50,9 @@ struct WorkspaceCard: View {
             }
             if let message {
                 noteRow(message, onRetry: onRun, onDismiss: onDismissMessage)
+            }
+            if let list {
+                RunListView(list: list, isBusy: isBusy, onRetry: onRun, onAccept: onAccept)
             }
         }
         .background(
@@ -130,6 +135,7 @@ struct WorkspaceCard: View {
     }
 
     private var progressText: String {
+        if list?.state == .waitingForDisplays { return L10n.string("run.waiting_for_displays") }
         guard let progress, let app = progress.app else { return "" }
         let key = progress.phase == .launching
             ? "panel.progress.launching" : "panel.progress.placing"

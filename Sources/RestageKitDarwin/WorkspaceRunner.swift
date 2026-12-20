@@ -3,7 +3,7 @@ import RestageKit
 
 @MainActor
 public struct WorkspaceRunner {
-    public static let windowTimeout: Duration = .seconds(15)
+    public static let windowTimeout: Duration = .seconds(30)
 
     static let reachRounds = 3
 
@@ -22,6 +22,7 @@ public struct WorkspaceRunner {
         let home = HomeSpace.capture()
 
         for screen in resolved.screens {
+            guard !Task.isCancelled else { return outcomes }
             outcomes.append(contentsOf: await runScreen(
                 screen, completed: outcomes.count, total: total, onProgress: onProgress))
         }
@@ -46,6 +47,7 @@ public struct WorkspaceRunner {
         var launched = 0
 
         for item in screen.items {
+            guard !Task.isCancelled else { break }
             guard handles[item.app] == nil, launchFailures[item.app] == nil else { continue }
             onProgress?(RunProgress(
                 phase: .launching, app: item.app, completed: completed + launched, total: total))
@@ -72,7 +74,7 @@ public struct WorkspaceRunner {
 
         var done = 0
         for position in screen.items.indices.sorted() {
-            guard results[position] == nil,
+            guard !Task.isCancelled, results[position] == nil,
                   let handle = handles[screen.items[position].app],
                   wantsFullScreen(screen.items[position], screen: screen) else { continue }
             let outcome = await run(
@@ -91,7 +93,7 @@ public struct WorkspaceRunner {
             let handle = handles[app]!
             return Task { @MainActor in
                 var placed: [(Int, ItemOutcome)] = []
-                for position in positions {
+                for position in positions where !Task.isCancelled {
                     let outcome = await run(
                         screen.items[position], handle: handle, screen: screen, follow: false)
                     done += 1
@@ -102,16 +104,20 @@ public struct WorkspaceRunner {
                 return placed
             }
         }
-        for task in tasks {
-            for (position, outcome) in await task.value { results[position] = outcome }
+        await withTaskCancellationHandler {
+            for task in tasks {
+                for (position, outcome) in await task.value { results[position] = outcome }
+            }
+        } onCancel: {
+            for task in tasks { task.cancel() }
         }
 
-        for _ in 0..<Self.reachRounds {
+        for _ in 0..<Self.reachRounds where !Task.isCancelled {
             var reached = false
             for (position, item) in screen.items.enumerated() {
                 guard results[position]?.status == .unreachable,
                       let handle = handles[item.app] else { continue }
-                let retried = await run(item, handle: handle, screen: screen, follow: true)
+                let retried = await run(item, handle: handle, screen: screen, follow: false)
                 if retried.status != .unreachable { reached = true }
                 results[position] = retried
             }

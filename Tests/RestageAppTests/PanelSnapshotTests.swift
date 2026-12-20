@@ -41,7 +41,7 @@ func renderPanelForReview() throws {
     ) -> some View {
         WorkspaceCard(
             item: value, isRunning: running, isBusy: false, progress: progress, message: message,
-            onRun: {}, onEdit: {}, onToggleActions: {}, onDismissMessage: {}, onShowVersion: { _ in },
+            list: nil, onRun: {}, onAccept: {}, onEdit: {}, onToggleActions: {}, onDismissMessage: {}, onShowVersion: { _ in },
             onEditVersion: { _ in }, onDeleteVersion: { _ in }, onUpdate: {})
     }
 

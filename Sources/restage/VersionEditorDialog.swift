@@ -31,6 +31,7 @@ enum VersionEditorDialog {
                 isEditing = true
             case .done(let edited):
                 guard edited != screens else { return nil }
+                guard !isRunning() else { return L10n.string("run.busy") }
                 return save(edited, editing: picked, in: config)
             case .delete:
                 return SettingActions.deleteVersion(
