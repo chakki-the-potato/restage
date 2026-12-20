@@ -27,13 +27,8 @@ public struct DisplayList: Sendable {
         DisplayConfiguration(kinds: screens.map(\.kind))
     }
 
-    public func screens(of kind: ScreenKind) -> [ActiveScreen] {
-        screens.filter { $0.kind == kind }
-    }
-
     public func index(containing frame: CGRect) -> Int? {
-        let center = CGPoint(x: frame.midX, y: frame.midY)
-        return screens.firstIndex { $0.display.axBounds.contains(center) }
+        WindowGeometry.screenIndex(containing: frame, in: screens.map(\.frame))
     }
 }
 
@@ -46,14 +41,14 @@ extension PlannedItem {
 
 public struct Placement: Sendable, Equatable {
     public let app: AppID
-    public let slot: Slot
+    public let slot: Slot?
     public let target: CGRect
     public let selector: WindowSelector
     public let open: String?
     public let fullscreen: Bool
 
     public init(
-        app: AppID, slot: Slot, target: CGRect,
+        app: AppID, slot: Slot?, target: CGRect,
         selector: WindowSelector = .mostRecentlyActive,
         open: String? = nil,
         fullscreen: Bool = false

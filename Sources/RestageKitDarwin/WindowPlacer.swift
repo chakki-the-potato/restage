@@ -59,10 +59,18 @@ public enum WindowPlacer {
     }
 
     private static func matches(_ actual: CGRect, _ target: CGRect) -> Bool {
-        abs(actual.minX - target.minX) <= tolerance
-            && abs(actual.minY - target.minY) <= tolerance
-            && abs(actual.width - target.width) <= tolerance
-            && abs(actual.height - target.height) <= tolerance
+        WindowGeometry.isInPlace(actual, target)
+    }
+
+    public static func keepInside(
+        _ window: AXWindow, after result: PlacementResult, bounds: CGRect
+    ) async -> PlacementResult {
+        guard case .constrained(let actual, let expected, let reason) = result else { return result }
+        let inside: CGRect = WindowGeometry.keepingInside(actual, bounds: bounds)
+        guard inside.origin != actual.origin else { return result }
+        window.setPosition(inside.origin)
+        let settled: CGRect? = await Polling.settle(timeout: settleTimeout) { window.currentFrame }
+        return .constrained(actual: settled ?? actual, expected: expected, reason: reason)
     }
 
     private static func classifyFailure(

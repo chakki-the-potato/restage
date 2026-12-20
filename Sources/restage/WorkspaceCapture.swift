@@ -37,9 +37,8 @@ enum WorkspaceCapture {
                     ?? displays.screens.indices.first else { continue }
             let display = displays.screens[index].display
 
-            let match = SlotClassifier.classify(frame: window.frame, in: display)
             let item = draft(
-                for: window, slot: match?.slot, overlap: match?.overlap,
+                for: window, position: WindowGeometry.position(of: window.frame, in: display),
                 title: needsTitle.contains(position) ? WindowIdentity.stableTitle(window.title) : nil,
                 tabsByApp: &tabsByApp, withoutTabs: &withoutTabs, withoutURLs: &withoutURLs)
             itemsByScreen[index, default: []].append(item)
@@ -63,15 +62,16 @@ enum WorkspaceCapture {
     }
 
     private static func draft(
-        for window: CapturedWindow, slot: Slot?, overlap: Double?, title: String?,
+        for window: CapturedWindow, position: WindowPosition, title: String?,
         tabsByApp: inout [String: [CapturedBrowserWindow]], withoutTabs: inout [String: String],
         withoutURLs: inout [String]
     ) -> ItemDraft {
-        var asApp = ItemDraft.app(
-            window.appName, slot: slot ?? .full, title: title,
-            overlap: window.isFullScreen ? nil : overlap,
-            wasOnCurrentSpace: window.isOnCurrentSpace,
-            fullscreen: window.isFullScreen)
+        let slot: Slot? = window.isFullScreen ? .full : position.slot
+        let frame: RatioFrame? = window.isFullScreen ? nil : position.frame
+        var asApp = ItemDraft(
+            app: window.appName, slot: slot, kind: .app(title: title),
+            wasOnCurrentSpace: window.isOnCurrentSpace, fullscreen: window.isFullScreen)
+        asApp.frame = frame
         asApp.sourceFrame = window.frame
         guard InstalledApps.isBrowser(bundleID: window.bundleID) else { return asApp }
 
@@ -94,8 +94,9 @@ enum WorkspaceCapture {
         let tabs = entry.tabs.filter(URLNormalizer.isSavable)
         if tabs.isEmpty { withoutURLs.append(window.appName) }
         var browser = ItemDraft.browser(
-            window.appName, slot: slot, tabs: tabs, overlap: overlap,
+            window.appName, slot: slot, tabs: tabs,
             wasOnCurrentSpace: window.isOnCurrentSpace, fullscreen: window.isFullScreen)
+        browser.frame = frame
         browser.sourceFrame = window.frame
         return browser
     }

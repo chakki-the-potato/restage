@@ -75,6 +75,8 @@ public struct SettingDraft: Sendable, Equatable {
 }
 
 public struct ItemDraft: Sendable, Equatable {
+    public static let confidenceThreshold = 0.9
+
     public enum Kind: Sendable, Equatable {
         case app(title: String?)
         case browser(tabs: [String])
@@ -108,7 +110,7 @@ public struct ItemDraft: Sendable, Equatable {
 
     public var isConfident: Bool {
         guard let overlap else { return true }
-        return overlap >= SlotClassifier.confidenceThreshold
+        return overlap >= Self.confidenceThreshold
     }
 
     public static func app(

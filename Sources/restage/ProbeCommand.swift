@@ -138,7 +138,9 @@ enum ProbeCommand {
             let handle = try await engine.launch(app)
             let window = try await engine.waitForWindow(
                 handle, selector: .mostRecentlyActive, timeout: windowTimeout)
-            let result = await engine.place(window, slot: options.slot, display: display)
+            let target = SlotGeometry.frame(
+                for: options.slot, in: display.visibleFrame, primaryMaxY: display.primaryMaxY)
+            let result = await engine.place(window, target: target, display: display)
 
             guard options.includeFullScreen, result.isPass else {
                 return ProbeReport.row(app: app, start: start, result: result)

@@ -8,5 +8,8 @@ public enum Slot: String, CaseIterable, Sendable {
     case q2
     case q3
     case q4
+    case third1 = "third-1"
+    case third2 = "third-2"
+    case third3 = "third-3"
     case centered = "center"
 }

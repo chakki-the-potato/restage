@@ -192,3 +192,36 @@ versions:
     #expect(notion.slot == .centered)
     #expect(notion.frame == RatioFrame(x: 0.1, y: 0.55, width: 0.8, height: 0.4))
 }
+
+@Test func aRatioSavedOnALargeScreenKeepsItsShareOnASmallerOne() throws {
+    let directory = try makeTemporaryDirectory()
+    defer { try? FileManager.default.removeItem(atPath: directory) }
+
+    let laptop = active(.laptop, laptopFrame)
+    let large = active(.horizontal, horizontalFrame)
+    let window = CGRect(x: 1768, y: -112, width: 1536, height: 720)
+    let position = WindowGeometry.position(of: window, in: large.display)
+    #expect(position == WindowPosition(
+        slot: nil, frame: RatioFrame(x: 0.1, y: 0.2, width: 0.6, height: 0.5)))
+
+    var item = ItemDraft(app: "iTerm", slot: position.slot, kind: .app(title: nil))
+    item.frame = position.frame
+    let largeScreen = ScreenDraft(
+        kind: .horizontal, area: large.frame.size,
+        center: CGPoint(x: large.frame.midX, y: large.frame.midY), items: [item])
+    try save([draftScreen(laptop, ["Cursor"]), largeScreen], as: "dev", in: directory, at: 1)
+
+    let config = try ConfigLoader.load(path: try WorkspaceRegistry(directory: directory).resolve("dev"))
+    let small = active(.horizontal, CGRect(x: 1512, y: -100, width: 1920, height: 1080))
+    let displays = DisplayList(screens: [laptop, small])
+    let version = try #require(VersionPicker.pick(from: config, for: displays.configuration))
+    let resolved = WorkspaceResolver.resolve(version, workspace: config.workspace, displays: displays)
+
+    #expect(resolved.screens.map(\.id) == ["L", "H"])
+    guard case .place(let placement) = resolved.screens[1].items[0] else {
+        Issue.record("not a place item")
+        return
+    }
+    #expect(placement.slot == nil)
+    #expect(placement.target == CGRect(x: 1704, y: 116, width: 1152, height: 540))
+}

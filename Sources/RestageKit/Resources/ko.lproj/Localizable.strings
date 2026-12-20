@@ -70,6 +70,9 @@
 "slot.q2" = "우상";
 "slot.q3" = "좌하";
 "slot.q4" = "우하";
+"slot.third_1" = "왼쪽 1/3";
+"slot.third_2" = "가운데 1/3";
+"slot.third_3" = "오른쪽 1/3";
 "slot.centered" = "가운데";
 "placement.fullscreen" = "전체 화면";
 "placement.keep_size" = "크기 유지";

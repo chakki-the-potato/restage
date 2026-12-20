@@ -165,6 +165,7 @@ versions:
         items:
           - {type: app, app: cursor, cell: left-half}
           - {type: app, app: iterm,  cell: right-half}
+          - {type: app, app: notes,  frame: [0.1, 0.2, 0.6, 0.5]}
 
       - kind: H
         area: [2560, 1440]
@@ -173,7 +174,7 @@ versions:
           - type: browser
             app: safari
             window: existing  # existing | separate | shared. 기본값 existing
-            cell: full        # 선택. 없으면 창 크기를 건드리지 않는다
+            cell: full        # 선택. cell과 frame이 모두 없으면 창 크기를 건드리지 않는다
             tabs:
               - https://example.com
               - https://example.org
@@ -191,14 +192,22 @@ versions:
 **configuration** — 배치가 속한 화면 구성. 켜져 있는 화면의 종류를 `L`, `H`, `V` 순서로 정렬해
 `+`로 잇는다. 예: `L+H+V`, `H+V`, `L`. `L`은 내장 화면이고, 덮개를 닫으면 `L`이 없다. 외부
 화면은 너비가 높이 이상이면 `H`, 아니면 `V`다. 미러링으로 묶인 화면은 하나로 센다. 구성마다
-한 번만 적고, 그 `screens`의 종류는 구성과 같아야 한다. 화면을 놓은 순서와 인치는 따지지
-않고, 같은 종류의 화면은 왼쪽부터 짝짓는다.
+한 번만 적고, 그 `screens`의 종류는 구성과 같아야 한다. 인치는 따지지 않는다. 노트북 화면은
+노트북 화면과 짝짓고, 외부 화면은 방향별로 큰 화면부터(넓이 차이가 2% 이내면 같은 크기),
+그다음 왼쪽에서 오른쪽, 위에서 아래 순서로 짝짓는다. 저장된 화면과 지금 화면의 같은 크기 묶음
+모양이 다르면 그 방향은 왼쪽에서 오른쪽, 위에서 아래 순서로만 짝짓는다.
 
 **area**, **center** — 저장할 때의 화면 크기(포인트)와 전역 좌표의 화면 중심.
 
 **cell** — `full`, `left-half`, `right-half`, `top-half`, `bottom-half`,
-`q1`~`q4`, `center`. 사분면은 읽는 순서다. `q1` 좌상, `q2` 우상, `q3` 좌하, `q4` 우하.
-`type: app`에서 생략하면 `full`이고, `type: browser`에서 생략하면 창 크기를 건드리지 않는다.
+`q1`~`q4`, `third-1`~`third-3`, `center`. 사분면은 읽는 순서다. `q1` 좌상, `q2` 우상,
+`q3` 좌하, `q4` 우하. 3분할은 왼쪽부터 세로 열이다. `center`는 `frame`의 크기를 유지한다.
+`cell`과 `frame`이 모두 없으면 `type: app`은 `full`이고, `type: browser`는 창 크기를 건드리지
+않는다.
+
+**frame** — 화면의 쓸 수 있는 영역(메뉴 막대와 Dock 제외)에 대한 비율 `[x, y, 너비, 높이]`.
+왼쪽 위 모서리가 기준이다. 창이 어떤 칸과도 3% 이내로 맞지 않으면 `frame`으로 저장해서, 크기가
+다른 화면에서도 같은 비율을 차지한다.
 
 `format: 2`가 없는, 이전 restage로 저장된 파일은 오류로 보인다. 앱을 열어 두고 같은 이름으로
 다시 저장하면 된다. 이전 파일은 백업으로 옮겨진다.

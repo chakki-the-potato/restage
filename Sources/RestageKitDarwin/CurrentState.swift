@@ -4,8 +4,6 @@ import RestageKit
 
 @MainActor
 public enum CurrentState {
-    public static let tolerance: CGFloat = 2
-
     public static func isPlaced(pid: Int32, target: CGRect) -> Bool {
         rectsHere(pid: pid).contains { matches($0, target) }
     }
@@ -40,10 +38,7 @@ public enum CurrentState {
     }
 
     public static func matches(_ rect: CGRect, _ target: CGRect) -> Bool {
-        abs(rect.minX - target.minX) <= tolerance
-            && abs(rect.minY - target.minY) <= tolerance
-            && abs(rect.width - target.width) <= tolerance
-            && abs(rect.height - target.height) <= tolerance
+        WindowGeometry.isInPlace(rect, target)
     }
 
     struct Window {

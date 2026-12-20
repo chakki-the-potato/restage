@@ -70,6 +70,9 @@
 "slot.q2" = "Top right";
 "slot.q3" = "Bottom left";
 "slot.q4" = "Bottom right";
+"slot.third_1" = "Left third";
+"slot.third_2" = "Middle third";
+"slot.third_3" = "Right third";
 "slot.centered" = "Centered";
 "placement.fullscreen" = "Full screen";
 "placement.keep_size" = "Keep size";

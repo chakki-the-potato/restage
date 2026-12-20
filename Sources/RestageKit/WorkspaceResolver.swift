@@ -4,19 +4,18 @@ public enum WorkspaceResolver {
     public static func resolve(
         _ version: LayoutVersion, workspace: String, displays: DisplayList
     ) -> ResolvedWorkspace {
+        let pairs: [ScreenPair] = ScreenMatcher.pairs(saved: version.screens, current: displays.screens)
         var plans: [ScreenPlan] = []
         var skipped: [SkippedScreen] = []
 
-        for (screen, name) in zip(version.screens, version.screenNames) {
-            let candidates: [ActiveScreen] = displays.screens(of: screen.kind)
-            let position: Int = (name.ordinal ?? 1) - 1
-            guard candidates.indices.contains(position) else {
+        for (index, (screen, name)) in zip(version.screens, version.screenNames).enumerated() {
+            guard let pair = pairs.first(where: { $0.saved == index }) else {
                 skipped.append(SkippedScreen(
                     id: name.id, reason: L10n.string("error.display.screen_missing", name.id)))
                 continue
             }
             guard !screen.items.isEmpty else { continue }
-            plans.append(plan(for: screen, id: name.id, on: candidates[position].display))
+            plans.append(plan(for: screen, id: name.id, on: displays.screens[pair.current].display))
         }
 
         return ResolvedWorkspace(workspace: workspace, screens: plans, skipped: skipped)
@@ -25,23 +24,21 @@ public enum WorkspaceResolver {
     private static func plan(
         for screen: VersionScreen, id: String, on display: DisplayInfo
     ) -> ScreenPlan {
-        let items = screen.items.map { item -> PlannedItem in
+        let items = screen.items.compactMap { item -> PlannedItem? in
             switch item {
             case .app(let app):
-                let target = SlotGeometry.frame(
-                    for: app.slot, in: display.visibleFrame, primaryMaxY: display.primaryMaxY)
+                guard let target = WindowGeometry.target(
+                    slot: app.slot, frame: app.frame, in: display) else { return nil }
                 return .place(Placement(
                     app: app.app, slot: app.slot, target: target,
                     selector: WindowSelector(titleContains: app.windowTitleHint),
                     open: app.open, fullscreen: app.fullscreen))
             case .browser(let browser):
-                let target = browser.slot.map {
-                    SlotGeometry.frame(
-                        for: $0, in: display.visibleFrame, primaryMaxY: display.primaryMaxY)
-                }
                 return .tabs(TabPlan(
                     app: browser.app, window: browser.window, slot: browser.slot,
-                    target: target, tabs: browser.tabs.map(URLNormalizer.normalize),
+                    target: WindowGeometry.target(
+                        slot: browser.slot, frame: browser.frame, in: display),
+                    tabs: browser.tabs.map(URLNormalizer.normalize),
                     fullscreen: browser.fullscreen))
             }
         }

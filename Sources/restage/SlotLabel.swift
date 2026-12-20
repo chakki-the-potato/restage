@@ -16,6 +16,9 @@ enum SlotLabel {
         case .q2: return "slot.q2"
         case .q3: return "slot.q3"
         case .q4: return "slot.q4"
+        case .third1: return "slot.third_1"
+        case .third2: return "slot.third_2"
+        case .third3: return "slot.third_3"
         case .centered: return "slot.centered"
         }
     }

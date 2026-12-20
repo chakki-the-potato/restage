@@ -174,6 +174,7 @@ versions:
         items:
           - {type: app, app: cursor, cell: left-half}
           - {type: app, app: iterm,  cell: right-half}
+          - {type: app, app: notes,  frame: [0.1, 0.2, 0.6, 0.5]}
 
       - kind: H
         area: [2560, 1440]
@@ -182,7 +183,7 @@ versions:
           - type: browser
             app: safari
             window: existing  # existing | separate | shared. defaults to existing
-            cell: full        # optional. without it the window size is left alone
+            cell: full        # optional. without cell or frame the window size is left alone
             tabs:
               - https://example.com
               - https://example.org
@@ -202,16 +203,27 @@ screens that are on, sorted `L`, `H`, `V` and joined by `+`, such as `L+H+V`,
 `H+V` or `L`. `L` is the built-in display; with the lid closed there is no `L`.
 An external screen is `H` when it is at least as wide as it is tall and `V`
 otherwise. Mirrored screens count as one. Each configuration appears once, and
-its `screens` must have exactly those kinds. Screen order and size in inches
-don't matter; screens of one kind are matched left to right.
+its `screens` must have exactly those kinds. Size in inches doesn't matter.
+The laptop screen pairs with the laptop screen, and external screens pair
+within each orientation: largest first (screens within 2% of each other count
+as the same size), then left to right and top to bottom. If the same-size
+groups differ between the saved and the current screens, that orientation pairs
+left to right and top to bottom only.
 
 **area** and **center** — the screen size in points and its center in global
 points, recorded when the layout is saved.
 
 **cell** — `full`, `left-half`, `right-half`, `top-half`, `bottom-half`,
-`q1`–`q4`, `center`. The quadrants follow reading order: `q1` top left, `q2`
-top right, `q3` bottom left, `q4` bottom right. Omitted on `type: app` it means
-`full`; omitted on `type: browser` the window size is left alone.
+`q1`–`q4`, `third-1`–`third-3`, `center`. The quadrants follow reading order:
+`q1` top left, `q2` top right, `q3` bottom left, `q4` bottom right. The thirds
+are columns from left to right. `center` keeps the size given by `frame`.
+Without `cell` and `frame`, `type: app` means `full` and `type: browser` leaves
+the window size alone.
+
+**frame** — `[x, y, width, height]` as fractions of the screen's usable area
+(without the menu bar and the Dock), measured from its top left corner. A window
+is saved with a `frame` when it is not within 3% of a cell, so it keeps its share
+of the screen on a screen of another size.
 
 A file saved by an older restage, without `format: 2`, shows as an error until
 you open the apps and save again under the same name. The old file goes to the

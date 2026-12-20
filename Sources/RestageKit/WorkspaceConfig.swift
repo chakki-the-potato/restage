@@ -84,7 +84,7 @@ public enum ItemConfig: Sendable, Equatable {
 
 public struct AppItem: Sendable, Equatable {
     public let app: AppID
-    public let slot: Slot
+    public let slot: Slot?
     public let frame: RatioFrame?
     public let title: String?
     public let open: String?
@@ -126,7 +126,8 @@ extension ItemConfig: Decodable {
 
         switch type {
         case "app":
-            let slot = try container.decodeIfPresent(Slot.self, forKey: .cell) ?? .full
+            let cell: Slot? = try container.decodeIfPresent(Slot.self, forKey: .cell)
+            let slot: Slot? = cell ?? (frame == nil ? .full : nil)
             let title = try container.decodeIfPresent(String.self, forKey: .title)
             let open = try container.decodeIfPresent(String.self, forKey: .open)
             let fullscreen = try container.decodeIfPresent(Bool.self, forKey: .fullscreen) ?? false

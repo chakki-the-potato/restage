@@ -74,6 +74,9 @@ struct LayoutGlyph: View {
         case .q2: return CGRect(x: 0.5, y: 0, width: 0.5, height: 0.5)
         case .q3: return CGRect(x: 0, y: 0.5, width: 0.5, height: 0.5)
         case .q4: return CGRect(x: 0.5, y: 0.5, width: 0.5, height: 0.5)
+        case .third1: return CGRect(x: 0, y: 0, width: 1.0 / 3.0, height: 1)
+        case .third2: return CGRect(x: 1.0 / 3.0, y: 0, width: 1.0 / 3.0, height: 1)
+        case .third3: return CGRect(x: 2.0 / 3.0, y: 0, width: 1.0 / 3.0, height: 1)
         case .centered: return CGRect(x: 0.2, y: 0.2, width: 0.6, height: 0.6)
         }
     }

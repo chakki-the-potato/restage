@@ -226,7 +226,7 @@ public struct WorkspaceRunner {
                 expected: placement.target, actual: frame, detail: L10n.string("outcome.already_satisfied"))
         }
 
-        let result = await engine.place(window, slot: placement.slot, display: screen.display)
+        let result = await engine.place(window, target: placement.target, display: screen.display)
         let wantsFullScreen = screen.mode == .fullscreen || placement.fullscreen
         guard wantsFullScreen, result.isPass else {
             return noting(
@@ -281,14 +281,14 @@ public struct WorkspaceRunner {
         }
 
         if plan.tabs.isEmpty {
-            guard let target = plan.target, let slot = plan.slot else {
+            guard let target = plan.target else {
                 return ItemOutcome(
                     screenID: screen.id, app: plan.app, status: .alreadySatisfied,
                     detail: L10n.string("outcome.nothing_to_do"))
             }
             return await apply(
                 Placement(
-                    app: plan.app, slot: slot, target: target, fullscreen: plan.fullscreen),
+                    app: plan.app, slot: plan.slot, target: target, fullscreen: plan.fullscreen),
                 handle: handle, screen: screen, follow: follow)
         }
 
@@ -314,16 +314,16 @@ public struct WorkspaceRunner {
                 detail: String(describing: error))
         }
 
-        guard let target = plan.target, let slot = plan.slot else {
+        guard let target = plan.target else {
             return await fullScreenOnly(plan, handle: handle, screen: screen, tabs: tabs)
         }
         return await placeBrowserWindow(
-            target, slot: slot, plan: plan, handle: handle, screen: screen, tabs: tabs,
+            target, plan: plan, handle: handle, screen: screen, tabs: tabs,
             follow: follow)
     }
 
     private func placeBrowserWindow(
-        _ target: CGRect, slot: Slot, plan: TabPlan, handle: ProcessHandle,
+        _ target: CGRect, plan: TabPlan, handle: ProcessHandle,
         screen: ScreenPlan, tabs: TabController.Result, follow: Bool
     ) async -> ItemOutcome {
         if tabs.openedCount == 0, isBrowserSatisfied(plan, target: target, handle: handle,
@@ -340,13 +340,13 @@ public struct WorkspaceRunner {
         else {
             return tabOutcome(tabs, plan: plan, screen: screen)
         }
-        var result = await engine.place(window, slot: slot, display: screen.display)
+        var result = await engine.place(window, target: target, display: screen.display)
         if wantsFullScreen(plan, screen: screen), result.isPass {
             result = await engine.fullscreen(window)
         }
         let placed = outcome(
             from: result,
-            placement: Placement(app: plan.app, slot: slot, target: target),
+            placement: Placement(app: plan.app, slot: plan.slot, target: target),
             screen: screen)
         guard tabs.openedCount > 0 else { return placed }
         return ItemOutcome(
