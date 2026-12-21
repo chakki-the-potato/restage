@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/app-icon.png" width="96" alt="restage app icon">
+
 # restage
 
 **Restore a declared layout of apps and windows on macOS — in one step.**

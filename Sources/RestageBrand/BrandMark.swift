@@ -7,11 +7,13 @@ public enum BrandMark {
         public let cornerRadius: CGFloat
     }
 
-    private static let columnRatio: CGFloat = 7.0 / 16.0
-    private static let gapRatio: CGFloat = 2.0 / 16.0
+    public static let defaultGapRatio: CGFloat = 1.0 / 16.0
+    public static let expandedGapRatio: CGFloat = 2.0 / 16.0
 
-    public static func slots(in rect: CGRect, cornerRatio: CGFloat) -> Slots {
-        let column = rect.width * columnRatio
+    public static func slots(
+        in rect: CGRect, cornerRatio: CGFloat, gapRatio: CGFloat = defaultGapRatio
+    ) -> Slots {
+        let column = rect.width * ((1.0 - gapRatio) / 2.0)
         let gap = rect.width * gapRatio
         let row = (rect.height - gap) / 2
 

@@ -1,4 +1,5 @@
 import AppKit
+import RestageBrand
 import RestageKit
 import RestageKitDarwin
 import SwiftUI
@@ -101,9 +102,8 @@ struct WorkspacePanel: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Image(systemName: "square.split.2x1")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Color.accentColor)
+            BrandMarkGlyph()
+                .foregroundStyle(.primary)
             Text("restage")
                 .font(.system(size: 13, weight: .semibold))
             Text("v\(AppVersion.current)")
@@ -458,5 +458,27 @@ struct WorkspacePanel: View {
             break
         }
         return nil
+    }
+}
+
+private struct BrandMarkGlyph: View {
+    private static let side: CGFloat = 14
+    private static let lineWidth: CGFloat = 1.25
+
+    var body: some View {
+        Canvas { context, size in
+            let rect = CGRect(origin: .zero, size: size)
+            let slots = BrandMark.slots(
+                in: rect, cornerRatio: 0.085, gapRatio: BrandMark.expandedGapRatio)
+            let primary = Path(BrandMark.path([slots.primary], cornerRadius: slots.cornerRadius))
+            context.fill(primary, with: .foreground)
+
+            let secondary = Path(
+                BrandMark.path(
+                    slots.secondary, cornerRadius: slots.cornerRadius, inset: Self.lineWidth / 2))
+            context.stroke(secondary, with: .foreground, lineWidth: Self.lineWidth)
+        }
+        .frame(width: Self.side, height: Self.side)
+        .accessibilityHidden(true)
     }
 }

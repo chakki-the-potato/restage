@@ -8,7 +8,8 @@ public enum MenuBarIcon {
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             let lineWidth: CGFloat = 1
             let slots = BrandMark.slots(
-                in: rect.insetBy(dx: 1, dy: 0), cornerRatio: 0.0625)
+                in: rect.insetBy(dx: 1, dy: 0), cornerRatio: 0.0625,
+                gapRatio: BrandMark.expandedGapRatio)
 
             context.setFillColor(NSColor.black.cgColor)
             context.addPath(BrandMark.path([slots.primary], cornerRadius: slots.cornerRadius))

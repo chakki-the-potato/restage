@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/app-icon.png" width="96" alt="restage 앱 아이콘">
+
 # restage
 
 **미리 선언한 앱과 창 배치를 한 번에 되돌리는 macOS 도구.**
