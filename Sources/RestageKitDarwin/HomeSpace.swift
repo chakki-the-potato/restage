@@ -14,6 +14,12 @@ public struct HomeSpace {
         return HomeSpace(spaces: spaces, fallback: spaces.isEmpty ? owner() : nil)
     }
 
+    var isShown: Bool {
+        (SpaceInventory.displays() ?? []).allSatisfy { entry in
+            spaces[entry.display].map { $0 == entry.current } ?? true
+        }
+    }
+
     public func restore() {
         guard spaces.isEmpty else {
             for entry in SpaceInventory.displays() ?? [] {

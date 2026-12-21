@@ -32,7 +32,7 @@ public struct WorkspaceRunner {
         for screen in resolved.screens {
             guard !Task.isCancelled else { return outcomes }
             outcomes.append(contentsOf: await runScreen(
-                screen, memory: memory, browsers: browsers, completed: outcomes.count,
+                screen, home: home, memory: memory, browsers: browsers, completed: outcomes.count,
                 total: total, onProgress: onProgress))
         }
 
@@ -47,8 +47,9 @@ public struct WorkspaceRunner {
     }
 
     private func runScreen(
-        _ screen: ScreenPlan, memory: PlacedWindowMemory, browsers: BrowserRunSession,
-        completed: Int, total: Int, onProgress: ((RunProgress) -> Void)?
+        _ screen: ScreenPlan, home: HomeSpace, memory: PlacedWindowMemory,
+        browsers: BrowserRunSession, completed: Int, total: Int,
+        onProgress: ((RunProgress) -> Void)?
     ) async -> [ItemOutcome] {
         var handles: [AppID: ProcessHandle] = [:]
         var launchFailures: [AppID: String] = [:]
@@ -81,11 +82,19 @@ public struct WorkspaceRunner {
             positionsByApp[item.app, default: []].append(position)
         }
 
+        let sequencer = FullScreenSequencer(home: home)
+        await sequencer.reorder(screen.items.indices.compactMap { position in
+            guard results[position] == nil, let handle = handles[screen.items[position].app],
+                  wantsFullScreen(screen.items[position], screen: screen) else { return nil }
+            return FullScreenSequencer.Wanted(screen.items[position], pid: handle.pid)
+        })
+
         var done = 0
         for position in screen.items.indices.sorted() {
             guard !Task.isCancelled, results[position] == nil,
                   let handle = handles[screen.items[position].app],
                   wantsFullScreen(screen.items[position], screen: screen) else { continue }
+            await sequencer.returnHome()
             let outcome = await run(
                 screen.items[position], handle: handle, screen: screen, follow: false,
                 remembered: memory.target(at: position, on: screen), browsers: browsers)
@@ -95,6 +104,7 @@ public struct WorkspaceRunner {
                 completed: completed + done, total: total))
             results[position] = outcome
         }
+        await sequencer.returnHome()
 
         let tasks = appOrder.map { app -> Task<[(Int, ItemOutcome)], Never> in
             let positions = PlacementOrder.sorted(
