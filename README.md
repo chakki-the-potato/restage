@@ -7,13 +7,26 @@
 **Restore a declared layout of apps and windows on macOS — in one step.**
 
 [![ci](https://github.com/chakki-the-potato/restage/actions/workflows/ci.yml/badge.svg)](https://github.com/chakki-the-potato/restage/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/chakki-the-potato/restage?color=141417)](https://github.com/chakki-the-potato/restage/releases/latest)
-[![macOS](https://img.shields.io/badge/macOS-13%2B-555555)](https://www.apple.com/macos/)
-[![license](https://img.shields.io/badge/license-MIT-555555)](LICENSE)
+[![release](https://img.shields.io/github/v/release/chakki-the-potato/restage?color=2F81F7)](https://github.com/chakki-the-potato/restage/releases/latest)
+[![macOS](https://img.shields.io/badge/macOS-13%2B-6E7681)](https://www.apple.com/macos/)
+[![license](https://img.shields.io/badge/license-MIT-6E7681)](LICENSE)
 
-[![Download for macOS](https://img.shields.io/badge/Download_for_macOS-restage.dmg-141417?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/chakki-the-potato/restage/releases/latest/download/restage.dmg)
+<br>
 
-English · [한국어](README.ko.md)
+<a href="https://github.com/chakki-the-potato/restage/releases/latest/download/restage.dmg">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/download-en-dark.png">
+    <img src="docs/images/download-en-light.png" height="48" alt="Download for macOS (restage.dmg)">
+  </picture>
+</a>
+
+<sub>macOS 13+ · Signed & Notarized by Apple · Open Source</sub>
+
+<br>
+
+**English** · [한국어](README.ko.md)
+
+<br>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-dark.png">
@@ -47,29 +60,40 @@ versions:
 $ restage open dev
 ```
 
-Apps launch, windows land where you said, browser tabs open. Or press the
-shortcut. Or click it in the menu bar.
+Apps launch, windows land where you declared, and browser tabs open. Trigger it
+from the terminal, a global shortcut, or a click in the menu bar.
+
+---
 
 ## Three promises
 
-**It doesn't store coordinates.** Positions are names like `left-half`, resolved
-against whatever screen you have at the time. Change monitors and the file still
-holds.
+- **No fragile coordinates.** Positions are named slots like `left-half`, resolved
+  against whatever display you have connected at run time. Swap monitors and the
+  file still holds.
+- **Idempotent by default.** Run a workspace twice and nothing moves the second
+  time.
+- **Hands off everything else.** Apps not listed in your file are never hidden or
+  quit; open browser tabs stay open and only missing ones are added. The only
+  exception is `hideOthers`, which you opt into yourself.
 
-**It leaves things alone when they're already right.** Run it twice and nothing
-moves the second time.
-
-**It doesn't touch what you didn't declare.** Apps the file doesn't list are
-neither hidden nor quit; tabs you already have open stay open and only missing
-ones are added. The one exception is `hideOthers`, which you turn on yourself.
+---
 
 ## Install
 
-Download **[restage.dmg](https://github.com/chakki-the-potato/restage/releases/latest/download/restage.dmg)**,
-open it, and drag restage into Applications. The app is signed and notarized by
-Apple, so it opens without a Gatekeeper warning. macOS 13 or later.
+### Option 1 — Direct Download (Recommended)
 
-Or install from the terminal:
+<a href="https://github.com/chakki-the-potato/restage/releases/latest/download/restage.dmg">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/download-en-dark.png">
+    <img src="docs/images/download-en-light.png" height="42" alt="Download for macOS (restage.dmg)">
+  </picture>
+</a>
+
+Open `restage.dmg` and drag **restage** into **Applications**. The app is signed
+and notarized by Apple, so it launches without a Gatekeeper warning. Requires
+macOS 13 or later.
+
+### Option 2 — Homebrew
 
 ```bash
 brew install chakki-the-potato/tap/restage
@@ -77,35 +101,36 @@ open $(brew --prefix restage)/restage.app
 ```
 
 <details>
-<summary>Without Homebrew</summary>
+<summary>Install from source without Homebrew</summary>
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/chakki-the-potato/restage/main/install.sh | bash
 ```
 
+Both Homebrew and `install.sh` build from source on your Mac and require Xcode
+Command Line Tools (the installer guides you if needed).
+
 </details>
 
-These two fetch the source and build it on your machine, so they also need the
-Xcode command line tools; the installer walks you through that. Gatekeeper
-doesn't get in the way of an app you built yourself either.
-
 > [!IMPORTANT]
-> Moving windows needs **Accessibility** permission. The app asks the first time
-> you open it — or turn **restage** on yourself in System Settings → Privacy &
-> Security → Accessibility.
->
-> From the terminal, the thing you approve is *the terminal app that ran the
-> command*. Approve iTerm if you run it from iTerm, then quit and reopen it.
+> **Accessibility permission is required** to move and resize windows.
+> - **App**: restage prompts you on first launch, or enable **restage** in
+>   *System Settings → Privacy & Security → Accessibility*.
+> - **Terminal**: approve the terminal app running the command (e.g. iTerm or
+>   Terminal), then quit and reopen it.
 
-## Your first workspace
+---
 
-Arrange your windows the way you like them, then:
+## How it works
+
+### 1. Capture your current layout
+
+Arrange your windows the way you like, then click **New from Current Layout** in
+the menu bar — or run from the terminal:
 
 ```console
 $ restage new dev
 ```
-
-It reads what you have open and shows it back to you:
 
 ```
 Read the current window layout.
@@ -120,95 +145,137 @@ Read the current window layout.
 [Enter] save   [number] change position   [-number] remove   [+] add an app   [w] add a browser   [q] cancel
 ```
 
-Press Enter and `~/.config/restage/dev.yaml` is written. From then on `restage
-open dev` brings it back.
+Press Enter to save `~/.config/restage/dev.yaml`. From then on, `restage open dev`
+(or clicking the card) restores it.
 
-A workspace keeps one layout per display setup: how many screens are on and
-what kind each is (the built-in display `L`, a landscape monitor `H`, a portrait
-monitor `V`). Saving stores the layout under the setup you have now and keeps
-the layouts saved for other setups. A save on a setup that includes the
-built-in display also covers every smaller setup you get by unplugging
-monitors: save at `L+H+V` and `L+H`, `L+V` and `L` work too. These auto
-layouts are worked out when the file is read and are never written to it, and
-a layout you saved yourself always wins over them. Windows from an unplugged
-monitor go to the widest remaining screen of the same kind, then the widest
-monitor, then the built-in display, and keep their position on the screen.
-With the lid closed and no layout saved for that setup, restage uses the open
-lid layout with the built-in display's windows moved to the widest landscape
-monitor (or, with a single landscape monitor and nothing else, the `L` layout).
-Running picks the layout for the current setup. When there is none, restage
-says so and asks you to save the current screens. Each card shows a chip per
-layout; the chip for the current setup runs it, and any other chip shows what
-it holds. `restage list` lists the setups each workspace covers and marks the
-auto ones. You are asked
-before a save replaces a layout only when this setup already has one.
+- **Checklist saving**: the menu bar lists open windows and individual browser
+  tabs as checkboxes. Minimized, hidden, and currently closed items keep their
+  saved slots when left checked.
+- **Quick updates**: right-click the active setup's chip and choose **Update with
+  current layout** to refresh it.
 
-The menu bar's **New from Current Layout** shows the windows as a checklist, with
-a checkbox per browser tab. On a setup with no layout of its own yet everything
-starts checked; saving again starts with only what that layout holds checked.
-Minimized windows and windows of hidden apps are listed too, checked only when
-the layout already holds them, and they keep their saved place. Windows on
-another desktop and full screen windows carry a mark. Items of the layout that
-are closed now show as Closed, checked, and keep their place if you leave them
-checked. Private windows of Chrome-family browsers are left out; Safari's are
-not told apart. Right-click the current setup's chip and choose **Update with
-current layout** to get the same list for that layout. An app added on a re-save
-is added to the other layouts you saved yourself, on the same kind of screen;
-an app removed is removed from this layout only unless you choose to remove it
-everywhere. If the screens change while the list is open, Save waits until they
-settle for 5 seconds; if the setup is different by then, the list closes without
-saving. `restage new` starts from the same checked items.
+<details>
+<summary>Saving rules &amp; edge cases</summary>
 
-Right-click any chip and choose **Edit** to fix that layout by hand. Drag a
-window to another place or another screen and it keeps its size relative to the
-screen, or check **Snap to cells** to drop it into a half or a quarter.
-Right-click a window to remove it. New apps and windows come in only by saving
-or updating. Only **Done** with a change counts: editing an auto layout or the
-lid-closed layout saves it as your own layout for that setup, and the layout it
-came from stays as it was. **Delete Layout…** removes a layout you saved
-yourself; auto and lid-closed layouts can't be deleted. The confirmation says
-what takes its place and which other layouts are made again or go away.
-Deleting a workspace removes all its layouts and its shortcut and leaves open
-windows alone. Neither delete works while that workspace is running.
+- On a display setup with no saved layout yet, every window starts checked;
+  re-saving starts with only what that layout already holds.
+- Windows on another desktop and full screen windows carry a badge.
+- Chrome-family private windows are excluded; Safari private windows cannot be
+  distinguished by macOS.
+- Adding an app on re-save propagates it to your other saved layouts on the same
+  kind of screen; removing an app affects only the current layout unless you
+  choose to remove it everywhere.
+- If displays change while the checklist is open, **Save** waits until displays
+  settle for 5 seconds; if the setup changed, the list closes without saving.
+- `restage new` in the CLI starts from the same checked state.
 
-<img src="docs/images/editor-light.png" width="460" alt="The editor listing windows, with duplicates numbered and a browser without addresses">
+</details>
+
+### 2. Multi-monitor setups (automatic)
+
+A workspace stores one layout per display setup using three screen kinds:
+
+| Symbol | Screen kind |
+|:---:|---|
+| `L` | Built-in laptop display |
+| `H` | External landscape monitor |
+| `V` | External portrait monitor |
+
+- **One workspace, many setups**: saving stores the layout for your current setup
+  without touching layouts saved for other setups.
+- **Auto-derived smaller setups**: saving a setup that includes `L` (for example
+  `L+H+V`) automatically covers every smaller subset (`L+H`, `L+V`, `L`) when
+  monitors are unplugged. Auto layouts are computed on the fly and your own saved
+  layouts always win.
+- **Clamshell (lid closed)**: if you close the lid without a dedicated layout,
+  restage reuses the open-lid layout and moves built-in display windows to the
+  widest landscape monitor (or uses `L` if only one landscape monitor is attached).
+- **Layout chips**: each card shows a chip per setup. Click the current setup's
+  chip to run it, or click any other chip to inspect it. `restage list` marks
+  auto-derived setups too.
+
+<details>
+<summary>How unplugged-monitor windows are reassigned</summary>
+
+Windows from an unplugged monitor move to the widest remaining screen of the same
+kind first, then the widest remaining external monitor, and finally the built-in
+display — keeping their relative position on screen. When no layout exists for
+the current setup, restage tells you and offers to save it. Saving asks before
+overwriting only when the current setup already has a saved layout.
+
+</details>
+
+### 3. Edit visually
+
+Right-click any layout chip and choose **Edit** to fine-tune positions by hand:
+
+- **Drag & move** any window within or across screens while keeping its relative
+  size.
+- Turn on **Snap to cells** to snap into halves or quarters; right-click a window
+  to remove it.
+- Editing an auto or lid-closed layout saves it as your own custom layout without
+  altering the original. **Delete Layout…** removes saved layouts (with a preview
+  of what replaces it).
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/editor-dark.png">
+  <img src="docs/images/editor-light.png" width="480" alt="The restage layout editor listing windows and slots">
+</picture>
+
+</div>
+
+---
 
 ## The menu bar
 
-Click a card to run it. A card shows what's inside: up to three real app icons,
-counted as `+2` beyond that, and the shape of the arrangement drawn under the
-name. Hover a card for Edit and More, or press a key combination to give it a
-shortcut.
+### Workspace cards
+Click any card to run it. Each card shows up to three real app icons (`+N` for
+more) and a miniature glyph of the layout shape. Hover a card for **Edit** and
+**More**, or bind a global keyboard shortcut.
 
-**Close Open Windows**, at the bottom left of the panel, lists every open
-window grouped by app, all checked. Uncheck the ones you want to keep and press
-Close. An app whose windows are all checked quits; otherwise only the checked
-windows close. Apps with unsaved work still ask before closing, and nothing is
-force quit.
+### Auto-arrange when screens change
+Toggle **Arrange when screens change** on one card to keep windows tidy as you
+dock and undock:
 
-**Arrange when screens change** is a switch on each card, and only one card has
-it on. When you plug in or unplug a screen, open or close the lid, and the
-screens stay put for 5 seconds, that setting moves the windows that are already
-open to its layout for the new screens. It launches nothing, opens no tabs and
-leaves minimized, hidden and full screen windows alone. If you used the setting
-in the last 12 hours it moves them right away; otherwise a notification asks
-"Apply the layout?" first, and a setting you never used does nothing. After a
-move, Undo stays on the notification and the card for 10 minutes, until the
-screens change again, or until any setting runs or saves. Nothing moves while
-the screen is locked or asleep, or in the first 30 seconds after restage starts.
-The first setting you create starts with the switch on.
+- **Waits 5 seconds** after plugging/unplugging a monitor or opening/closing the
+  lid, then moves already-open windows into place.
+- **Never disruptive**: never launches apps, never opens tabs, and leaves
+  minimized, hidden, and full screen windows alone.
+- **10-minute Undo**: every automatic move leaves an **Undo** action on both the
+  notification and the card.
 
-Automatic arrangement stays out of your way. Going back to the previous screens
-within a minute of a move, or plugging in a screen the setting has never seen
-(it learns screens when it runs, saves or applies), asks instead of moving.
-Turning mirroring on or off moves nothing. While a mouse button is held it
-waits until a second after you let go. Coming back within 12 hours to screens you
-left puts windows where they were when you left. If macOS piles windows onto one
-screen while the screens stay the same, they go back to their places without a
-new Undo.
+<details>
+<summary>Smart safety rules for auto-arrange</summary>
 
-The gear holds Open at Login, Appearance, Cycle Shortcut, Check for Updates,
-Open Config Folder, and Quit.
+- If you used the setting in the last 12 hours it arranges immediately; otherwise
+  a notification asks **"Apply the layout?"** first. An unused setting does
+  nothing.
+- Going back to the previous display setup within 1 minute, or connecting a
+  display the setting has never seen before, asks instead of moving.
+- Returning within 12 hours to a setup you left restores windows to where they were
+  when you left.
+- Never moves while the screen is locked or asleep, during the first 30 seconds
+  after restage starts, while mirroring is toggled, or while a mouse button is
+  held (waits 1 second after release).
+- If macOS piles windows onto one screen without the display setup changing,
+  restage returns them quietly without adding a new Undo.
+- The first workspace you create starts with auto-arrange turned on.
+
+</details>
+
+### Close Open Windows
+Click **Close Open Windows** at the bottom left of the panel to see every open
+window grouped by app. Uncheck what you want to keep and click **Close** — apps
+with all windows checked quit cleanly, otherwise only checked windows close.
+Unsaved work always prompts, and nothing is ever force quit.
+
+### Settings (gear menu)
+**Open at Login** · **Appearance** (System / Light / Dark) · **Cycle Shortcut** ·
+**Check for Updates** · **Open Config Folder** · **Quit**
+
+---
 
 ## Reference
 

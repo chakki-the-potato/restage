@@ -96,7 +96,11 @@ func renderPanelForReview() throws {
         ])
     let editorView = DraftEditorView(
         rows: DraftEditorView.rows(for: draft), editor: DraftEditor(draft: draft))
-    try writeHosted(editorView, size: NSSize(width: 460, height: 340), to: out + "/editor-light.png")
+        .background(Color(nsColor: .windowBackgroundColor))
+    try writeHosted(
+        editorView, size: NSSize(width: 460, height: 340), to: out + "/editor-light.png", dark: false)
+    try writeHosted(
+        editorView, size: NSSize(width: 460, height: 340), to: out + "/editor-dark.png", dark: true)
 }
 
 @MainActor
@@ -118,13 +122,15 @@ private func writeHosted(
     _ view: some View, size: NSSize, to path: String, dark: Bool = false
 ) throws {
     let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-    let hosting = NSHostingView(rootView: view)
+    let themed = view.environment(\.colorScheme, dark ? .dark : .light)
+    let hosting = NSHostingView(rootView: themed)
     hosting.frame = NSRect(origin: .zero, size: size)
     hosting.appearance = appearance
     let window = NSWindow(
         contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)
     window.contentView = hosting
     window.appearance = appearance
+    window.backgroundColor = dark ? NSColor(white: 0.14, alpha: 1) : .windowBackgroundColor
     hosting.layoutSubtreeIfNeeded()
     RunLoop.main.run(until: Date().addingTimeInterval(0.3))
     let bitmap = try #require(hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds))
