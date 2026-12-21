@@ -45,6 +45,10 @@ public struct AXWindowEngine: WindowEngine {
         claims.claim(window)
     }
 
+    func claim(_ window: AXWindow) {
+        claims.claim(window)
+    }
+
     public func place(
         _ window: WindowHandle, target: CGRect, display: DisplayInfo
     ) async -> PlacementResult {

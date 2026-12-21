@@ -7,12 +7,17 @@ struct FullScreenSequencer {
     struct Wanted {
         let pid: Int32
         let title: String?
+        let tabs: TabPlan?
 
         init(_ item: PlannedItem, pid: Int32) {
             self.pid = pid
             switch item {
-            case .place(let placement): title = placement.selector.titleContains
-            case .tabs: title = nil
+            case .place(let placement):
+                title = placement.selector.titleContains
+                tabs = nil
+            case .tabs(let plan):
+                title = nil
+                tabs = plan.tabs.isEmpty ? nil : plan
             }
         }
     }
@@ -20,9 +25,11 @@ struct FullScreenSequencer {
     static let spaceSwitchTimeout: Duration = .seconds(3)
 
     private let home: HomeSpace
+    private let store: RestageStateStore
 
-    init(home: HomeSpace) {
+    init(home: HomeSpace, store: RestageStateStore) {
         self.home = home
+        self.store = store
     }
 
     func returnHome() async {
@@ -36,9 +43,11 @@ struct FullScreenSequencer {
         var taken: Set<Int> = []
         let found: [TitledWindowLocator.Match?] = wanted.map { item in
             let match: TitledWindowLocator.Match? = candidates(item)
-                .filter { !taken.contains($0.number) && map.isFullScreen($0.spaces) }
+                .filter {
+                    map.isFullScreen($0.spaces) && !taken.contains(map.position(of: $0.spaces))
+                }
                 .min { map.position(of: $0.spaces) < map.position(of: $1.spaces) }
-            if let match { taken.insert(match.number) }
+            if let match { taken.insert(map.position(of: match.spaces)) }
             return match
         }
         let leaving: [Int] = FullScreenOrder.leaving(
@@ -55,6 +64,10 @@ struct FullScreenSequencer {
         if let title = item.title {
             return TitledWindowLocator.matches(pid: item.pid, titleContains: title)
         }
+        if let tabs = item.tabs,
+           let held = BrowserWindowLocator.windows(holding: tabs, pid: item.pid, store: store) {
+            return held
+        }
         return CurrentState.entries(pid: item.pid).map { entry in
             TitledWindowLocator.Match(
                 number: entry.number, frame: entry.frame,
@@ -67,7 +80,7 @@ struct FullScreenSequencer {
             guard let display = SpaceInventory.display(of: space),
                   SpaceInventory.show(space: space, on: display) else { continue }
             let window: AXWindow? = await Polling.poll(timeout: Self.spaceSwitchTimeout) {
-                element(number: match.number, pid: pid)
+                element(on: space, pid: pid)
             }
             guard let window else { continue }
             await FullScreenController.exit(window)
@@ -75,8 +88,11 @@ struct FullScreenSequencer {
         }
     }
 
-    private func element(number: Int, pid: Int32) -> AXWindow? {
+    private func element(on space: Int, pid: Int32) -> AXWindow? {
         let windows: [AXWindow] = (try? AXWindow.windows(ofPID: pid)) ?? []
-        return windows.first { $0.windowNumber == number }
+        return windows.first { window in
+            guard window.isFullScreen, let number = window.windowNumber else { return false }
+            return SpaceInventory.spaces(ofWindow: number)?.contains(space) == true
+        }
     }
 }

@@ -18,7 +18,7 @@ enum BrowserProfileWindows {
     private static let privateMode = "private"
     private static let leadingFields = 7
 
-    private struct ProfiledWindow {
+    struct ProfiledWindow {
         let window: BrowserWindow
         let frame: CGRect
         let name: String
@@ -85,7 +85,7 @@ enum BrowserProfileWindows {
         }
     }
 
-    private static func parse(_ raw: String) -> [ProfiledWindow] {
+    static func parse(_ raw: String) -> [ProfiledWindow] {
         raw.split(separator: "\n").compactMap { line in
             let fields = line.split(separator: "\t", omittingEmptySubsequences: false)
             guard fields.count >= leadingFields, let id = Int(fields[0]) else { return nil }
