@@ -21,6 +21,22 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" />
+  <script>
+    (() => {
+      const key = 'restage-theme';
+      let saved = null;
+      try {
+        const v = localStorage.getItem(key);
+        if (v === 'light' || v === 'dark') saved = v;
+      } catch {}
+      const sys = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      if (saved === sys) {
+        try { localStorage.removeItem(key); } catch {}
+        saved = null;
+      }
+      document.documentElement.dataset.theme = saved || sys;
+    })();
+  </script>
   <style>
     :root {
       --desktop-a: #d2dfef;
@@ -2722,6 +2738,44 @@
         });
       });
 
+      const themeKey = 'restage-theme';
+      const themeBtn = document.getElementById('themeToggle');
+      const themeQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      const getSystemTheme = () => themeQuery && themeQuery.matches ? 'dark' : 'light';
+      const readSavedTheme = () => {
+        try {
+          const v = localStorage.getItem(themeKey);
+          return v === 'light' || v === 'dark' ? v : null;
+        } catch {
+          return null;
+        }
+      };
+      const writeSavedTheme = (value) => {
+        try {
+          if (value) localStorage.setItem(themeKey, value);
+          else localStorage.removeItem(themeKey);
+        } catch {}
+      };
+      const updateThemeTitle = (pinned) => {
+        const isKo = root.dataset.lang === 'ko';
+        const label = pinned
+          ? (isKo ? '현재 고정됨 (다시 누르면 시스템 자동)' : 'Pinned theme (click to match system)')
+          : (isKo ? '시스템 설정 자동 연동 중' : 'Following system appearance');
+        themeBtn.title = label;
+        themeBtn.setAttribute('aria-label', label);
+        themeBtn.setAttribute('aria-pressed', String(Boolean(pinned)));
+      };
+      const applyTheme = () => {
+        const sys = getSystemTheme();
+        let saved = readSavedTheme();
+        if (saved === sys) {
+          writeSavedTheme(null);
+          saved = null;
+        }
+        root.dataset.theme = saved || sys;
+        updateThemeTitle(saved);
+      };
+
       const langBtn = document.getElementById('langToggle');
       langBtn.addEventListener('click', () => {
         const next = root.dataset.lang === 'ko' ? 'en' : 'ko';
@@ -2729,11 +2783,24 @@
         root.lang = next;
         langBtn.textContent = next === 'ko' ? 'EN' : '한국어';
         statusLabel.textContent = stepLabels[next][activeStep];
+        updateThemeTitle(readSavedTheme());
         updateClock();
       });
 
-      document.getElementById('themeToggle').addEventListener('click', () => {
-        root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      if (themeQuery) {
+        const onSystemChange = () => applyTheme();
+        if (themeQuery.addEventListener) themeQuery.addEventListener('change', onSystemChange);
+        else if (themeQuery.addListener) themeQuery.addListener(onSystemChange);
+      }
+
+      themeBtn.addEventListener('click', () => {
+        const sys = getSystemTheme();
+        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        const nextSaved = next === sys ? null : next;
+        writeSavedTheme(nextSaved);
+        root.dataset.theme = next;
+        updateThemeTitle(nextSaved);
       });
 
       const updateClock = () => {
