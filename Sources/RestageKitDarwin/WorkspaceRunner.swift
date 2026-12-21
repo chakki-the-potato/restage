@@ -94,7 +94,8 @@ public struct WorkspaceRunner {
             guard !Task.isCancelled, results[position] == nil,
                   let handle = handles[screen.items[position].app],
                   wantsFullScreen(screen.items[position], screen: screen) else { continue }
-            await sequencer.returnHome()
+            await sequencer.approach(
+                FullScreenSequencer.Wanted(screen.items[position], pid: handle.pid))
             let outcome = await run(
                 screen.items[position], handle: handle, screen: screen, follow: false,
                 remembered: memory.target(at: position, on: screen), browsers: browsers)
