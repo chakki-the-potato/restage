@@ -29,8 +29,8 @@
 <br>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-dark.png">
-  <img src="docs/images/panel-light.png" width="360" alt="워크스페이스 셋이 담긴 restage 패널">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.webp">
+  <img src="docs/images/demo-light.webp" width="760" alt="restage 시연: 메뉴바에서 dev를 클릭하면 흩어진 창 세 개가 3분할 배치로 정렬됩니다">
 </picture>
 
 </div>
@@ -215,6 +215,15 @@ Enter를 누르면 `~/.config/restage/dev.yaml`이 저장되고, 그다음부터
 ---
 
 ## 메뉴바
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-dark.png">
+  <img src="docs/images/panel-light.png" width="340" alt="워크스페이스 셋이 담긴 restage 패널">
+</picture>
+
+</div>
 
 ### 워크스페이스 카드
 카드를 누르면 바로 실행된다. 실제 앱 아이콘을 세 개까지 겹쳐 보여주고(넘으면 `+N`), 이름

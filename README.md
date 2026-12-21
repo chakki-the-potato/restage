@@ -29,8 +29,8 @@
 <br>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-dark.png">
-  <img src="docs/images/panel-light.png" width="360" alt="The restage panel listing three workspaces">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.webp">
+  <img src="docs/images/demo-light.webp" width="760" alt="restage demo: clicking dev in the menu bar snaps three scattered windows into a 3-pane layout">
 </picture>
 
 </div>
@@ -229,6 +229,15 @@ Right-click any layout chip and choose **Edit** to fine-tune positions by hand:
 ---
 
 ## The menu bar
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-dark.png">
+  <img src="docs/images/panel-light.png" width="340" alt="The restage panel listing three workspaces">
+</picture>
+
+</div>
 
 ### Workspace cards
 Click any card to run it. Each card shows up to three real app icons (`+N` for
