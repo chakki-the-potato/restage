@@ -3,7 +3,7 @@ public enum FullScreenOrder {
         var last: Int = -1
         var kept: Int = 0
         for position in positions {
-            guard let position, position > last else { break }
+            guard let position, position >= last else { break }
             last = position
             kept += 1
         }

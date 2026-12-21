@@ -317,7 +317,9 @@ Full screen items are opened one at a time, in the order they are listed, so
 new Spaces line up in Mission Control in that order after the ones that
 already exist. After each one restage goes back to the desktop the run started
 on, where the next window is; a run started while looking at a full screen
-window uses the first desktop of that display instead. A window of the layout that is already full screen
+window uses the first desktop of that display instead. A window that sits on
+another desktop, and that its title or tabs identify, is made full screen from
+that desktop. A window of the layout that is already full screen
 but out of order is taken out of full screen and added again, so it lands in its
 place; full screen windows that are not in the layout are left alone, and each
 display keeps its own order. A browser window is recognized by its tabs and the
@@ -329,8 +331,10 @@ is on; turn it off to keep the order.
 
 Split View — two apps sharing one full screen Space — is saved as two full screen
 items, because the config has no way to say "these two share a Space". Opening
-the workspace puts each of them in a full screen of its own. Saving tells you
-when it happens.
+the workspace puts each of them in a full screen of its own. A Split View that
+is already in its place is left as it is; when the order has to change, both
+windows leave it and each gets its own full screen. Saving tells you when it
+happens.
 
 **Several windows of one app** — `title` says which one to move. Part of the
 title is enough. Without it, the most recently active window that no other item

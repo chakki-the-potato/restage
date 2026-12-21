@@ -29,3 +29,11 @@ import Testing
 @Test func onlyTheWindowsFromTheFirstBreakLeave() {
     #expect(FullScreenOrder.leaving([1, 4, 2, 6]) == [2, 3])
 }
+
+@Test func twoWindowsSharingOneSpaceStayTogether() {
+    #expect(FullScreenOrder.leaving([2, 2, 3]).isEmpty)
+}
+
+@Test func twoWindowsSharingOneSpaceLeaveTogether() {
+    #expect(FullScreenOrder.leaving([nil, 2, 2]) == [1, 2])
+}
