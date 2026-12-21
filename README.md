@@ -319,8 +319,10 @@ already exist. After each one restage goes back to the desktop the run started
 on, where the next window is. A window of the layout that is already full screen
 but out of order is taken out of full screen and added again, so it lands in its
 place; full screen windows that are not in the layout are left alone, and each
-display keeps its own order. Saving a workspace records full screen windows in
-their Mission Control order. macOS reshuffles
+display keeps its own order. A browser window is recognized by its tabs and the
+title it shows, which needs Screen Recording permission; when two windows show
+the same title they can't be told apart and keep the order they have. Saving a
+workspace records full screen windows in their Mission Control order. macOS reshuffles
 Spaces by use when "Automatically rearrange Spaces based on most recent use"
 is on; turn it off to keep the order.
 

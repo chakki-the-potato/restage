@@ -82,7 +82,7 @@ public struct WorkspaceRunner {
             positionsByApp[item.app, default: []].append(position)
         }
 
-        let sequencer = FullScreenSequencer(home: home)
+        let sequencer = FullScreenSequencer(home: home, store: stateStore)
         await sequencer.reorder(screen.items.indices.compactMap { position in
             guard results[position] == nil, let handle = handles[screen.items[position].app],
                   wantsFullScreen(screen.items[position], screen: screen) else { return nil }
@@ -329,16 +329,20 @@ public struct WorkspaceRunner {
                 handle: handle, screen: screen, follow: follow)
         }
 
-        do {
-            _ = try await engine.waitForWindow(
-                handle, selector: .mostRecentlyActive, timeout: Self.windowTimeout,
-                mayFollowOtherSpaces: follow, claim: false)
-        } catch {
-            let status: OutcomeStatus = CurrentState.windowCount(pid: handle.pid) > 0
-                ? .unreachable : .failed
-            return ItemOutcome(
-                screenID: screen.id, app: plan.app, status: status,
-                detail: String(describing: error))
+        let alreadyFullScreen: Bool = wantsFullScreen(plan, screen: screen)
+            && BrowserWindowLocator.isFullScreen(plan, pid: handle.pid, store: stateStore) == true
+        if !alreadyFullScreen {
+            do {
+                _ = try await engine.waitForWindow(
+                    handle, selector: .mostRecentlyActive, timeout: Self.windowTimeout,
+                    mayFollowOtherSpaces: follow, claim: false)
+            } catch {
+                let status: OutcomeStatus = CurrentState.windowCount(pid: handle.pid) > 0
+                    ? .unreachable : .failed
+                return ItemOutcome(
+                    screenID: screen.id, app: plan.app, status: status,
+                    detail: String(describing: error))
+            }
         }
 
         let tabs: TabController.Result
@@ -359,6 +363,7 @@ public struct WorkspaceRunner {
                 screenID: screen.id, app: plan.app, status: .alreadySatisfied,
                 detail: L10n.string("outcome.tabs_open_elsewhere", plan.tabs.count))
         }
+        if alreadyFullScreen { return tabOutcome(tabs, plan: plan, screen: screen) }
         guard let target = plan.target else {
             return await fullScreenOnly(plan, handle: handle, screen: screen, tabs: tabs)
         }
@@ -379,9 +384,8 @@ public struct WorkspaceRunner {
         }
 
         AXWindow.setApplicationFrontmost(pid: handle.pid)
-        guard let window = try? await engine.waitForWindow(
-            handle, selector: .mostRecentlyActive, timeout: Self.windowTimeout,
-            mayFollowOtherSpaces: follow, claim: true)
+        guard let window = await BrowserWindowLocator.window(
+            for: plan, handle: handle, engine: engine, store: stateStore)
         else {
             return tabOutcome(tabs, plan: plan, screen: screen)
         }
@@ -417,7 +421,8 @@ public struct WorkspaceRunner {
         _ plan: TabPlan, target: CGRect, handle: ProcessHandle, screen: ScreenPlan
     ) -> Bool {
         if wantsFullScreen(plan, screen: screen) {
-            return CurrentState.isFullScreen(pid: handle.pid, on: screen.display)
+            return BrowserWindowLocator.isFullScreen(plan, pid: handle.pid, store: stateStore)
+                ?? CurrentState.isFullScreen(pid: handle.pid, on: screen.display)
         }
         return CurrentState.isPlaced(pid: handle.pid, target: target)
     }
@@ -428,12 +433,12 @@ public struct WorkspaceRunner {
         guard wantsFullScreen(plan, screen: screen) else {
             return tabOutcome(tabs, plan: plan, screen: screen)
         }
-        if CurrentState.isFullScreen(pid: handle.pid, on: screen.display) {
+        if BrowserWindowLocator.isFullScreen(plan, pid: handle.pid, store: stateStore)
+            ?? CurrentState.isFullScreen(pid: handle.pid, on: screen.display) {
             return tabOutcome(tabs, plan: plan, screen: screen)
         }
-        guard let window = try? await engine.waitForWindow(
-            handle, selector: .mostRecentlyActive, timeout: Self.windowTimeout,
-            mayFollowOtherSpaces: false, claim: true)
+        guard let window = await BrowserWindowLocator.window(
+            for: plan, handle: handle, engine: engine, store: stateStore)
         else { return tabOutcome(tabs, plan: plan, screen: screen) }
         let result = await engine.fullscreen(window)
         return outcome(
