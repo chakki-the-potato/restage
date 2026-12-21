@@ -2499,7 +2499,7 @@
 
         const totalScrollable = Math.max(1, track.offsetHeight - window.innerHeight);
         const rawP = clamp01(window.scrollY / totalScrollable);
-        const p = clamp01(rawP / 0.78);
+        const p = clamp01(rawP / 0.89);
 
         const tileP = easeOutBack(range(p, 0.54, 0.86));
         Object.keys(wins).forEach((k) => applyWin(wins[k], messy[k], settled[k], tileP));
@@ -2665,7 +2665,7 @@
 
       const scrollToMonitor = () => {
         manualOpen = false;
-        window.scrollTo({ top: Math.round(Math.max(0, track.offsetHeight - window.innerHeight) * 0.80), behavior: 'smooth' });
+        window.scrollTo({ top: Math.round(Math.max(0, track.offsetHeight - window.innerHeight) * 0.90), behavior: 'smooth' });
       };
 
       const scatterReplay = () => {
