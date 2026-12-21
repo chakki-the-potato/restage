@@ -7,11 +7,11 @@
 **미리 선언한 앱과 창 배치를 한 번에 되돌리는 macOS 도구.**
 
 [![ci](https://github.com/chakki-the-potato/restage/actions/workflows/ci.yml/badge.svg)](https://github.com/chakki-the-potato/restage/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/chakki-the-potato/restage?color=blue)](https://github.com/chakki-the-potato/restage/releases/latest)
-[![macOS](https://img.shields.io/badge/macOS-13%2B-lightgrey)](https://www.apple.com/macos/)
-[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![release](https://img.shields.io/github/v/release/chakki-the-potato/restage?color=141417)](https://github.com/chakki-the-potato/restage/releases/latest)
+[![macOS](https://img.shields.io/badge/macOS-13%2B-555555)](https://www.apple.com/macos/)
+[![license](https://img.shields.io/badge/license-MIT-555555)](LICENSE)
 
-[![macOS용 다운로드](https://img.shields.io/badge/macOS%EC%9A%A9_%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-restage.dmg-black?style=for-the-badge&logo=apple)](https://github.com/chakki-the-potato/restage/releases/latest/download/restage.dmg)
+[![macOS용 다운로드](https://img.shields.io/badge/macOS%EC%9A%A9_%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-restage.dmg-141417?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/chakki-the-potato/restage/releases/latest/download/restage.dmg)
 
 [English](README.md) · 한국어
 
@@ -486,7 +486,7 @@ RESTAGE_SNAPSHOT_DIR=/tmp/shots swift test --filter renderPanel
 Sources/RestageKit/         OS에 의존하지 않는 스키마·검증·좌표 계산과 번역 문구
 Sources/RestageKitDarwin/   AX·AppKit·AppleScript 구현
 Sources/restage/            CLI와 메뉴바
-Sources/RestageBrand/       앱 아이콘과 메뉴바 아이콘의 도형 정의
+Sources/RestageBrand/       앱·메뉴바·패널 아이콘의 도형 정의
 Sources/restage-icon/       .iconset을 굽는 빌드 도구
 docs/superpowers/           설계 스펙과 검증 기록
 ```

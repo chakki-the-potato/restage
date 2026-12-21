@@ -62,6 +62,12 @@ STAGE="$OUT/dmg"
 mkdir -p "$STAGE"
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
+if [ -f "$APP/Contents/Resources/restage.icns" ]; then
+  cp "$APP/Contents/Resources/restage.icns" "$STAGE/.VolumeIcon.icns"
+  if command -v SetFile >/dev/null 2>&1; then
+    SetFile -a C "$STAGE" || true
+  fi
+fi
 hdiutil create -quiet -volname "restage" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
 rm -rf "$STAGE"
 

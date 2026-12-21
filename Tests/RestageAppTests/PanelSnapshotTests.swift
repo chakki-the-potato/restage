@@ -74,10 +74,10 @@ func renderPanelForReview() throws {
 
     try write(sheet, to: out + "/cards-light.png", dark: false)
     try write(sheet, to: out + "/cards-dark.png", dark: true)
-    try write(empty, to: out + "/empty-light.png", dark: false)
-    try write(empty, to: out + "/empty-dark.png", dark: true)
-    try write(filled, to: out + "/panel-light.png", dark: false)
-    try write(filled, to: out + "/panel-dark.png", dark: true)
+    try writeHosted(empty, width: 320, to: out + "/empty-light.png", dark: false)
+    try writeHosted(empty, width: 320, to: out + "/empty-dark.png", dark: true)
+    try writeHosted(filled, width: 320, to: out + "/panel-light.png", dark: false)
+    try writeHosted(filled, width: 320, to: out + "/panel-dark.png", dark: true)
 
     let draft = WorkspaceDraft(
         name: "w",
@@ -100,13 +100,31 @@ func renderPanelForReview() throws {
 }
 
 @MainActor
-private func writeHosted(_ view: some View, size: NSSize, to path: String) throws {
+private func writeHosted(
+    _ view: some View, width: CGFloat, to path: String, dark: Bool
+) throws {
+    let hosting = NSHostingView(rootView: view)
+    hosting.frame = NSRect(x: 0, y: 0, width: width, height: 10)
+    let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+    hosting.appearance = appearance
+    hosting.layoutSubtreeIfNeeded()
+    let fitting = hosting.fittingSize
+    let size = NSSize(width: width, height: max(fitting.height, 10))
+    try writeHosted(view, size: size, to: path, dark: dark)
+}
+
+@MainActor
+private func writeHosted(
+    _ view: some View, size: NSSize, to path: String, dark: Bool = false
+) throws {
+    let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
     let hosting = NSHostingView(rootView: view)
     hosting.frame = NSRect(origin: .zero, size: size)
+    hosting.appearance = appearance
     let window = NSWindow(
         contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)
     window.contentView = hosting
-    window.appearance = NSAppearance(named: .aqua)
+    window.appearance = appearance
     hosting.layoutSubtreeIfNeeded()
     RunLoop.main.run(until: Date().addingTimeInterval(0.3))
     let bitmap = try #require(hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds))

@@ -7,11 +7,11 @@
 **Restore a declared layout of apps and windows on macOS — in one step.**
 
 [![ci](https://github.com/chakki-the-potato/restage/actions/workflows/ci.yml/badge.svg)](https://github.com/chakki-the-potato/restage/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/chakki-the-potato/restage?color=blue)](https://github.com/chakki-the-potato/restage/releases/latest)
-[![macOS](https://img.shields.io/badge/macOS-13%2B-lightgrey)](https://www.apple.com/macos/)
-[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![release](https://img.shields.io/github/v/release/chakki-the-potato/restage?color=141417)](https://github.com/chakki-the-potato/restage/releases/latest)
+[![macOS](https://img.shields.io/badge/macOS-13%2B-555555)](https://www.apple.com/macos/)
+[![license](https://img.shields.io/badge/license-MIT-555555)](LICENSE)
 
-[![Download for macOS](https://img.shields.io/badge/Download_for_macOS-restage.dmg-black?style=for-the-badge&logo=apple)](https://github.com/chakki-the-potato/restage/releases/latest/download/restage.dmg)
+[![Download for macOS](https://img.shields.io/badge/Download_for_macOS-restage.dmg-141417?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/chakki-the-potato/restage/releases/latest/download/restage.dmg)
 
 English · [한국어](README.ko.md)
 
@@ -558,7 +558,7 @@ RESTAGE_SNAPSHOT_DIR=/tmp/shots swift test --filter renderPanel
 Sources/RestageKit/         OS-independent schema, validation, geometry, translations
 Sources/RestageKitDarwin/   AX, AppKit, and AppleScript implementations
 Sources/restage/            the CLI and the menu bar
-Sources/RestageBrand/       the shapes behind the app and menu bar icons
+Sources/RestageBrand/       the shapes behind the app, menu bar, and panel icons
 Sources/restage-icon/       a build tool that bakes the .iconset
 docs/superpowers/           design specs and measurements
 ```
