@@ -1,0 +1,2762 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>restage — 어질러진 화면을 한 번에</title>
+  <meta name="description" content="미리 저장한 앱과 창 배치를 한 번에 되돌리는 macOS 도구." />
+  <link rel="canonical" href="https://restage.chanhee.dev/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://restage.chanhee.dev/" />
+  <meta property="og:title" content="restage — 어질러진 화면을 한 번에" />
+  <meta property="og:description" content="미리 저장한 앱과 창 배치를 한 번에 되돌리는 macOS 도구." />
+  <meta property="og:image" content="https://restage.chanhee.dev/assets/512.png" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="restage — 어질러진 화면을 한 번에" />
+  <meta name="twitter:description" content="미리 저장한 앱과 창 배치를 한 번에 되돌리는 macOS 도구." />
+  <meta name="twitter:image" content="https://restage.chanhee.dev/assets/512.png" />
+  <link rel="icon" type="image/png" href="assets/256.png" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" />
+  <style>
+    :root {
+      --desktop-a: #d2dfef;
+      --desktop-b: #e7eef6;
+      --desktop-c: #dce5f2;
+      --bg-page: #f5f7fa;
+      --bg-elevated: #ffffff;
+      --bg-subtle: #edf0f5;
+      --menubar-bg: rgba(255, 255, 255, 0.8);
+      --menubar-line: rgba(15, 23, 42, 0.1);
+      --win-bg: rgba(255, 255, 255, 0.97);
+      --win-bar: #f2f4f8;
+      --win-border: rgba(15, 23, 42, 0.13);
+      --win-shadow-messy: 0 28px 60px -18px rgba(15, 23, 42, 0.3), 0 6px 18px -6px rgba(15, 23, 42, 0.12);
+      --win-shadow-tidy: 0 8px 22px -16px rgba(15, 23, 42, 0.2), 0 1px 2px rgba(15, 23, 42, 0.06);
+
+      --popover-bg: rgba(255, 255, 255, 0.98);
+      --popover-card: #f4f6fa;
+      --popover-card-line: rgba(15, 23, 42, 0.09);
+
+      --bezel: #181b21;
+      --bezel-edge: #353b47;
+      --stand-a: #cfd4dc;
+      --stand-b: #9fa7b4;
+      --screen-bg-a: #d7e2f2;
+      --screen-bg-b: #eef3f9;
+
+      --ink: #171a1f;
+      --ink-secondary: #4a515f;
+      --ink-tertiary: #67707e;
+      --line: #dfe3ea;
+      --line-strong: #c3cbd6;
+      --accent: #0071e3;
+      --accent-hover: #0060c2;
+      --accent-soft: rgba(0, 113, 227, 0.11);
+      --ok: #12805c;
+      --ok-soft: rgba(18, 128, 92, 0.12);
+      --code-bg: #15181e;
+      --code-ink: #e7ebf2;
+
+      --sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "SF Pro Text", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --menubar-h: 34px;
+    }
+
+    html[data-theme="dark"] {
+      --desktop-a: #121822;
+      --desktop-b: #0e121a;
+      --desktop-c: #17202e;
+      --bg-page: #0e1116;
+      --bg-elevated: #171b22;
+      --bg-subtle: #202530;
+      --menubar-bg: rgba(20, 24, 32, 0.84);
+      --menubar-line: rgba(255, 255, 255, 0.09);
+      --win-bg: rgba(25, 29, 37, 0.97);
+      --win-bar: #20242e;
+      --win-border: rgba(255, 255, 255, 0.11);
+      --win-shadow-messy: 0 32px 68px -18px rgba(0, 0, 0, 0.74), 0 8px 20px -6px rgba(0, 0, 0, 0.45);
+      --win-shadow-tidy: 0 10px 24px -16px rgba(0, 0, 0, 0.55), 0 1px 2px rgba(0, 0, 0, 0.3);
+
+      --popover-bg: rgba(28, 32, 40, 0.98);
+      --popover-card: rgba(40, 45, 55, 0.95);
+      --popover-card-line: rgba(255, 255, 255, 0.09);
+
+      --bezel: #07080b;
+      --bezel-edge: #2f3542;
+      --stand-a: #3b414d;
+      --stand-b: #21252d;
+      --screen-bg-a: #1b2433;
+      --screen-bg-b: #121822;
+
+      --ink: #f1f3f6;
+      --ink-secondary: #aeb5c2;
+      --ink-tertiary: #8d96a4;
+      --line: #282d37;
+      --line-strong: #3b4250;
+      --accent: #3b95ff;
+      --accent-hover: #58a6ff;
+      --accent-soft: rgba(59, 149, 255, 0.16);
+      --ok: #3cc894;
+      --ok-soft: rgba(60, 200, 148, 0.16);
+      --code-bg: #0c0e12;
+      --code-ink: #e5e9f0;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      font-variant-numeric: tabular-nums;
+      overflow-x: clip;
+    }
+
+    html[data-lang="ko"] {
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    html[data-lang="ko"] [data-l="en"] { display: none !important; }
+    html[data-lang="en"] [data-l="ko"] { display: none !important; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--ink);
+      background: var(--bg-page);
+      line-height: 1.55;
+      overflow-x: clip;
+    }
+
+    ::selection { background: var(--accent-soft); color: var(--ink); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 5px; }
+    button { font-family: inherit; color: inherit; cursor: pointer; }
+    a { color: inherit; text-underline-offset: 3px; }
+
+    .menubar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--menubar-h);
+      z-index: 100;
+      background: var(--menubar-bg);
+      backdrop-filter: saturate(180%) blur(18px);
+      -webkit-backdrop-filter: saturate(180%) blur(18px);
+      border-bottom: 1px solid var(--menubar-line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      font-size: 13px;
+      user-select: none;
+    }
+
+    .mb-left { display: flex; align-items: center; gap: 16px; min-width: 0; }
+    .mb-apple { width: 14px; height: 14px; color: var(--ink); flex-shrink: 0; }
+    .mb-app { font-weight: 700; letter-spacing: -0.015em; }
+    .mb-nav { display: flex; align-items: center; gap: 14px; color: var(--ink-secondary); font-weight: 500; }
+    .mb-nav a { text-decoration: none; font-size: 12.5px; }
+    .mb-nav a:hover { color: var(--ink); }
+
+    .mb-right { display: flex; align-items: center; gap: 8px; }
+
+    .mb-restage-btn {
+      height: 24px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .mb-restage-btn:hover,
+    .mb-restage-btn.is-active { background: var(--accent-soft); color: var(--accent); }
+    .mb-restage-btn svg { width: 15px; height: 15px; }
+
+    .mb-util-btn {
+      height: 22px;
+      padding: 0 7px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mb-util-btn:hover { background: var(--bg-subtle); color: var(--ink); }
+    .mb-util-btn svg { width: 13px; height: 13px; }
+    html[data-theme="light"] .icon-sun { display: none; }
+    html[data-theme="dark"] .icon-moon { display: none; }
+
+    .mb-clock { font-size: 12px; font-weight: 500; color: var(--ink-secondary); padding-left: 2px; white-space: nowrap; }
+
+    .stage-track {
+      position: relative;
+      height: 170vh;
+    }
+
+    .stage-sticky {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 80% 65% at 15% 18%, rgba(110, 160, 230, 0.28), transparent 60%),
+        radial-gradient(ellipse 65% 55% at 85% 82%, rgba(145, 185, 235, 0.25), transparent 62%),
+        linear-gradient(155deg, var(--desktop-a) 0%, var(--desktop-b) 55%, var(--desktop-c) 100%);
+    }
+
+    html[data-theme="dark"] .stage-sticky {
+      background:
+        radial-gradient(ellipse 75% 60% at 18% 22%, rgba(56, 114, 210, 0.24), transparent 60%),
+        radial-gradient(ellipse 60% 55% at 82% 78%, rgba(40, 82, 145, 0.22), transparent 62%),
+        linear-gradient(155deg, var(--desktop-a) 0%, var(--desktop-b) 55%, var(--desktop-c) 100%);
+    }
+
+    .hero-monitor-shell {
+      position: absolute;
+      inset: var(--menubar-h) 0 0 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .hero-bezel {
+      position: absolute;
+      inset: 0;
+      border-radius: 0;
+      background: transparent;
+      border: 0 solid var(--bezel);
+      box-shadow: none;
+      transform-origin: center center;
+      will-change: transform, border-width, border-radius;
+    }
+
+    .hero-stand {
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 14px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0;
+      transform: translateX(-50%);
+      will-change: opacity;
+    }
+
+    .hero-stand-neck {
+      width: 118px;
+      height: 58px;
+      background: linear-gradient(180deg, #8e97a6 0%, #c8ced8 32%, #dfe4ec 68%, #adb5c2 100%);
+      box-shadow: inset 0 4px 10px -4px rgba(15, 23, 42, 0.25);
+    }
+
+    .hero-stand-foot {
+      width: 268px;
+      height: 12px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #e2e7ef 0%, #aeb6c4 75%, #8a93a2 100%);
+      box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.35), 0 1px 0 rgba(255, 255, 255, 0.7) inset;
+    }
+
+    html[data-theme="dark"] .hero-stand-neck {
+      background: linear-gradient(180deg, #1b1f27 0%, #3a414e 35%, #4a5261 70%, #262b35 100%);
+    }
+
+    html[data-theme="dark"] .hero-stand-foot {
+      background: linear-gradient(180deg, #4b5362 0%, #2b303a 75%, #1c2027 100%);
+      box-shadow: 0 14px 28px -8px rgba(0, 0, 0, 0.72);
+    }
+
+    .desktop-canvas {
+      position: absolute;
+      inset: var(--menubar-h) 0 0 0;
+      z-index: 4;
+      pointer-events: auto;
+      transform-origin: center center;
+      will-change: transform;
+    }
+
+    .mac-win {
+      position: absolute;
+      left: 0;
+      top: 0;
+      background: var(--win-bg);
+      border: 1px solid var(--win-border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform-origin: center center;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      box-shadow: var(--win-shadow-messy);
+      will-change: transform, width, height;
+      container-type: inline-size;
+    }
+
+    .mac-win.is-settled { box-shadow: var(--win-shadow-tidy); }
+
+    .win-titlebar {
+      height: 28px;
+      padding: 0 11px;
+      background: var(--win-bar);
+      border-bottom: 1px solid var(--win-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .traffic { display: flex; align-items: center; gap: 5.5px; }
+    .traffic span { width: 9px; height: 9px; border-radius: 50%; display: block; }
+    .traffic .r { background: #ff5f57; }
+    .traffic .y { background: #febc2e; }
+    .traffic .g { background: #28c840; }
+
+    .win-title { font-size: 11.5px; font-weight: 600; color: var(--ink-tertiary); }
+    .win-spacer { width: 38px; }
+
+    .win-body {
+      flex: 1;
+      padding: 15px 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 19px;
+      border-radius: 9px;
+      background: var(--ink);
+      color: var(--bg-elevated);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      border: 0;
+      transition: transform 0.14s var(--ease-out), opacity 0.14s ease;
+    }
+
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-primary svg { width: 15px; height: 15px; }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 9px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      transition: border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .btn-ghost:hover { border-color: var(--line-strong); color: var(--ink); }
+
+    .mac-win[data-win="hero"] {
+      container-type: inline-size;
+      container-name: hero-win;
+    }
+
+    .hero-win-body {
+      display: grid;
+      grid-template-columns: 1fr;
+      align-content: center;
+      gap: 14px;
+      padding: 22px 24px;
+    }
+
+    .hero-copy-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .hero-visual-col {
+      display: none;
+    }
+
+    @container hero-win (min-width: 560px) {
+      .hero-win-body {
+        grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+        align-items: center;
+        gap: 28px;
+        padding: 28px 34px;
+      }
+      .hero-visual-col {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        height: 100%;
+        min-height: 220px;
+        max-height: 330px;
+      }
+    }
+
+    .hero-id { display: flex; align-items: center; gap: 12px; }
+    .hero-id img { width: 50px; height: 50px; display: block; }
+    .hero-id .name { font-size: 20px; font-weight: 700; letter-spacing: -0.025em; }
+    .hero-id .domain { font-size: 13.5px; color: var(--ink-tertiary); margin-left: 3px; }
+    .hero-win-body h1 { margin: 0; font-size: clamp(2rem, 3.3vw, 3.1rem); line-height: 1.08; font-weight: 700; letter-spacing: -0.032em; text-wrap: balance; }
+    .hero-win-body p.lead { margin: 0; font-size: 15.5px; color: var(--ink-secondary); line-height: 1.56; max-width: 40ch; }
+    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .hero-meta { font-size: 12.5px; color: var(--ink-tertiary); }
+
+    .hero-grid-art {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .hga-pane {
+      background: var(--bg-elevated);
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      overflow: hidden;
+      box-shadow: 0 8px 18px -12px rgba(15, 23, 42, 0.16);
+    }
+
+    .hga-pane.main {
+      grid-row: 1 / 3;
+      background: #171b22;
+      color: #f1f3f6;
+      border-color: #171b22;
+    }
+
+    .hga-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .hga-dots { display: flex; gap: 4px; }
+    .hga-dots span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.28; }
+    .hga-title { font-size: 13px; font-weight: 700; letter-spacing: -0.015em; }
+
+    .hga-code { display: flex; flex-direction: column; gap: 6px; flex: 1; justify-content: center; padding: 6px 0; }
+    .hga-line { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.16); }
+    .hga-line.accent { background: rgba(96, 165, 250, 0.72); }
+    .hga-line.green  { background: rgba(134, 239, 172, 0.62); }
+    .hga-line.dim    { background: rgba(255, 255, 255, 0.09); }
+
+    .hga-url {
+      height: 16px;
+      border-radius: 5px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      font-size: 9.5px;
+      color: var(--ink-tertiary);
+      display: flex;
+      align-items: center;
+      padding: 0 7px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hga-doc { display: flex; flex-direction: column; gap: 5px; }
+    .hga-doc span { height: 5px; border-radius: 3px; background: var(--line-strong); opacity: 0.55; }
+
+    .hga-term {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      line-height: 1.45;
+      color: var(--ink-secondary);
+      background: var(--bg-subtle);
+      border-radius: 6px;
+      padding: 6px 7px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .hga-slot {
+      align-self: flex-start;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .hga-pane.main .hga-slot { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
+
+    
+    .promise-win-body { justify-content: flex-start; gap: 10px; padding: 15px 18px; }
+    .pv-grid { display: flex; flex-direction: column; gap: 10px; justify-content: flex-start; margin-top: 4px; }
+    .pv-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+    }
+    .pv-copy strong { display: block; font-size: clamp(12.8px, 3cqw, 14.5px); font-weight: 700; margin-bottom: 2px; }
+    .pv-copy span { display: block; font-size: clamp(11px, 2.4cqw, 12.2px); color: var(--ink-secondary); line-height: 1.38; }
+    .pv-scene {
+      height: 54px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 6px 10px;
+    }
+    .pv-mon.big { width: 64px; height: 40px; }
+    .pv-mon.sm  { width: 40px; height: 26px; }
+    .pv-mon {
+      border: 1.5px solid var(--ink);
+      border-radius: 3px;
+      padding: 2px;
+      display: flex;
+      gap: 2px;
+      background: var(--bg-subtle);
+    }
+    .pv-mon.big { width: 54px; height: 34px; }
+    .pv-mon.sm  { width: 34px; height: 22px; }
+    .pv-mon i { flex: 1; border-radius: 1.5px; background: var(--accent); opacity: 0.85; display: block; }
+    .pv-mon i.alt { background: var(--ink); opacity: 0.65; }
+    .pv-eq { font-size: 11px; font-weight: 700; color: var(--ink-tertiary); }
+
+    .pv-check-row { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; }
+    .pv-pill-ok { padding: 4px 8px; border-radius: 6px; background: var(--ok-soft); color: var(--ok); }
+    .pv-pill-muted { padding: 4px 7px; border-radius: 6px; background: var(--bg-subtle); border: 1px solid var(--line); color: var(--ink-secondary); font-weight: 600; font-size: 10px; }
+
+    .pv-tabs { display: flex; align-items: center; gap: 4px; width: 100%; justify-content: center; }
+    .pv-tab {
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 4px 7px;
+      border-radius: 5px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line-strong);
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+    .pv-tab.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .pv-tab.keep { border-style: dashed; opacity: 0.85; }
+
+    .monitor-win-body { justify-content: flex-start; gap: 10px; padding: 15px 18px; }
+    .desk-scenes { display: flex; flex-direction: column; gap: 8px; flex: 1; justify-content: center; }
+    .ds-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 14px;
+    }
+    .ds-card.is-auto { border-style: dashed; border-color: var(--accent); background: var(--accent-soft); }
+    .ds-rig { display: flex; align-items: flex-end; gap: 5px; min-width: 122px; justify-content: center; }
+    .ds-scr {
+      border: 1.5px solid var(--ink);
+      border-radius: 3px;
+      padding: 2px;
+      display: flex;
+      gap: 1.5px;
+      background: var(--bg-elevated);
+    }
+    .ds-card.is-auto .ds-scr { border-color: var(--accent); }
+    .ds-scr.l { width: 32px; height: 22px; position: relative; }
+    .ds-scr.l::after { content: ""; position: absolute; left: -3px; right: -3px; bottom: -4px; height: 2px; border-radius: 1px; background: currentColor; }
+    .ds-scr.h { width: 48px; height: 30px; }
+    .ds-scr.v { width: 22px; height: 38px; flex-direction: column; }
+    .ds-scr b { flex: 1; border-radius: 1px; background: var(--ink); opacity: 0.72; display: block; }
+    .ds-scr b.blue { background: var(--accent); opacity: 0.85; }
+    .ds-scr b.soft { background: var(--line-strong); opacity: 0.8; }
+    .ds-meta strong { display: block; font-size: clamp(12.2px, 2.9cqw, 13.8px); font-weight: 700; line-height: 1.25; }
+    .ds-meta span { display: block; font-size: clamp(10.8px, 2.4cqw, 12px); color: var(--ink-secondary); line-height: 1.3; margin-top: 2px; }
+    .ds-card.is-auto .ds-meta strong { color: var(--accent); }
+
+    .win-h2 { margin: 0; font-size: clamp(15px, 3.6cqw, 18px); font-weight: 700; letter-spacing: -0.02em; }
+    .win-desc { margin: 3px 0 0; font-size: clamp(11.5px, 2.7cqw, 12.8px); color: var(--ink-secondary); line-height: 1.4; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .mini-tag { font-size: 10.8px; font-weight: 600; color: var(--ink-secondary); background: var(--bg-subtle); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; }
+
+    .install-win-body { justify-content: space-between; gap: 10px; padding: 15px 18px; }
+    .dmg-canvas {
+      background: linear-gradient(180deg, var(--bg-subtle) 0%, var(--bg-elevated) 100%);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-shrink: 0;
+    }
+    .dmg-item { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--ink-secondary); }
+    .dmg-item img { width: 46px; height: 46px; display: block; filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.16)); }
+    .dmg-folder { width: 46px; height: 46px; color: #3b95ff; filter: drop-shadow(0 6px 10px rgba(59, 149, 255, 0.25)); }
+    .dmg-arrow { color: var(--accent); width: 28px; height: 22px; flex-shrink: 0; }
+
+    .mini-term {
+      background: #161a21;
+      color: #e6ebf2;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-family: var(--mono);
+      font-size: 10.2px;
+      line-height: 1.4;
+      overflow: hidden;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .mini-term .prompt { color: #60a5fa; margin-right: 6px; }
+    .mini-term .dim { color: #7c8596; }
+
+    .perm-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .perm-left { display: flex; align-items: center; gap: 7px; color: var(--ink-secondary); }
+    .perm-left svg { width: 14px; height: 14px; color: var(--accent); }
+    .ios-switch { width: 30px; height: 17px; border-radius: 999px; background: var(--accent); position: relative; flex-shrink: 0; }
+    .ios-switch::after { content: ""; position: absolute; right: 2px; top: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.25); }
+
+    .preview-win-body { padding: 0 0 10px; align-items: center; justify-content: space-between; background: var(--bg-subtle); gap: 8px; }
+    .fake-top-mb {
+      width: 100%;
+      height: 24px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 0 12px;
+      font-size: 10px;
+      color: var(--ink-tertiary);
+    }
+    .fake-top-mb .active-ico {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .preview-win-body img { width: auto; height: auto; max-width: 88%; max-height: calc(100% - 62px); object-fit: contain; border-radius: 10px; box-shadow: 0 14px 28px -14px rgba(15, 23, 42, 0.3); display: block; }
+    html[data-theme="dark"] .shot-panel-light { display: none !important; }
+    html[data-theme="light"] .shot-panel-dark { display: none !important; }
+    .preview-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+    .preview-foot span { font-size: 10.5px; font-weight: 600; color: var(--ink-secondary); background: var(--bg-elevated); border: 1px solid var(--line); border-radius: 5px; padding: 2px 7px; }
+
+    .hotkeys-win-body { justify-content: flex-start; gap: 10px; padding: 14px 17px; }
+    .hk-grid { display: flex; flex-direction: column; gap: 7px; flex: 1; justify-content: center; }
+    .hk-card {
+      display: grid;
+      grid-template-columns: 56px 1fr auto;
+      align-items: center;
+      gap: 11px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+    }
+    .hk-thumb {
+      width: 56px;
+      height: 36px;
+      border-radius: 5px;
+      border: 1.5px solid var(--line-strong);
+      background: var(--bg-elevated);
+      padding: 3px;
+      display: grid;
+      gap: 2.5px;
+    }
+    .hk-thumb.lr { grid-template-columns: 1fr 1fr; }
+    .hk-thumb.full { grid-template-columns: 1fr; }
+    .hk-thumb.tri { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+    .hk-thumb i { border-radius: 2px; background: var(--ink); opacity: 0.72; display: block; }
+    .hk-thumb i.b { background: var(--accent); opacity: 0.85; }
+    .hk-thumb.tri i:first-child { grid-row: 1 / 3; }
+
+    .ws-info strong { display: block; font-size: clamp(12.8px, 3cqw, 14.5px); font-weight: 700; line-height: 1.2; }
+    .ws-info span { display: block; font-size: clamp(10.8px, 2.4cqw, 12px); color: var(--ink-tertiary); line-height: 1.25; }
+    .keycaps { display: inline-flex; gap: 2.5px; flex-shrink: 0; }
+    .keycaps kbd {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--bg-elevated);
+      border: 1px solid var(--line-strong);
+      border-bottom-width: 2px;
+      border-radius: 5px;
+      padding: 2px 5px;
+      min-width: 20px;
+      text-align: center;
+    }
+    .hk-toggle-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .scroll-scrim {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 190px;
+      z-index: 59;
+      pointer-events: none;
+      background: linear-gradient(to top, rgba(226, 234, 245, 0.98) 0%, rgba(226, 234, 245, 0.9) 48%, rgba(226, 234, 245, 0) 100%);
+      transition: opacity 0.2s ease;
+    }
+
+    html[data-theme="dark"] .scroll-scrim {
+      background: linear-gradient(to top, rgba(14, 18, 26, 0.98) 0%, rgba(14, 18, 26, 0.9) 48%, rgba(14, 18, 26, 0) 100%);
+    }
+
+    .scroll-scrim.is-hidden { opacity: 0; }
+
+    .scroll-hint {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 20px 4px;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      transition: opacity 0.2s ease;
+      white-space: nowrap;
+      animation: hintPulse 1.5s ease-in-out infinite;
+    }
+
+    .scroll-hint-label { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; text-shadow: 0 2px 14px rgba(255, 255, 255, 0.95); }
+    html[data-theme="dark"] .scroll-hint-label { text-shadow: 0 2px 16px rgba(0, 0, 0, 0.9); }
+
+    .scroll-chevrons { display: flex; flex-direction: column; align-items: center; margin-top: -2px; color: var(--accent); }
+    .scroll-chevrons svg { width: 38px; height: 20px; display: block; }
+    .scroll-chevrons svg + svg { margin-top: -9px; }
+    .scroll-chevrons .ch-1 { animation: chevBlink 1.3s ease-in-out infinite; }
+    .scroll-chevrons .ch-2 { animation: chevBlink 1.3s ease-in-out 0.22s infinite; }
+
+    @keyframes hintPulse {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50%      { transform: translateX(-50%) translateY(6px); }
+    }
+
+    @keyframes chevBlink {
+      0%, 100% { opacity: 0.25; }
+      45%      { opacity: 1; }
+    }
+
+    .scroll-hint.is-hidden { opacity: 0; pointer-events: none; animation: none; }
+
+    .popover {
+      position: fixed;
+      top: calc(var(--menubar-h) + 6px);
+      width: 288px;
+      z-index: 120;
+      border-radius: 13px;
+      background: var(--popover-bg);
+      border: 1px solid var(--win-border);
+      box-shadow: 0 24px 52px -12px rgba(15, 23, 42, 0.36);
+      padding: 10px;
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+      transform-origin: top center;
+      pointer-events: none;
+      transition: opacity 0.16s var(--ease-out), transform 0.18s var(--ease-out);
+    }
+
+    .popover.is-open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .pop-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 8px; font-size: 13px; font-weight: 700; }
+    .pop-head-left { display: inline-flex; align-items: center; gap: 6px; }
+    .pop-head-left svg { width: 15px; height: 15px; color: var(--accent); }
+
+    .pop-card {
+      width: 100%;
+      border: 1px solid var(--popover-card-line);
+      background: var(--popover-card);
+      border-radius: 10px;
+      padding: 10px 11px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      transition: border-color 0.12s ease, background-color 0.12s ease, transform 0.1s ease;
+    }
+
+    .pop-card:hover, .pop-card.is-highlighted { border-color: var(--accent); background: var(--accent-soft); }
+    .pop-card.is-pressed { transform: scale(0.97); }
+    .pop-card-left { display: flex; flex-direction: column; gap: 1px; }
+    .pop-card-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .pop-card-sub { font-size: 11px; color: var(--ink-tertiary); }
+    .pop-kbd { font-family: var(--mono); font-size: 10.5px; color: var(--ink-tertiary); background: var(--bg-elevated); border: 1px solid var(--line); border-radius: 5px; padding: 2px 5px; }
+    .pop-foot { display: flex; justify-content: space-between; align-items: center; padding: 3px 4px 0; font-size: 11px; color: var(--ink-tertiary); }
+    .pop-link { border: 0; background: transparent; font-size: 11.5px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 2px 4px; border-radius: 5px; }
+
+    .demo-cursor {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 44px;
+      height: 44px;
+      z-index: 200;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-120px, -120px);
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.34));
+      transition: opacity 0.16s ease;
+    }
+
+    .demo-cursor.is-visible { opacity: 1; }
+
+    .cursor-ring {
+      position: fixed;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 2.5px solid var(--accent);
+      pointer-events: none;
+      z-index: 199;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.4);
+    }
+
+    .cursor-ring.is-pop { animation: ringPop 0.42s var(--ease-out) forwards; }
+
+    @keyframes ringPop {
+      0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.35); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.7); }
+    }
+
+    .story-section {
+      position: relative;
+      background: var(--bg-page);
+      border-top: 1px solid var(--line);
+      padding: 84px 28px 96px;
+    }
+
+    .story-layout {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+      gap: 56px;
+      align-items: start;
+    }
+
+    .story-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      padding: 0;
+    }
+
+    .story-card {
+      position: relative;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      padding: 52px 24px 52px 22px;
+      box-shadow: none;
+      opacity: 0.48;
+      transform: translateX(-16px);
+      cursor: pointer;
+      transition: opacity 0.35s var(--ease-out), transform 0.4s var(--ease-out), background-color 0.25s ease;
+    }
+
+    .story-card:first-child { padding-top: 32px; }
+    .story-card:last-child { border-bottom: 0; padding-bottom: 40px; }
+
+    .story-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 40px;
+      bottom: 40px;
+      width: 3px;
+      border-radius: 999px;
+      background: transparent;
+      transition: background-color 0.25s ease;
+    }
+
+    .story-card:first-child::before { top: 28px; }
+
+    .story-card.from-right { transform: translateX(16px); }
+    .story-card.from-bottom { transform: translateY(16px); }
+
+    .story-card.is-in {
+      opacity: 0.58;
+      transform: translateX(0) translateY(0);
+    }
+
+    .story-card.is-in:hover { opacity: 0.88; }
+
+    .story-card.is-active {
+      opacity: 1;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .story-card.is-active::before {
+      background: var(--accent);
+    }
+
+    .story-card h2 {
+      margin: 0 0 10px;
+      font-size: clamp(1.22rem, 1.85vw, 1.5rem);
+      line-height: 1.26;
+      font-weight: 700;
+      letter-spacing: -0.024em;
+    }
+
+    .story-card p {
+      margin: 0 0 14px;
+      font-size: 14.5px;
+      line-height: 1.62;
+      color: var(--ink-secondary);
+      max-width: 44ch;
+    }
+
+    .story-card p:last-child { margin-bottom: 0; }
+
+    .story-monitor-col {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      transition: transform 0.52s var(--ease-out);
+      will-change: transform;
+    }
+
+    .stage-monitor {
+      width: 100%;
+      max-width: 640px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .sm-bezel {
+      width: 100%;
+      background: var(--bezel);
+      border: 1.5px solid var(--bezel-edge);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 34px 70px -28px rgba(15, 23, 42, 0.42);
+    }
+
+    .sm-screen {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 9px;
+      background: linear-gradient(150deg, var(--screen-bg-a) 0%, var(--screen-bg-b) 100%);
+      overflow: hidden;
+    }
+
+    .sm-menubar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 22px;
+      background: var(--menubar-bg);
+      border-bottom: 1px solid var(--menubar-line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      font-size: 10.5px;
+      font-weight: 600;
+      z-index: 6;
+    }
+
+    .sm-stand-neck {
+      width: 90px;
+      height: 46px;
+      background: linear-gradient(180deg, #8e97a6 0%, #c8ced8 32%, #dfe4ec 68%, #adb5c2 100%);
+    }
+
+    .sm-stand-foot {
+      width: 214px;
+      height: 10px;
+      border-radius: 5px;
+      background: linear-gradient(180deg, #e2e7ef 0%, #aeb6c4 75%, #8a93a2 100%);
+      box-shadow: 0 10px 20px -8px rgba(15, 23, 42, 0.32);
+    }
+
+    html[data-theme="dark"] .sm-stand-neck {
+      background: linear-gradient(180deg, #1b1f27 0%, #3a414e 35%, #4a5261 70%, #262b35 100%);
+    }
+
+    html[data-theme="dark"] .sm-stand-foot {
+      background: linear-gradient(180deg, #4b5362 0%, #2b303a 75%, #1c2027 100%);
+    }
+
+    .sm-scene {
+      position: absolute;
+      inset: 22px 0 0 0;
+      padding: 16px;
+      opacity: 0;
+      transform: translateY(14px) scale(0.985);
+      transition: opacity 0.4s var(--ease-out), transform 0.45s var(--ease-out);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sm-scene.is-active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .ratio-pair {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 20px;
+      width: 100%;
+    }
+
+    .mini-dev {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .mini-dev-frame {
+      background: var(--bezel);
+      border: 1px solid var(--bezel-edge);
+      border-radius: 7px;
+      padding: 4px;
+      display: flex;
+      gap: 4px;
+    }
+
+    .mini-dev-frame.wide { width: 250px; height: 148px; }
+    .mini-dev-frame.laptop { width: 156px; height: 102px; }
+
+    .mini-pane {
+      flex: 1;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      gap: 3px;
+    }
+
+    .mini-pane.dark { background: #1a1f28; color: #f1f3f6; }
+    .mini-pane span { font-family: var(--mono); font-size: 9.5px; color: var(--accent); background: var(--accent-soft); padding: 1px 5px; border-radius: 3px; }
+    .mini-pane.dark span { color: #7cc4ff; background: rgba(124, 196, 255, 0.16); }
+
+    .mini-dev-cap { font-size: 11px; font-weight: 600; color: var(--ink-secondary); }
+
+    .sm-flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: nowrap;
+      width: 100%;
+    }
+    .sm-flow .chip-demo {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+    }
+    .sm-flow .chip-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 15px 17px;
+      border-radius: 12px;
+      border: 1.5px solid var(--line-strong);
+      background: var(--bg-elevated);
+      color: var(--ink);
+      box-shadow: 0 8px 20px -14px rgba(15, 23, 42, 0.22);
+    }
+    .sm-flow .chip-box.is-auto {
+      border-style: dashed;
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .sm-flow .cfg-glyph {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 5px;
+      height: 34px;
+    }
+    .sm-flow .cfg-glyph svg { display: block; flex-shrink: 0; }
+    .sm-flow .g-laptop { width: 24px; height: 18px; }
+    .sm-flow .g-wide   { width: 37px; height: 26px; }
+    .sm-flow .g-tall   { width: 17px; height: 33px; }
+    .sm-flow .origin-icon { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.9; }
+    .sm-flow .chip-arrow { width: 20px; height: 20px; color: var(--ink-tertiary); flex-shrink: 0; }
+    .sm-flow .chip-label { font-size: 12.5px; font-weight: 700; color: var(--ink-secondary); white-space: nowrap; }
+
+    .settled-demo {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .settled-panes {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .settled-win {
+      background: var(--bg-elevated);
+      border: 1.5px solid var(--ok);
+      border-radius: 9px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .settled-win span {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ok);
+      background: var(--ok-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .settled-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 9px;
+      background: var(--ok-soft);
+      color: var(--ok);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .real-shots-scene {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .real-shots-scene img {
+      max-height: 92%;
+      width: auto;
+      max-width: 48%;
+      border-radius: 9px;
+      box-shadow: 0 14px 32px -14px rgba(15, 23, 42, 0.32);
+    }
+
+    .story-dots {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .story-dot {
+      border: 0;
+      background: var(--line-strong);
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      padding: 0;
+      transition: width 0.25s var(--ease-out), background-color 0.2s ease;
+    }
+
+    .story-dot.is-active {
+      width: 26px;
+      background: var(--accent);
+    }
+
+    .features-grid-section {
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--line);
+      padding: 88px 28px;
+    }
+
+    .band-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .band-head {
+      max-width: 58ch;
+      margin-bottom: 44px;
+    }
+
+    .band-head h2 {
+      margin: 0 0 10px;
+      font-size: clamp(1.65rem, 2.8vw, 2.2rem);
+      line-height: 1.18;
+      font-weight: 700;
+      letter-spacing: -0.028em;
+    }
+
+    .band-head p {
+      margin: 0;
+      font-size: 15.5px;
+      color: var(--ink-secondary);
+      line-height: 1.6;
+    }
+
+    .cap-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--line);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .cap-cell {
+      background: var(--bg-elevated);
+      padding: 28px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cap-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .cap-ico svg { width: 19px; height: 19px; }
+
+    .cap-cell h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.018em;
+    }
+
+    .cap-cell p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.58;
+      color: var(--ink-secondary);
+    }
+
+    .cap-code {
+      font-family: var(--mono);
+      font-size: 0.86em;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    .faq-section {
+      background: var(--bg-page);
+      border-top: 1px solid var(--line);
+      padding: 84px 28px;
+    }
+
+    .faq-list {
+      max-width: 820px;
+      margin: 0 auto;
+      border-top: 1px solid var(--line);
+    }
+
+    .faq-item {
+      border-bottom: 1px solid var(--line);
+    }
+
+    .faq-item summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 20px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      transition: color 0.16s ease;
+    }
+
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-item summary:hover { color: var(--accent); }
+
+    .faq-plus {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      color: var(--ink-tertiary);
+      transition: transform 0.22s var(--ease-out), color 0.16s ease;
+    }
+
+    .faq-item[open] .faq-plus {
+      transform: rotate(45deg);
+      color: var(--accent);
+    }
+
+    .faq-body {
+      padding: 0 4px 22px;
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+      max-width: 68ch;
+    }
+
+    .install-section {
+      padding: 96px 28px 104px;
+      border-top: 1px solid var(--line);
+      background: var(--bg-elevated);
+    }
+
+    .install-wrap { max-width: 820px; margin: 0 auto; }
+
+    .install-cta-head {
+      text-align: center;
+      margin-bottom: 34px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .install-cta-head img {
+      width: 64px;
+      height: 64px;
+      filter: drop-shadow(0 12px 24px rgba(15, 23, 42, 0.14));
+    }
+
+    .install-wrap h2 { margin: 0; font-size: clamp(1.85rem, 3.2vw, 2.5rem); letter-spacing: -0.03em; font-weight: 700; }
+    .install-cta-head p { margin: 0; color: var(--ink-secondary); font-size: 16px; max-width: 48ch; }
+
+    .install-card {
+      background: var(--bg-page);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .install-tabs { display: inline-flex; align-self: flex-start; background: var(--bg-subtle); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; }
+    .install-tab { border: 0; background: transparent; padding: 7px 14px; border-radius: 7px; font-size: 13.5px; font-weight: 600; color: var(--ink-secondary); }
+    .install-tab[aria-pressed="true"] { background: var(--bg-elevated); color: var(--ink); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+
+    .cmd-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 14px 16px; font-family: var(--mono); font-size: 13px; overflow-x: auto; }
+    .cmd-box code { white-space: nowrap; }
+    .copy-btn { border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.08); color: #f1f3f6; font-family: var(--sans); font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 7px; white-space: nowrap; }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+    .install-note { margin: 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink-secondary); }
+
+    .site-footer {
+      border-top: 1px solid var(--line);
+      background: var(--bg-page);
+      padding: 56px 28px 36px;
+    }
+
+    .footer-top {
+      max-width: 1120px;
+      margin: 0 auto 40px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 0.8fr));
+      gap: 36px;
+    }
+
+    .footer-brand { display: inline-flex; align-items: center; gap: 9px; color: var(--ink); font-weight: 700; font-size: 16px; text-decoration: none; margin-bottom: 10px; }
+    .footer-brand img { width: 24px; height: 24px; }
+    .footer-desc { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--ink-secondary); max-width: 32ch; }
+
+    .footer-col h4 { margin: 0 0 12px; font-size: 12.5px; font-weight: 700; color: var(--ink); letter-spacing: 0.01em; }
+    .footer-col ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; }
+    .footer-col a { font-size: 13.5px; color: var(--ink-secondary); text-decoration: none; transition: color 0.14s ease; }
+    .footer-col a:hover { color: var(--ink); }
+
+    .footer-bottom {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--ink-tertiary);
+    }
+
+    @media (max-width: 860px) {
+      .cap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .footer-top { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 580px) {
+      .cap-grid { grid-template-columns: 1fr; }
+      .footer-top { grid-template-columns: 1fr; gap: 28px; }
+    }
+
+    @media (max-width: 960px) {
+      .story-section { padding: 48px 18px 64px; }
+      .story-layout {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+      .story-monitor-col {
+        order: -1;
+        top: calc(var(--menubar-h) + 12px);
+        z-index: 15;
+        background: var(--bg-page);
+        padding: 10px 0 14px;
+      }
+      .sm-bezel { padding: 8px; border-radius: 14px; }
+      .sm-stand-neck { height: 20px; width: 42px; }
+      .sm-stand-foot { width: 108px; height: 6px; }
+      .story-steps {
+        gap: 26px;
+        padding: 8px 0 16px;
+      }
+      .story-card {
+        transform: translateY(28px);
+        opacity: 0.92;
+      }
+      .story-card.from-right,
+      .story-card.from-bottom { transform: translateY(28px); }
+      .ratio-pair { gap: 12px; }
+      .mini-dev-frame.wide { width: 180px; height: 108px; }
+      .mini-dev-frame.laptop { width: 112px; height: 74px; }
+    }
+
+    @media (max-width: 720px) {
+      .mb-nav, .mb-clock { display: none; }
+      .stage-track { height: auto; }
+      .stage-sticky { position: relative; height: auto; padding: calc(var(--menubar-h) + 16px) 14px 24px; }
+      .hero-monitor-shell { display: none; }
+      .desktop-canvas { position: relative; inset: auto; display: flex; flex-direction: column; gap: 12px; transform: none !important; }
+      .mac-win {
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        transform: none !important;
+        box-shadow: var(--win-shadow-tidy) !important;
+      }
+      .scroll-hint, .scroll-scrim, .demo-cursor, .cursor-ring { display: none !important; }
+      .install-section { padding: 56px 18px 64px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .stage-track { height: auto; }
+      .stage-sticky { position: relative; height: 100vh; }
+      .demo-cursor, .cursor-ring, .scroll-hint, .scroll-scrim { display: none !important; }
+      .story-card { opacity: 1 !important; transform: none !important; }
+    }
+  </style>
+</head>
+<body>
+  
+  <header class="menubar" aria-label="macOS menu bar">
+    <div class="mb-left">
+      <svg class="mb-apple" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/>
+      </svg>
+      <span class="mb-app">restage</span>
+      <nav class="mb-nav">
+        <a href="#features"><span data-l="ko">기능</span><span data-l="en">Features</span></a>
+        <a href="#install"><span data-l="ko">설치</span><span data-l="en">Install</span></a>
+        <a href="https://github.com/chakki-the-potato/restage" target="_blank" rel="noreferrer">GitHub</a>
+      </nav>
+    </div>
+
+    <div class="mb-right">
+      <button type="button" class="mb-restage-btn" id="mbRestageBtn" aria-expanded="false" aria-controls="restagePopover" title="restage 메뉴 열기">
+        <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <rect x="2" y="3" width="14" height="12" rx="2.5"/>
+          <line x1="8" y1="3" x2="8" y2="15"/>
+        </svg>
+        <span>restage</span>
+      </button>
+      <button type="button" class="mb-util-btn" id="langToggle" aria-label="Switch language">EN</button>
+      <button type="button" class="mb-util-btn" id="themeToggle" aria-label="Toggle theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"/></svg>
+      </button>
+      <span class="mb-clock" id="mbClock">12월 21일 (월) 16:29</span>
+    </div>
+  </header>
+
+  <div class="popover" id="restagePopover" role="dialog" aria-label="restage menu">
+    <div class="pop-head">
+      <span class="pop-head-left">
+        <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <rect x="2" y="3" width="14" height="12" rx="2.5"/>
+          <line x1="8" y1="3" x2="8" y2="15"/>
+        </svg>
+        <span>restage</span>
+      </span>
+      <span style="font-size:11px;font-weight:500;color:var(--ink-tertiary);">chanhee.dev</span>
+    </div>
+    <button type="button" class="pop-card" id="popTargetCard">
+      <span class="pop-card-left">
+        <span class="pop-card-title"><span data-l="ko">restage 소개 화면</span><span data-l="en">restage landing</span></span>
+        <span class="pop-card-sub"><span data-l="ko">창 6개 한 번에 정돈</span><span data-l="en">Tile 6 windows</span></span>
+      </span>
+      <span class="pop-kbd">⌃⌥⌘1</span>
+    </button>
+    <button type="button" class="pop-card" id="popMessCard">
+      <span class="pop-card-left">
+        <span class="pop-card-title"><span data-l="ko">다시 어지르기</span><span data-l="en">Scatter again</span></span>
+        <span class="pop-card-sub"><span data-l="ko">처음 상태로 되돌리기</span><span data-l="en">Replay from messy</span></span>
+      </span>
+      <span class="pop-kbd">↺</span>
+    </button>
+    <div class="pop-foot">
+      <span><span data-l="ko">메뉴바를 눌러 언제든 실행</span><span data-l="en">Click anytime to run</span></span>
+      <a class="pop-link" href="#install">DMG ↓</a>
+    </div>
+  </div>
+
+  <svg class="demo-cursor" id="demoCursor" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M5 2.2L19.8 13.8L12.7 14.6L15.7 20.8L12.8 22.1L9.9 15.9L5.2 20.1V2.2Z" fill="#171a1f" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
+  </svg>
+  <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
+
+  <main>
+    
+    <section class="stage-track" id="stageTrack">
+      <div class="stage-sticky" id="stageSticky">
+        
+        <div class="hero-monitor-shell" aria-hidden="true">
+          <div class="hero-bezel" id="heroBezel">
+            <div class="hero-stand" id="heroStand">
+              <div class="hero-stand-neck"></div>
+              <div class="hero-stand-foot"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="desktop-canvas" id="desktopCanvas">
+          
+          <article class="mac-win" data-win="hero">
+            <div class="win-titlebar">
+              <div class="traffic"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+              <span class="win-title">restage</span>
+              <span class="win-spacer"></span>
+            </div>
+            <div class="win-body hero-win-body">
+              <div class="hero-copy-col">
+                <div class="hero-id">
+                  <img src="assets/256.png" alt="" width="50" height="50" />
+                  <div>
+                    <span class="name">restage</span>
+                    <span class="domain">.chanhee.dev</span>
+                  </div>
+                </div>
+                <h1>
+                  <span data-l="ko">어질러진 화면을,<br />한 번에 제자리로.</span>
+                  <span data-l="en">Every window back<br />in one click.</span>
+                </h1>
+                <p class="lead">
+                  <span data-l="ko">매번 같은 앱을 열고 같은 구석으로 옮기던 일을 한 번만 저장해 두세요. 메뉴바 클릭이나 단축키 한 번이면 끝납니다.</span>
+                  <span data-l="en">Save your layout once. Restore every app, window slot, and browser tab from the menu bar or a hotkey.</span>
+                </p>
+                <div class="hero-actions">
+                  <a class="btn-primary" href="https://github.com/chakki-the-potato/restage/releases/latest/download/restage.dmg">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/></svg>
+                    <span data-l="ko">restage.dmg 다운로드</span>
+                    <span data-l="en">Download restage.dmg</span>
+                  </a>
+                  <button type="button" class="btn-ghost" id="replayHeroBtn">
+                    <span data-l="ko">다시 어지르기</span>
+                    <span data-l="en">Scatter again</span>
+                  </button>
+                </div>
+                <span class="hero-meta">
+                  <span data-l="ko">macOS 13+ · MIT · Apple 서명 및 공증 완료</span>
+                  <span data-l="en">macOS 13+ · MIT · Signed &amp; notarized by Apple</span>
+                </span>
+              </div>
+
+              <div class="hero-visual-col" aria-hidden="true">
+                <div class="hero-grid-art">
+                  <div class="hga-pane main">
+                    <div class="hga-top">
+                      <div class="hga-dots"><span></span><span></span><span></span></div>
+                      <span class="hga-title">Cursor</span>
+                    </div>
+                    <div class="hga-code">
+                      <div class="hga-line accent" style="width:62%;"></div>
+                      <div class="hga-line" style="width:86%;"></div>
+                      <div class="hga-line green" style="width:70%;"></div>
+                      <div class="hga-line dim" style="width:90%;"></div>
+                      <div class="hga-line" style="width:52%;"></div>
+                      <div class="hga-line accent" style="width:76%;"></div>
+                      <div class="hga-line dim" style="width:60%;"></div>
+                    </div>
+                    <span class="hga-slot"><span data-l="ko">왼쪽 절반</span><span data-l="en">Left half</span></span>
+                  </div>
+                  <div class="hga-pane">
+                    <div class="hga-top">
+                      <div class="hga-dots"><span></span><span></span><span></span></div>
+                      <span class="hga-title">Safari</span>
+                    </div>
+                    <div class="hga-url">restage.chanhee.dev</div>
+                    <div class="hga-doc">
+                      <span style="width:84%;"></span>
+                      <span style="width:64%;"></span>
+                    </div>
+                    <span class="hga-slot"><span data-l="ko">오른쪽 상단</span><span data-l="en">Top right</span></span>
+                  </div>
+                  <div class="hga-pane">
+                    <div class="hga-top">
+                      <div class="hga-dots"><span></span><span></span><span></span></div>
+                      <span class="hga-title">iTerm</span>
+                    </div>
+                    <div class="hga-term">$ restage open dev</div>
+                    <span class="hga-slot"><span data-l="ko">오른쪽 하단</span><span data-l="en">Bottom right</span></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="mac-win" data-win="promises">
+            <div class="win-titlebar">
+              <div class="traffic"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+              <span class="win-title"><span data-l="ko">세 가지 약속</span><span data-l="en">Promises</span></span>
+              <span class="win-spacer"></span>
+            </div>
+            <div class="win-body promise-win-body">
+              <div>
+                <h2 class="win-h2"><span data-l="ko">안심하고 쓰는 세 가지 원칙</span><span data-l="en">Three quiet promises</span></h2>
+                <p class="win-desc"><span data-l="ko">내 작업 흐름을 방해하지 않고 필요한 창만 조용히 맞춥니다.</span><span data-l="en">Moves only what needs moving, never disrupts your work.</span></p>
+              </div>
+              <div class="pv-grid">
+                <div class="pv-card">
+                  <div class="pv-copy">
+                    <strong><span data-l="ko">좌표를 외우지 않습니다</span><span data-l="en">No fixed pixels</span></strong>
+                    <span><span data-l="ko">칸과 비율로 기억해 화면이 달라져도 똑같이 맞습니다.</span><span data-l="en">Same split on big monitors and laptops.</span></span>
+                  </div>
+                  <div class="pv-scene" aria-hidden="true">
+                    <div class="pv-mon big"><i></i><i class="alt"></i></div>
+                    <span class="pv-eq">=</span>
+                    <div class="pv-mon sm"><i></i><i class="alt"></i></div>
+                  </div>
+                </div>
+                <div class="pv-card">
+                  <div class="pv-copy">
+                    <strong><span data-l="ko">맞으면 안 건드림</span><span data-l="en">Skips settled apps</span></strong>
+                    <span><span data-l="ko">두 번 연속 눌러도 제자리인 창은 그대로 둡니다.</span><span data-l="en">Second run moves zero windows.</span></span>
+                  </div>
+                  <div class="pv-scene" aria-hidden="true">
+                    <div class="pv-check-row">
+                      <span class="pv-pill-muted">2회 실행</span>
+                      <span class="pv-pill-ok">✓ 0개 이동</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="pv-card">
+                  <div class="pv-copy">
+                    <strong><span data-l="ko">안 적은 건 그대로</span><span data-l="en">Leaves the rest</span></strong>
+                    <span><span data-l="ko">목록 외 앱이나 이미 열린 탭은 닫지 않습니다.</span><span data-l="en">Unlisted apps and open tabs stay.</span></span>
+                  </div>
+                  <div class="pv-scene" aria-hidden="true">
+                    <div class="pv-tabs">
+                      <span class="pv-tab on">문서</span>
+                      <span class="pv-tab on">메일</span>
+                      <span class="pv-tab keep">열린 탭</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="mac-win" data-win="monitors">
+            <div class="win-titlebar">
+              <div class="traffic"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+              <span class="win-title"><span data-l="ko">화면 구성</span><span data-l="en">Displays</span></span>
+              <span class="win-spacer"></span>
+            </div>
+            <div class="win-body monitor-win-body">
+              <div>
+                <h2 class="win-h2"><span data-l="ko">모니터를 뽑거나 덮개를 닫아도</span><span data-l="en">Adapts when displays change</span></h2>
+                <p class="win-desc"><span data-l="ko">한 번 저장하면 빠진 화면의 창을 남은 화면으로 옮깁니다.</span><span data-l="en">Save once and windows move cleanly when screens change.</span></p>
+              </div>
+              <div class="desk-scenes">
+                <div class="ds-card">
+                  <div class="ds-rig" aria-hidden="true">
+                    <div class="ds-scr l"><b class="soft"></b></div>
+                    <div class="ds-scr h"><b class="blue"></b><b></b></div>
+                    <div class="ds-scr v"><b></b><b class="blue"></b></div>
+                  </div>
+                  <div class="ds-meta">
+                    <strong><span data-l="ko">사무실 · 3대 연결 (직접 저장)</span><span data-l="en">Desk · 3 displays (saved)</span></strong>
+                    <span><span data-l="ko">Cursor · iTerm · Slack 각 화면에 배치</span><span data-l="en">Each app sits on its own screen</span></span>
+                  </div>
+                </div>
+                <div class="ds-card is-auto">
+                  <div class="ds-rig" aria-hidden="true">
+                    <div class="ds-scr l"><b class="soft"></b></div>
+                    <div class="ds-scr h"><b class="blue"></b><b></b><b class="soft"></b></div>
+                  </div>
+                  <div class="ds-meta">
+                    <strong><span data-l="ko">세로 분리 → 자동 배치</span><span data-l="en">Unplug vertical → auto</span></strong>
+                    <span><span data-l="ko">빠진 세로 창이 가로 화면으로 이동</span><span data-l="en">Windows shift to horizontal monitor</span></span>
+                  </div>
+                </div>
+                <div class="ds-card is-auto">
+                  <div class="ds-rig" aria-hidden="true">
+                    <div class="ds-scr h"><b class="blue"></b><b class="soft"></b><b></b></div>
+                  </div>
+                  <div class="ds-meta">
+                    <strong><span data-l="ko">노트북 덮개 닫힘 → 자동 배치</span><span data-l="en">Lid closed → auto</span></strong>
+                    <span><span data-l="ko">노트북 창이 가로 모니터로 합쳐짐</span><span data-l="en">Laptop windows carry over</span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="tag-row">
+                <span class="mini-tag"><span data-l="ko">5초 안정화</span><span data-l="en">5s settle</span></span>
+                <span class="mini-tag"><span data-l="ko">12시간 자동</span><span data-l="en">12h auto</span></span>
+                <span class="mini-tag"><span data-l="ko">10분 되돌리기</span><span data-l="en">10m undo</span></span>
+              </div>
+            </div>
+          </article>
+
+          <article class="mac-win" data-win="install">
+            <div class="win-titlebar">
+              <div class="traffic"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+              <span class="win-title"><span data-l="ko">설치하기</span><span data-l="en">Install</span></span>
+              <span class="win-spacer"></span>
+            </div>
+            <div class="win-body install-win-body">
+              <div>
+                <h2 class="win-h2"><span data-l="ko">끌어다 놓으면 끝</span><span data-l="en">Drag, drop, done</span></h2>
+                <p class="win-desc"><span data-l="ko">Apple 서명·공증 완료 · macOS 13 이상 무료</span><span data-l="en">Signed &amp; notarized · Free for macOS 13+</span></p>
+              </div>
+              <div class="dmg-canvas" aria-label="Drag restage to Applications">
+                <div class="dmg-item">
+                  <img src="assets/256.png" alt="restage" width="46" height="46" />
+                  <span>restage</span>
+                </div>
+                <svg class="dmg-arrow" viewBox="0 0 28 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 11h22M17 4l7 7-7 7"/>
+                </svg>
+                <div class="dmg-item">
+                  <svg class="dmg-folder" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">
+                    <path d="M6 12a4 4 0 0 1 4-4h10l4 4h14a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V12z"/>
+                  </svg>
+                  <span>Applications</span>
+                </div>
+              </div>
+              <div class="mini-term" aria-label="Homebrew command">
+                <span class="prompt">$</span>brew install chakki-the-potato/tap/restage
+              </div>
+              <div class="perm-bar">
+                <span class="perm-left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3.5V12c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6.5L12 3z"/></svg>
+                  <span data-l="ko">손쉬운 사용 · restage</span>
+                  <span data-l="en">Accessibility · restage</span>
+                </span>
+                <span class="ios-switch" aria-hidden="true"></span>
+              </div>
+              <a class="btn-primary" href="#install"><span data-l="ko">설치 방법 전체 보기 ↓</span><span data-l="en">See all install options ↓</span></a>
+            </div>
+          </article>
+
+          <article class="mac-win" data-win="preview">
+            <div class="win-titlebar">
+              <div class="traffic"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+              <span class="win-title"><span data-l="ko">메뉴바 패널</span><span data-l="en">Menubar app</span></span>
+              <span class="win-spacer"></span>
+            </div>
+            <div class="win-body preview-win-body">
+              <div class="fake-top-mb" aria-hidden="true">
+                <span class="active-ico">
+                  <svg width="11" height="11" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="14" height="12" rx="2.5"/><line x1="8" y1="3" x2="8" y2="15"/></svg>
+                  restage
+                </span>
+                <span>16:59</span>
+              </div>
+              <img class="shot-panel-light" src="assets/panel-light.png" alt="restage menubar panel in light mode" />
+              <img class="shot-panel-dark" src="assets/panel-dark.png" alt="restage menubar panel in dark mode" />
+              <div class="preview-foot">
+                <span><span data-l="ko">라이트·다크</span><span data-l="en">Light/Dark</span></span>
+                <span>한국어 / EN</span>
+                <span><span data-l="ko">실제 화면</span><span data-l="en">Real app</span></span>
+              </div>
+            </div>
+          </article>
+
+          <article class="mac-win" data-win="hotkeys">
+            <div class="win-titlebar">
+              <div class="traffic"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+              <span class="win-title"><span data-l="ko">단축키</span><span data-l="en">Shortcuts</span></span>
+              <span class="win-spacer"></span>
+            </div>
+            <div class="win-body hotkeys-win-body">
+              <div>
+                <h2 class="win-h2"><span data-l="ko">상황마다 키 하나</span><span data-l="en">One key per mode</span></h2>
+                <p class="win-desc"><span data-l="ko">원하는 키 조합을 누르면 바로 저장됩니다.</span><span data-l="en">Press any shortcut to bind a workspace.</span></p>
+              </div>
+              <div class="hk-grid">
+                <div class="hk-card">
+                  <div class="hk-thumb lr" aria-hidden="true"><i class="b"></i><i></i></div>
+                  <div class="ws-info"><strong>dev</strong><span><span data-l="ko">Cursor · iTerm</span><span data-l="en">Cursor · iTerm</span></span></div>
+                  <span class="keycaps"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>1</kbd></span>
+                </div>
+                <div class="hk-card">
+                  <div class="hk-thumb full" aria-hidden="true"><i class="b"></i></div>
+                  <div class="ws-info"><strong>research</strong><span><span data-l="ko">Safari · 탭 2개</span><span data-l="en">Safari · 2 tabs</span></span></div>
+                  <span class="keycaps"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>2</kbd></span>
+                </div>
+                <div class="hk-card">
+                  <div class="hk-thumb tri" aria-hidden="true"><i class="b"></i><i></i><i></i></div>
+                  <div class="ws-info"><strong>writing</strong><span><span data-l="ko">Notion · 자료 · 음악</span><span data-l="en">Notion · Docs · Music</span></span></div>
+                  <span class="keycaps"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>3</kbd></span>
+                </div>
+              </div>
+              <div class="hk-toggle-bar">
+                <span><span data-l="ko">화면이 바뀌면 자동 배치</span><span data-l="en">Auto-arrange on display change</span></span>
+                <span class="ios-switch" aria-hidden="true"></span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="story-section" id="features">
+      <div class="story-layout">
+        
+        <div class="story-steps">
+          <article class="story-card is-active is-in" data-step="0">
+            <h2>
+              <span data-l="ko">모니터 크기가 달라도<br />비율은 그대로</span>
+              <span data-l="en">Same proportions on<br />every screen size</span>
+            </h2>
+            <p>
+              <span data-l="ko">restage는 픽셀 좌표를 저장하지 않습니다. <strong>왼쪽 절반</strong>, <strong>오른쪽 절반</strong> 같은 칸 이름과 화면 비율로 기억하기 때문에 큰 모니터와 노트북을 오가도 배치가 망가지지 않습니다.</span>
+              <span data-l="en">restage never hardcodes pixels. It remembers named slots and ratios, so moving between a big desk monitor and your MacBook keeps every window balanced.</span>
+            </p>
+            <div class="tag-row">
+              <span class="mini-tag"><span data-l="ko">절반 · 4분할 · 3분할</span><span data-l="en">Halves · Quarters · Thirds</span></span>
+              <span class="mini-tag"><span data-l="ko">자유 비율 유지</span><span data-l="en">Custom ratios kept</span></span>
+            </div>
+          </article>
+
+          <article class="story-card from-right" data-step="1">
+            <h2>
+              <span data-l="ko">모니터를 뽑거나<br />덮개를 닫아도 이어집니다</span>
+              <span data-l="en">Unplug a display or<br />close the lid smoothly</span>
+            </h2>
+            <p>
+              <span data-l="ko">책상에서 세 대 화면으로 한 번만 저장해 두세요. 세로 모니터를 빼거나 노트북 덮개를 닫으면, 빠진 화면의 창을 남은 화면으로 자연스럽게 옮겨 줍니다.</span>
+              <span data-l="en">Save once with all three displays connected. Unplug your vertical monitor or close the lid and windows regroup cleanly onto the screens that remain.</span>
+            </p>
+            <div class="tag-row">
+              <span class="mini-tag"><span data-l="ko">실선 칩 · 직접 저장</span><span data-l="en">Solid · Saved</span></span>
+              <span class="mini-tag"><span data-l="ko">점선 칩 · 자동 배치</span><span data-l="en">Dashed · Auto</span></span>
+            </div>
+          </article>
+
+          <article class="story-card from-bottom" data-step="2">
+            <h2>
+              <span data-l="ko">이미 제자리에 있으면<br />아무것도 건드리지 않습니다</span>
+              <span data-l="en">Leaves settled windows<br />completely alone</span>
+            </h2>
+            <p>
+              <span data-l="ko">실행할 때마다 화면이 깜빡이며 창이 다시 움직이는 번거로움이 없습니다. 이미 맞는 창은 건너뛰고, 목록에 없는 앱이나 열린 탭도 그대로 둡니다.</span>
+              <span data-l="en">No flashing or unnecessary reshuffling. Windows already in place are skipped, and unlisted apps or existing browser tabs are never closed.</span>
+            </p>
+            <div class="tag-row">
+              <span class="mini-tag"><span data-l="ko">두 번 실행해도 그대로</span><span data-l="en">Quiet on re-run</span></span>
+              <span class="mini-tag"><span data-l="ko">10분 되돌리기 지원</span><span data-l="en">10m undo window</span></span>
+            </div>
+          </article>
+
+          <article class="story-card from-right" data-step="3">
+            <h2>
+              <span data-l="ko">코드 몰라도 메뉴바와<br />편집기에서 전부 다룹니다</span>
+              <span data-l="en">Everything works inside<br />the menu bar and editor</span>
+            </h2>
+            <p>
+              <span data-l="ko">지금 열린 창과 브라우저 탭이 체크박스로 보이고, 원하는 자리를 고르거나 단축키만 지정하면 끝입니다. 다크 모드도 macOS 설정을 그대로 따라갑니다.</span>
+              <span data-l="en">Pick open windows and browser tabs with checkboxes, assign slots and hotkeys, and go. Light and dark mode follow macOS automatically.</span>
+            </p>
+            <div class="tag-row">
+              <span class="mini-tag"><span data-l="ko">열린 창 한 번에 닫기</span><span data-l="en">Bulk close windows</span></span>
+              <span class="mini-tag"><span data-l="ko">한국어 / English</span><span data-l="en">Korean / English</span></span>
+            </div>
+          </article>
+        </div>
+
+        <div class="story-monitor-col">
+          <div class="stage-monitor">
+            <div class="sm-bezel">
+              <div class="sm-screen">
+                <div class="sm-menubar">
+                  <span>restage</span>
+                  <span style="color:var(--ink-tertiary);" id="smStatusLabel">비율 유지</span>
+                </div>
+
+                <div class="sm-scene is-active" data-scene="0">
+                  <div class="ratio-pair">
+                    <div class="mini-dev">
+                      <div class="mini-dev-frame wide">
+                        <div class="mini-pane">Safari<span>50%</span></div>
+                        <div class="mini-pane dark">iTerm<span>50%</span></div>
+                      </div>
+                      <span class="mini-dev-cap"><span data-l="ko">큰 가로 모니터</span><span data-l="en">Wide monitor</span></span>
+                    </div>
+                    <div class="mini-dev">
+                      <div class="mini-dev-frame laptop">
+                        <div class="mini-pane">Safari<span>50%</span></div>
+                        <div class="mini-pane dark">iTerm<span>50%</span></div>
+                      </div>
+                      <span class="mini-dev-cap"><span data-l="ko">노트북 화면</span><span data-l="en">Laptop screen</span></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sm-scene" data-scene="1">
+                  <div class="sm-flow">
+                    <div class="chip-demo">
+                      <span class="chip-box">
+                        <span class="cfg-glyph">
+                          <svg class="g-laptop" viewBox="0 0 18 14" fill="none"><rect x="2.7" y="2" width="12.6" height="8.5" rx="1.6" stroke="currentColor" stroke-width="1.35"/><path d="M1 11.4h16l-.9 1.6a1 1 0 0 1-.88.5H2.78a1 1 0 0 1-.88-.5L1 11.4z" fill="currentColor"/></svg>
+                          <svg class="g-wide" viewBox="0 0 24 17" fill="none"><rect x="1" y="1" width="22" height="12" rx="1.8" stroke="currentColor" stroke-width="1.35"/><path d="M10.5 13h3v2.4h-3z" fill="currentColor"/><rect x="7.5" y="15.1" width="9" height="1.35" rx="0.67" fill="currentColor"/></svg>
+                          <svg class="g-tall" viewBox="0 0 12 22" fill="none"><rect x="1" y="1" width="10" height="17" rx="1.6" stroke="currentColor" stroke-width="1.35"/><path d="M4.6 18h2.8v2.4H4.6z" fill="currentColor"/><rect x="2.2" y="20.1" width="7.6" height="1.35" rx="0.67" fill="currentColor"/></svg>
+                        </span>
+                      </span>
+                      <span class="chip-label"><span data-l="ko">직접 저장</span><span data-l="en">Saved</span></span>
+                    </div>
+                    <svg class="chip-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                    <div class="chip-demo">
+                      <span class="chip-box is-auto">
+                        <span class="cfg-glyph">
+                          <svg class="g-laptop" viewBox="0 0 18 14" fill="none"><rect x="2.7" y="2" width="12.6" height="8.5" rx="1.6" stroke="currentColor" stroke-width="1.35"/><path d="M1 11.4h16l-.9 1.6a1 1 0 0 1-.88.5H2.78a1 1 0 0 1-.88-.5L1 11.4z" fill="currentColor"/></svg>
+                          <svg class="g-wide" viewBox="0 0 24 17" fill="none"><rect x="1" y="1" width="22" height="12" rx="1.8" stroke="currentColor" stroke-width="1.35"/><path d="M10.5 13h3v2.4h-3z" fill="currentColor"/><rect x="7.5" y="15.1" width="9" height="1.35" rx="0.67" fill="currentColor"/></svg>
+                        </span>
+                        <svg class="origin-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l1.4 4.1L13.5 6.5 9.4 7.9 8 12 6.6 7.9 2.5 6.5 6.6 5.1 8 1z"/></svg>
+                      </span>
+                      <span class="chip-label"><span data-l="ko">자동 배치</span><span data-l="en">Auto</span></span>
+                    </div>
+                    <svg class="chip-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                    <div class="chip-demo">
+                      <span class="chip-box is-auto">
+                        <span class="cfg-glyph">
+                          <svg class="g-wide" viewBox="0 0 24 17" fill="none"><rect x="1" y="1" width="22" height="12" rx="1.8" stroke="currentColor" stroke-width="1.35"/><path d="M10.5 13h3v2.4h-3z" fill="currentColor"/><rect x="7.5" y="15.1" width="9" height="1.35" rx="0.67" fill="currentColor"/></svg>
+                        </span>
+                        <svg class="origin-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="3" y="4" width="10" height="6.5" rx="1.2"/><path d="M1.5 12.5h13M2.5 2.5l11 11"/></svg>
+                      </span>
+                      <span class="chip-label"><span data-l="ko">덮개 닫힘</span><span data-l="en">Lid closed</span></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sm-scene" data-scene="2">
+                  <div class="settled-demo">
+                    <div class="settled-panes">
+                      <div class="settled-win">Cursor<span>✓ 제자리</span></div>
+                      <div class="settled-win">Safari<span>✓ 제자리</span></div>
+                    </div>
+                    <div class="settled-banner">
+                      <span data-l="ko">다시 실행함 · 움직인 창 0개</span>
+                      <span data-l="en">Re-run complete · 0 windows moved</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sm-scene" data-scene="3">
+                  <div class="real-shots-scene">
+                    <img class="shot-panel-light" src="assets/panel-light.png" alt="restage menubar panel light" />
+                    <img class="shot-panel-dark" src="assets/panel-dark.png" alt="restage menubar panel dark" />
+                    <img src="assets/editor-light.png" alt="restage editor" />
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="sm-stand-neck"></div>
+            <div class="sm-stand-foot"></div>
+          </div>
+
+          <div class="story-dots" role="tablist" aria-label="Feature steps">
+            <button type="button" class="story-dot is-active" data-dot="0" aria-label="Step 1"></button>
+            <button type="button" class="story-dot" data-dot="1" aria-label="Step 2"></button>
+            <button type="button" class="story-dot" data-dot="2" aria-label="Step 3"></button>
+            <button type="button" class="story-dot" data-dot="3" aria-label="Step 4"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="features-grid-section" id="more">
+      <div class="band-inner">
+        <div class="band-head">
+          <h2>
+            <span data-l="ko">작지만 필요한 기능은 다 담았습니다</span>
+            <span data-l="en">Small tool, thoughtful details</span>
+          </h2>
+          <p>
+            <span data-l="ko">매일 쓰는 macOS 창 정리에 실제로 필요한 것만 깔끔하게 넣었습니다.</span>
+            <span data-l="en">Focused on the details that actually matter when restoring your workspace every day.</span>
+          </p>
+        </div>
+
+        <div class="cap-grid">
+          <div class="cap-cell">
+            <div class="cap-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M9 4v5"/></svg>
+            </div>
+            <h3><span data-l="ko">브라우저 탭 그대로 기억</span><span data-l="en">Browser tab aware</span></h3>
+            <p><span data-l="ko">이미 열린 탭은 닫거나 새로 열지 않고, 빠진 주소만 조용히 열어 줍니다.</span><span data-l="en">Existing tabs stay untouched — only missing URLs are opened.</span></p>
+          </div>
+
+          <div class="cap-cell">
+            <div class="cap-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="13" height="10" rx="2"/><rect x="17" y="4" width="5" height="16" rx="1.5"/><path d="M6 19h5"/></svg>
+            </div>
+            <h3><span data-l="ko">가로·세로·노트북 자동 구분</span><span data-l="en">Display-aware layouts</span></h3>
+            <p><span data-l="ko">모니터 조합마다 배치를 따로 기억하고, 화면이 줄어들면 자동으로 맞춰 줍니다.</span><span data-l="en">Stores a layout per monitor combination and adapts smaller setups automatically.</span></p>
+          </div>
+
+          <div class="cap-cell">
+            <div class="cap-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </div>
+            <h3><span data-l="ko">화면 변경 후 5초 대기</span><span data-l="en">5-second settle timer</span></h3>
+            <p><span data-l="ko">모니터를 꽂거나 덮개를 닫으면 화면이 안정된 뒤에 조용히 창을 옮깁니다.</span><span data-l="en">Waits until displays settle before moving any window.</span></p>
+          </div>
+
+          <div class="cap-cell">
+            <div class="cap-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+            </div>
+            <h3><span data-l="ko">10분 되돌리기 지원</span><span data-l="en">10-minute undo</span></h3>
+            <p><span data-l="ko">자동 배치 결과가 마음에 들지 않으면 10분 안에 한 번에 직전 자리로 되돌립니다.</span><span data-l="en">Revert any automatic rearrange back to where your windows were.</span></p>
+          </div>
+
+          <div class="cap-cell">
+            <div class="cap-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/></svg>
+            </div>
+            <h3><span data-l="ko">열린 창 한 번에 닫기</span><span data-l="en">Safe bulk close</span></h3>
+            <p><span data-l="ko">남길 창만 체크를 풀고 한 번에 정리합니다. 강제 종료 없이 안전하게 묻습니다.</span><span data-l="en">Uncheck what you want to keep and close the rest without force-quitting.</span></p>
+          </div>
+
+          <div class="cap-cell">
+            <div class="cap-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            </div>
+            <h3><span data-l="ko">터미널 명령어 지원</span><span data-l="en">CLI included</span></h3>
+            <p><span data-l="ko"><code class="cap-code">restage open dev</code>, <code class="cap-code">restage new</code>, <code class="cap-code">restage list</code>로 스크립트에서도 바로 씁니다.</span><span data-l="en">Use <code class="cap-code">restage open dev</code>, <code class="cap-code">new</code>, and <code class="cap-code">list</code> from any script.</span></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="faq-section" id="faq">
+      <div class="band-inner">
+        <div class="band-head" style="margin: 0 auto 36px; text-align: center;">
+          <h2><span data-l="ko">자주 묻는 질문</span><span data-l="en">Frequently asked questions</span></h2>
+          <p><span data-l="ko">설치하기 전에 궁금할 만한 내용을 짧게 정리했습니다.</span><span data-l="en">Quick answers before you install.</span></p>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>
+              <span><span data-l="ko">왜 손쉬운 사용(접근성) 권한이 필요한가요?</span><span data-l="en">Why does restage ask for Accessibility permission?</span></span>
+              <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </summary>
+            <div class="faq-body">
+              <span data-l="ko">macOS에서 다른 앱의 창 위치와 크기를 옮기려면 공식 접근성 권한이 필요합니다. 모든 동작은 내 컴퓨터 안에서만 처리되며 외부로 데이터를 보내지 않습니다.</span>
+              <span data-l="en">macOS requires Accessibility access for any app that moves or resizes other windows. Everything runs locally on your Mac with zero telemetry.</span>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span><span data-l="ko">보안 경고(Gatekeeper)가 뜨지 않나요?</span><span data-l="en">Will macOS show a Gatekeeper warning?</span></span>
+              <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </summary>
+            <div class="faq-body">
+              <span data-l="ko">아니요. 릴리스로 제공되는 <strong>restage.dmg</strong>는 Apple의 서명과 공증을 받아 경고 없이 바로 열립니다. Homebrew나 설치 스크립트로 직접 빌드해도 막히지 않습니다.</span>
+              <span data-l="en">No. The downloadable <strong>restage.dmg</strong> is signed and notarized by Apple, so it opens cleanly on first launch.</span>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span><span data-l="ko">이미 열어 둔 앱이나 브라우저 탭이 닫히나요?</span><span data-l="en">Does it close my open apps or browser tabs?</span></span>
+              <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </summary>
+            <div class="faq-body">
+              <span data-l="ko">아니요. 저장하지 않은 앱은 숨기지도 종료하지도 않으며, 이미 열려 있는 탭도 그대로 둔 채 없는 탭만 추가합니다. 다른 앱을 숨기는 기능은 직접 켤 때만 동작합니다.</span>
+              <span data-l="en">No. Unlisted apps stay open and existing tabs remain intact. Hiding other apps is strictly opt-in.</span>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span><span data-l="ko">코드나 설정 파일을 직접 만져야 하나요?</span><span data-l="en">Do I need to edit config files by hand?</span></span>
+              <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </summary>
+            <div class="faq-body">
+              <span data-l="ko">아니요. 메뉴바 패널과 편집기에서 체크박스와 드래그만으로 전부 관리할 수 있습니다. 원한다면 <code class="cap-code">~/.config/restage/</code>에 저장된 파일을 직접 열어 백업하거나 수정할 수도 있습니다.</span>
+              <span data-l="en">Not at all. Manage everything from the menubar panel and visual editor. Files live in <code class="cap-code">~/.config/restage/</code> if you ever want to back them up or tweak them.</span>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span><span data-l="ko">가격과 지원 macOS 버전은 어떻게 되나요?</span><span data-l="en">Is it free, and which macOS versions are supported?</span></span>
+              <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </summary>
+            <div class="faq-body">
+              <span data-l="ko">MIT 라이선스의 완전 무료 오픈소스입니다. macOS 13 Ventura 이상에서 동작합니다.</span>
+              <span data-l="en">Completely free and open source under the MIT License. Requires macOS 13 Ventura or later.</span>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="install-section" id="install">
+      <div class="install-wrap">
+        <div class="install-cta-head">
+          <img src="assets/256.png" alt="" width="64" height="64" />
+          <h2><span data-l="ko">지금 바로 써 보세요</span><span data-l="en">Try restage today</span></h2>
+          <p><span data-l="ko">Apple 서명·공증이 완료된 DMG 파일이 가장 빠르고 간단합니다.</span><span data-l="en">The signed, notarized DMG is the quickest way to get started.</span></p>
+        </div>
+
+        <div class="install-card">
+          <div class="install-tabs" role="group" aria-label="Install method">
+            <button type="button" class="install-tab" data-install="dmg" aria-pressed="true">DMG</button>
+            <button type="button" class="install-tab" data-install="brew" aria-pressed="false">Homebrew</button>
+            <button type="button" class="install-tab" data-install="curl" aria-pressed="false">curl</button>
+          </div>
+
+          <div data-install-pane="dmg" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;">
+            <div>
+              <strong style="display:block;font-size:15.5px;margin-bottom:4px;"><span data-l="ko">restage.dmg 내려받아 응용 프로그램 폴더로</span><span data-l="en">Download restage.dmg and drag to Applications</span></strong>
+              <span style="font-size:14px;color:var(--ink-secondary);"><span data-l="ko">macOS 13 이상 · MIT 라이선스 · 경고 없이 바로 열림</span><span data-l="en">macOS 13+ · MIT License · No Gatekeeper warning</span></span>
+            </div>
+            <a class="btn-primary" href="https://github.com/chakki-the-potato/restage/releases/latest/download/restage.dmg">
+              <span data-l="ko">restage.dmg 다운로드</span><span data-l="en">Download DMG</span>
+            </a>
+          </div>
+
+          <div data-install-pane="brew" hidden>
+            <div class="cmd-box">
+              <code>brew install chakki-the-potato/tap/restage</code>
+              <button type="button" class="copy-btn" data-copy="brew install chakki-the-potato/tap/restage"><span data-l="ko">복사</span><span data-l="en">Copy</span></button>
+            </div>
+          </div>
+
+          <div data-install-pane="curl" hidden>
+            <div class="cmd-box">
+              <code>curl -fsSL https://raw.githubusercontent.com/chakki-the-potato/restage/main/install.sh | bash</code>
+              <button type="button" class="copy-btn" data-copy="curl -fsSL https://raw.githubusercontent.com/chakki-the-potato/restage/main/install.sh | bash"><span data-l="ko">복사</span><span data-l="en">Copy</span></button>
+            </div>
+          </div>
+
+          <p class="install-note">
+            <span data-l="ko">창을 옮기려면 <strong>손쉬운 사용(접근성)</strong> 권한이 필요합니다. 앱을 처음 열면 안내가 뜨며, 터미널에서 쓸 때는 사용하는 터미널 앱에 켜 주시면 됩니다.</span>
+            <span data-l="en">Moving windows requires macOS <strong>Accessibility</strong> permission. The app guides you on first launch; for CLI use, grant it to your terminal app.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-top">
+      <div>
+        <a class="footer-brand" href="#stageTrack">
+          <img src="assets/256.png" alt="" width="24" height="24" />
+          <span>restage</span>
+        </a>
+        <p class="footer-desc">
+          <span data-l="ko">미리 저장한 앱과 창 배치를 한 번에 되돌리는 오픈소스 macOS 도구.</span>
+          <span data-l="en">An open-source macOS tool that puts your apps and windows back where they belong.</span>
+        </p>
+      </div>
+
+      <div class="footer-col">
+        <h4><span data-l="ko">제품</span><span data-l="en">Product</span></h4>
+        <ul>
+          <li><a href="#features"><span data-l="ko">주요 기능</span><span data-l="en">Features</span></a></li>
+          <li><a href="#more"><span data-l="ko">상세 기능</span><span data-l="en">Capabilities</span></a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="#install"><span data-l="ko">설치하기</span><span data-l="en">Install</span></a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4><span data-l="ko">개발자</span><span data-l="en">Developers</span></h4>
+        <ul>
+          <li><a href="https://github.com/chakki-the-potato/restage" target="_blank" rel="noreferrer">GitHub</a></li>
+          <li><a href="https://github.com/chakki-the-potato/restage/releases" target="_blank" rel="noreferrer"><span data-l="ko">릴리스 노트</span><span data-l="en">Releases</span></a></li>
+          <li><a href="https://github.com/chakki-the-potato/restage/issues" target="_blank" rel="noreferrer"><span data-l="ko">버그 제보</span><span data-l="en">Issues</span></a></li>
+          <li><a href="https://github.com/chakki-the-potato/restage/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT License</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4><span data-l="ko">만든 곳</span><span data-l="en">Author</span></h4>
+        <ul>
+          <li><a href="https://chanhee.dev" target="_blank" rel="noreferrer">chanhee.dev</a></li>
+          <li><a href="https://github.com/chakki-the-potato" target="_blank" rel="noreferrer">GitHub Profile</a></li>
+          <li><a href="https://github.com/chakki-the-potato/restage/blob/main/README.ko.md" target="_blank" rel="noreferrer"><span data-l="ko">한국어 문서</span><span data-l="en">Korean README</span></a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© 2026 chanhee.dev · MIT License</span>
+      <span>restage.chanhee.dev · macOS 13+</span>
+    </div>
+  </footer>
+
+  <div class="scroll-scrim" id="scrollScrim" aria-hidden="true"></div>
+  <button type="button" class="scroll-hint" id="scrollHint" aria-label="Scroll down to tidy up">
+    <span class="scroll-hint-label">
+      <span data-l="ko">아래로 스크롤해 정돈하기</span>
+      <span data-l="en">Scroll down to tidy up</span>
+    </span>
+    <span class="scroll-chevrons" aria-hidden="true">
+      <svg class="ch-1" viewBox="0 0 38 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 4 19 16 33 4"/></svg>
+      <svg class="ch-2" viewBox="0 0 38 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 4 19 16 33 4"/></svg>
+    </span>
+  </button>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const track = document.getElementById('stageTrack');
+      const canvas = document.getElementById('desktopCanvas');
+      const heroBezel = document.getElementById('heroBezel');
+      const heroStand = document.getElementById('heroStand');
+      const mbBtn = document.getElementById('mbRestageBtn');
+      const popover = document.getElementById('restagePopover');
+      const popTarget = document.getElementById('popTargetCard');
+      const popMess = document.getElementById('popMessCard');
+      const cursorEl = document.getElementById('demoCursor');
+      const ringEl = document.getElementById('cursorRing');
+      const scrollHint = document.getElementById('scrollHint');
+      const scrollScrim = document.getElementById('scrollScrim');
+
+      const wins = {
+        hero:     document.querySelector('[data-win="hero"]'),
+        promises: document.querySelector('[data-win="promises"]'),
+        monitors: document.querySelector('[data-win="monitors"]'),
+        install:  document.querySelector('[data-win="install"]'),
+        preview:  document.querySelector('[data-win="preview"]'),
+        hotkeys:  document.querySelector('[data-win="hotkeys"]'),
+      };
+
+      const isPhone = () => window.matchMedia('(max-width: 720px)').matches;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const range = (p, a, b) => clamp01((p - a) / (b - a));
+      const easeInOut = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const easeOutBack = (t) => {
+        const c1 = 0.65, c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      };
+
+      const getLayouts = () => {
+        const W = canvas.clientWidth;
+        const H = canvas.clientHeight;
+        const tall = H > W * 1.05;
+        const padX = 14;
+        const padY = 12;
+        const gap = 10;
+        const innerW = W - padX * 2;
+        const innerH = H - padY * 2;
+
+        if (tall) {
+
+          const colW = Math.round((innerW - gap) / 2);
+          const r1H = Math.round(innerH * 0.27);
+          const r2H = Math.round(innerH * 0.26);
+          const r3H = innerH - r1H - r2H - gap * 2;
+          const x1 = padX;
+          const x2 = padX + colW + gap;
+          const y1 = padY;
+          const y2 = y1 + r1H + gap;
+          const y3 = y2 + r2H + gap;
+
+          const r3Top = Math.round((r3H - gap) * 0.53);
+          const r3Bot = r3H - gap - r3Top;
+          const settled = {
+            hero:     { x: x1, y: y1, w: innerW, h: r1H, r: 0, z: 6 },
+            monitors: { x: x1, y: y2, w: colW,   h: r2H, r: 0, z: 5 },
+            preview:  { x: x2, y: y2, w: colW,   h: r2H, r: 0, z: 4 },
+            promises: { x: x1, y: y3, w: colW,   h: r3H, r: 0, z: 3 },
+            install:  { x: x2, y: y3, w: colW,   h: r3Top, r: 0, z: 2 },
+            hotkeys:  { x: x2, y: y3 + r3Top + gap, w: colW, h: r3Bot, r: 0, z: 1 },
+          };
+
+          const messy = {
+            hotkeys:  { x: W * 0.02, y: H * 0.01, w: W * 0.54, h: Math.max(260, H * 0.22), r: -3.2, z: 10 },
+            monitors: { x: W * 0.44, y: H * 0.03, w: W * 0.54, h: Math.max(270, H * 0.23), r: 2.8,  z: 11 },
+            hero:     { x: W * 0.08, y: H * 0.20, w: W * 0.84, h: Math.max(360, H * 0.28), r: -1.8, z: 16 },
+            preview:  { x: W * 0.50, y: H * 0.46, w: W * 0.48, h: Math.max(360, H * 0.28), r: 3.1,  z: 13 },
+            promises: { x: W * 0.01, y: H * 0.48, w: W * 0.54, h: Math.max(300, H * 0.25), r: 2.4,  z: 12 },
+            install:  { x: W * 0.14, y: H * 0.68, w: W * 0.74, h: Math.max(300, H * 0.23), r: -2.2, z: 14 },
+          };
+          return { settled, messy, W, H };
+        }
+
+        const c1W = Math.round(innerW * 0.39 - gap * 0.67);
+        const c2W = Math.round(innerW * 0.35 - gap * 0.67);
+        const c3W = innerW - c1W - c2W - gap * 2;
+        const c1TopH = Math.round(innerH * 0.51 - gap / 2);
+        const c1BotH = innerH - c1TopH - gap;
+        const c2TopH = Math.round(innerH * 0.42 - gap / 2);
+        const c2BotH = innerH - c2TopH - gap;
+        const c3TopH = Math.round(innerH * 0.52 - gap / 2);
+        const c3BotH = innerH - c3TopH - gap;
+        const c1X = padX;
+        const c2X = c1X + c1W + gap;
+        const c3X = c2X + c2W + gap;
+
+        const settled = {
+          hero:     { x: c1X, y: padY, w: c1W, h: c1TopH, r: 0, z: 6 },
+          promises: { x: c1X, y: padY + c1TopH + gap, w: c1W, h: c1BotH, r: 0, z: 5 },
+          monitors: { x: c2X, y: padY, w: c2W, h: c2TopH, r: 0, z: 4 },
+          install:  { x: c2X, y: padY + c2TopH + gap, w: c2W, h: c2BotH, r: 0, z: 3 },
+          preview:  { x: c3X, y: padY, w: c3W, h: c3TopH, r: 0, z: 2 },
+          hotkeys:  { x: c3X, y: padY + c3TopH + gap, w: c3W, h: c3BotH, r: 0, z: 1 },
+        };
+
+        const messy = {
+          hero:     { x: W * 0.23, y: H * 0.14, w: W * 0.50, h: H * 0.54, r: -2.0, z: 16 },
+          monitors: { x: W * 0.56, y: -4,       w: W * 0.34, h: H * 0.40, r: 3.3,  z: 12 },
+          preview:  { x: W * 0.72, y: H * 0.28, w: W * 0.26, h: H * 0.49, r: -3.6, z: 13 },
+          promises: { x: -10,      y: H * 0.51, w: W * 0.35, h: H * 0.40, r: 2.6,  z: 11 },
+          install:  { x: W * 0.33, y: H * 0.38, w: W * 0.33, h: H * 0.45, r: -2.0, z: 14 },
+          hotkeys:  { x: W * 0.02, y: H * 0.02, w: W * 0.27, h: H * 0.43, r: -3.9, z: 10 },
+        };
+        return { settled, messy, W, H };
+      };
+
+      const applyWin = (el, a, b, t) => {
+        const x = lerp(a.x, b.x, t);
+        const y = lerp(a.y, b.y, t);
+        const w = lerp(a.w, b.w, t);
+        const h = lerp(a.h, b.h, t);
+        const r = lerp(a.r, b.r, t);
+        el.style.width = `${w}px`;
+        el.style.height = `${h}px`;
+
+        el.style.transform = Math.abs(r) < 0.05
+          ? `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`
+          : `translate3d(${x}px, ${y}px, 0) rotate(${r}deg)`;
+        el.style.zIndex = String(t > 0.6 ? b.z : a.z);
+        el.classList.toggle('is-settled', t > 0.85);
+      };
+
+      const alignPopover = () => {
+        if (isPhone()) { popover.style.left = ''; popover.style.right = '12px'; return; }
+        const r = mbBtn.getBoundingClientRect();
+        const popW = 288;
+        popover.style.left = `${Math.max(12, Math.min(window.innerWidth - popW - 12, r.left + r.width / 2 - popW / 2))}px`;
+        popover.style.right = 'auto';
+      };
+
+      const centerOf = (el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      };
+
+      const fireRing = (x, y) => {
+        ringEl.style.left = `${x}px`;
+        ringEl.style.top = `${y}px`;
+        ringEl.classList.remove('is-pop');
+        void ringEl.offsetWidth;
+        ringEl.classList.add('is-pop');
+      };
+
+      let lastClick1 = false;
+      let lastClick2 = false;
+      let manualOpen = false;
+
+      const render = () => {
+        if (isPhone()) return;
+        alignPopover();
+
+        const { settled, messy, W, H } = getLayouts();
+
+        if (reducedMotion) {
+          Object.keys(wins).forEach((k) => applyWin(wins[k], messy[k], settled[k], 1));
+          return;
+        }
+
+        const totalScrollable = Math.max(1, track.offsetHeight - window.innerHeight);
+        const p = clamp01(window.scrollY / totalScrollable);
+
+        const tileP = easeOutBack(range(p, 0.54, 0.86));
+        Object.keys(wins).forEach((k) => applyWin(wins[k], messy[k], settled[k], tileP));
+
+        const monP = easeInOut(range(p, 0.78, 1.0));
+        const monShiftY = lerp(0, -34, monP);
+        const innerScale = lerp(1, 0.825, monP);
+        const bezelScale = lerp(1, 0.86, monP);
+
+        canvas.style.transform = `translate3d(0, ${monShiftY}px, 0) scale(${innerScale})`;
+
+        heroBezel.style.transform = `translate3d(0, ${monShiftY}px, 0) scale(${bezelScale})`;
+        heroBezel.style.borderWidth = `${lerp(0, 15, monP)}px`;
+        heroBezel.style.borderRadius = `${lerp(0, 24, monP)}px`;
+        heroBezel.style.boxShadow = monP > 0.05 ? `0 38px 76px -24px rgba(15, 23, 42, ${lerp(0, 0.44, monP)})` : 'none';
+        heroStand.style.opacity = String(monP);
+        heroStand.style.top = `calc(100% + ${lerp(0, 15, monP)}px)`;
+        heroStand.style.transform = 'translateX(-50%)';
+
+        const hideHint = p > 0.06 || manualOpen;
+        scrollHint.classList.toggle('is-hidden', hideHint);
+        scrollScrim.classList.toggle('is-hidden', hideHint);
+
+        const popAutoOpen = p >= 0.23 && p < 0.55;
+        const popOpen = manualOpen || popAutoOpen;
+        popover.classList.toggle('is-open', popOpen);
+        mbBtn.classList.toggle('is-active', popOpen);
+        mbBtn.setAttribute('aria-expanded', String(popOpen));
+
+        const showCursor = !manualOpen && p >= 0.03 && p <= 0.64;
+        cursorEl.classList.toggle('is-visible', showCursor);
+
+        if (showCursor) {
+          const start = { x: W * 0.56, y: H * 0.56 };
+          const mb = centerOf(mbBtn);
+          const card = centerOf(popTarget);
+          let cx = start.x, cy = start.y;
+          if (p < 0.22) {
+            const t = easeInOut(range(p, 0.03, 0.21));
+            cx = lerp(start.x, mb.x, t); cy = lerp(start.y, mb.y, t);
+          } else if (p < 0.30) {
+            cx = mb.x; cy = mb.y;
+          } else if (p < 0.47) {
+            const t = easeInOut(range(p, 0.30, 0.46));
+            cx = lerp(mb.x, card.x, t); cy = lerp(mb.y, card.y, t);
+          } else {
+            cx = card.x; cy = card.y;
+          }
+          cursorEl.style.transform = `translate3d(${cx - 9}px, ${cy - 5}px, 0)`;
+
+          const click1 = p >= 0.22 && p < 0.28;
+          if (click1 && !lastClick1) fireRing(mb.x, mb.y);
+          lastClick1 = click1;
+
+          const click2 = p >= 0.47 && p < 0.54;
+          if (click2 && !lastClick2) fireRing(card.x, card.y);
+          lastClick2 = click2;
+
+          popTarget.classList.toggle('is-highlighted', p >= 0.42 && p < 0.55);
+          popTarget.classList.toggle('is-pressed', click2);
+        } else {
+          popTarget.classList.remove('is-highlighted', 'is-pressed');
+          lastClick1 = false;
+          lastClick2 = false;
+        }
+      };
+
+      const storyCards = Array.from(document.querySelectorAll('.story-card'));
+      const scenes = Array.from(document.querySelectorAll('.sm-scene'));
+      const dots = Array.from(document.querySelectorAll('.story-dot'));
+      const statusLabel = document.getElementById('smStatusLabel');
+
+      const stepLabels = {
+        ko: ['비율 유지', '화면 전환', '안정 상태', '실제 앱'],
+        en: ['Proportions', 'Display switch', 'Settled', 'Real app'],
+      };
+
+      const monitorCol = document.querySelector('.story-monitor-col');
+      const storyStepsEl = document.querySelector('.story-steps');
+      const alignMonitorToStep = (idx) => {
+        if (window.matchMedia('(max-width: 960px)').matches) {
+          monitorCol.style.transform = '';
+          return;
+        }
+        const card = storyCards[idx];
+        const cardMid = card.offsetTop + card.offsetHeight / 2;
+        const monH = monitorCol.offsetHeight;
+        const maxY = Math.max(0, storyStepsEl.offsetHeight - monH);
+        const targetY = Math.max(0, Math.min(maxY, cardMid - monH / 2));
+        monitorCol.style.transform = `translate3d(0, ${Math.round(targetY)}px, 0)`;
+      };
+
+      let activeStep = 0;
+      const setStep = (idx) => {
+        activeStep = idx;
+        storyCards.forEach((c, i) => c.classList.toggle('is-active', i === idx));
+        scenes.forEach((s, i) => s.classList.toggle('is-active', i === idx));
+        dots.forEach((d, i) => d.classList.toggle('is-active', i === idx));
+        statusLabel.textContent = stepLabels[root.dataset.lang][idx];
+        alignMonitorToStep(idx);
+      };
+
+      window.addEventListener('resize', () => alignMonitorToStep(activeStep));
+      requestAnimationFrame(() => alignMonitorToStep(0));
+
+      if ('IntersectionObserver' in window) {
+        const revealObs = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) entry.target.classList.add('is-in');
+          });
+        }, { threshold: 0.06 });
+        storyCards.forEach((c) => revealObs.observe(c));
+      } else {
+        storyCards.forEach((c) => c.classList.add('is-in'));
+      }
+
+      let lastScrollAt = 0;
+      storyCards.forEach((card) => {
+        const idx = Number(card.dataset.step);
+        card.addEventListener('click', () => {
+          card.classList.add('is-in');
+          setStep(idx);
+        });
+        card.addEventListener('mouseenter', () => {
+          if (performance.now() - lastScrollAt > 200 && card.classList.contains('is-in')) {
+            setStep(idx);
+          }
+        });
+      });
+
+      const storySection = document.getElementById('features');
+      const syncStoryOnScroll = () => {
+        lastScrollAt = performance.now();
+        const secRect = storySection.getBoundingClientRect();
+        if (secRect.top > window.innerHeight || secRect.bottom < 0) return;
+
+        storyCards.forEach((c) => c.classList.add('is-in'));
+
+        const focalY = window.innerHeight * 0.44;
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        storyCards.forEach((card, i) => {
+          const r = card.getBoundingClientRect();
+          const mid = r.top + r.height / 2;
+          const dist = Math.abs(mid - focalY);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestIdx = i;
+          }
+        });
+        if (bestIdx !== activeStep) setStep(bestIdx);
+      };
+
+      window.addEventListener('scroll', syncStoryOnScroll, { passive: true });
+
+      dots.forEach((dot) => {
+        dot.addEventListener('click', () => {
+          const idx = Number(dot.dataset.dot);
+          storyCards[idx].classList.add('is-in');
+          setStep(idx);
+        });
+      });
+
+      const scrollToMonitor = () => {
+        manualOpen = false;
+        window.scrollTo({ top: Math.max(0, track.offsetHeight - window.innerHeight), behavior: 'smooth' });
+      };
+
+      const scatterReplay = () => {
+        manualOpen = false;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      mbBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        manualOpen = !manualOpen;
+        render();
+      });
+
+      document.addEventListener('click', (e) => {
+        if (manualOpen && !popover.contains(e.target) && !mbBtn.contains(e.target)) {
+          manualOpen = false;
+          render();
+        }
+      });
+
+      popTarget.addEventListener('click', () => {
+        manualOpen = false;
+        if (!isPhone()) scrollToMonitor();
+      });
+
+      popMess.addEventListener('click', scatterReplay);
+      scrollHint.addEventListener('click', scrollToMonitor);
+      document.getElementById('replayHeroBtn').addEventListener('click', scatterReplay);
+
+      document.querySelectorAll('[data-install]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const v = btn.dataset.install;
+          document.querySelectorAll('[data-install]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          document.querySelectorAll('[data-install-pane]').forEach((p) => { p.hidden = p.dataset.installPane !== v; });
+        });
+      });
+
+      document.querySelectorAll('[data-copy]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const text = btn.dataset.copy;
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          const orig = btn.innerHTML;
+          btn.textContent = root.dataset.lang === 'ko' ? '복사됨' : 'Copied';
+          setTimeout(() => { btn.innerHTML = orig; }, 1300);
+        });
+      });
+
+      const langBtn = document.getElementById('langToggle');
+      langBtn.addEventListener('click', () => {
+        const next = root.dataset.lang === 'ko' ? 'en' : 'ko';
+        root.dataset.lang = next;
+        root.lang = next;
+        langBtn.textContent = next === 'ko' ? 'EN' : '한국어';
+        statusLabel.textContent = stepLabels[next][activeStep];
+        updateClock();
+      });
+
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      });
+
+      const updateClock = () => {
+        const el = document.getElementById('mbClock');
+        const locale = root.dataset.lang === 'ko' ? 'ko-KR' : 'en-US';
+        el.textContent = new Date().toLocaleString(locale, {
+          month: 'short', day: 'numeric', weekday: 'short',
+          hour: '2-digit', minute: '2-digit', hour12: false,
+        });
+      };
+      updateClock();
+
+      let ticking = false;
+      const schedule = () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(() => { render(); ticking = false; });
+        }
+      };
+
+      window.addEventListener('scroll', schedule, { passive: true });
+      window.addEventListener('resize', schedule);
+      render();
+    })();
+  </script>
+</body>
+</html>
