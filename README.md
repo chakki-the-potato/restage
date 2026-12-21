@@ -316,7 +316,8 @@ takes over `autoArrange`; settings without it come last.
 Full screen items are opened one at a time, in the order they are listed, so
 new Spaces line up in Mission Control in that order after the ones that
 already exist. After each one restage goes back to the desktop the run started
-on, where the next window is. A window of the layout that is already full screen
+on, where the next window is; a run started while looking at a full screen
+window uses the first desktop of that display instead. A window of the layout that is already full screen
 but out of order is taken out of full screen and added again, so it lands in its
 place; full screen windows that are not in the layout are left alone, and each
 display keeps its own order. A browser window is recognized by its tabs and the

@@ -14,6 +14,14 @@ public struct HomeSpace {
         return HomeSpace(spaces: spaces, fallback: spaces.isEmpty ? owner() : nil)
     }
 
+    public static func captureDesktops() -> HomeSpace {
+        var spaces: [String: Int] = [:]
+        for entry in SpaceInventory.displays() ?? [] where entry.current > 0 {
+            spaces[entry.display] = DesktopChoice.home(of: entry)
+        }
+        return HomeSpace(spaces: spaces, fallback: spaces.isEmpty ? owner() : nil)
+    }
+
     var isShown: Bool {
         (SpaceInventory.displays() ?? []).allSatisfy { entry in
             spaces[entry.display].map { $0 == entry.current } ?? true
