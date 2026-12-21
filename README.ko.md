@@ -30,7 +30,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.webp">
-  <img src="docs/images/demo-light.webp" width="760" alt="restage 시연: 메뉴바에서 dev를 클릭하면 흩어진 창 세 개가 3분할 배치로 정렬됩니다">
+  <img src="docs/images/demo-light.webp" width="760" alt="restage 시연: 빈 바탕화면에서 앱과 브라우저 탭을 실행해 배치하고, 흐트러진 창을 단축키 한 번으로 다시 정렬합니다">
 </picture>
 
 </div>

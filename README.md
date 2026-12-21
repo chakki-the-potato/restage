@@ -30,7 +30,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.webp">
-  <img src="docs/images/demo-light.webp" width="760" alt="restage demo: clicking dev in the menu bar snaps three scattered windows into a 3-pane layout">
+  <img src="docs/images/demo-light.webp" width="760" alt="restage demo: launches apps and browser tabs from an empty desktop, then re-aligns scattered windows in one shortcut">
 </picture>
 
 </div>
