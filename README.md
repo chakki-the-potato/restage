@@ -315,8 +315,12 @@ takes over `autoArrange`; settings without it come last.
 
 Full screen items are opened one at a time, in the order they are listed, so
 new Spaces line up in Mission Control in that order after the ones that
-already exist. Existing Spaces are never rearranged, and saving a workspace
-records full screen windows in their Mission Control order. macOS reshuffles
+already exist. After each one restage goes back to the desktop the run started
+on, where the next window is. A window of the layout that is already full screen
+but out of order is taken out of full screen and added again, so it lands in its
+place; full screen windows that are not in the layout are left alone, and each
+display keeps its own order. Saving a workspace records full screen windows in
+their Mission Control order. macOS reshuffles
 Spaces by use when "Automatically rearrange Spaces based on most recent use"
 is on; turn it off to keep the order.
 

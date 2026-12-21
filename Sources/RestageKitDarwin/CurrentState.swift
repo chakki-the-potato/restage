@@ -66,7 +66,7 @@ public enum CurrentState {
             .map(\.frame)
     }
 
-    private static func entries(pid: Int32) -> [(number: Int, frame: CGRect)] {
+    static func entries(pid: Int32) -> [(number: Int, frame: CGRect)] {
         let list = CGWindowListCopyWindowInfo(
             [.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
         return list.compactMap { window in
