@@ -24,7 +24,7 @@ public struct WorkspaceRunner {
     ) async -> [ItemOutcome] {
         var outcomes: [ItemOutcome] = []
         let total = resolved.screens.reduce(0) { $0 + $1.items.count } + resolved.skipped.count
-        let home = HomeSpace.capture()
+        let home = HomeSpace.captureDesktops()
         let memory = PlacedWindowMemory(
             store: stateStore, setting: resolved.workspace, configuration: resolved.configuration)
         let browsers = BrowserRunSession(resolved: resolved)
