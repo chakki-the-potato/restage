@@ -1690,10 +1690,9 @@
       padding: 18px 18px 10px;
       font-family: var(--mono);
       font-size: 13.5px;
-      overflow-x: auto;
     }
 
-    .cmd-line { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; }
+    .cmd-line { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; min-width: 0; overflow-x: auto; }
     .cmd-prompt { color: #60a5fa; font-weight: 600; user-select: none; }
     .cmd-box code { white-space: nowrap; }
 
@@ -1915,6 +1914,21 @@
       .desktop-canvas.is-scattered .mac-win:nth-child(even) { transform: translate(12px, -6px) rotate(2.8deg) !important; }
       .scroll-hint, .scroll-scrim, .demo-cursor, .cursor-ring { display: none !important; }
       .install-section { padding: 56px 18px 64px; }
+      .install-tabs { align-self: stretch; }
+      .install-tab { flex: 1; justify-content: center; padding-inline: 6px; }
+      .pv-card { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+      .pv-scene { padding-inline: 6px; }
+      .pv-check-row { white-space: nowrap; }
+      .pv-tab { padding-inline: 5px; }
+      .sm-flow { gap: 6px; }
+      .sm-flow .chip-box { padding: 10px 7px; gap: 5px; }
+      .sm-flow .cfg-glyph { gap: 3px; height: 26px; }
+      .sm-flow .g-laptop { width: 18px; height: 14px; }
+      .sm-flow .g-wide { width: 28px; height: 20px; }
+      .sm-flow .g-tall { width: 13px; height: 25px; }
+      .sm-flow .origin-icon { width: 12px; height: 12px; }
+      .sm-flow .chip-arrow { width: 14px; height: 14px; }
+      .sm-flow .chip-label { font-size: 12px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -2977,14 +2991,24 @@
       let lastClick2 = false;
       let manualOpen = false;
 
+      const setPopover = (open) => {
+        popover.classList.toggle('is-open', open);
+        mbBtn.classList.toggle('is-active', open);
+        mbBtn.setAttribute('aria-expanded', String(open));
+      };
+
       const render = () => {
-        if (isPhone()) return;
         alignPopover();
+        if (isPhone()) {
+          setPopover(manualOpen);
+          return;
+        }
 
         const { settled, messy, W, H } = getLayouts();
 
         if (reducedMotion) {
           Object.keys(wins).forEach((k) => applyWin(wins[k], messy[k], settled[k], 1));
+          setPopover(manualOpen);
           return;
         }
 
@@ -3015,10 +3039,7 @@
         scrollScrim.classList.toggle('is-hidden', hideHint);
 
         const popAutoOpen = p >= 0.23 && p < 0.55;
-        const popOpen = manualOpen || popAutoOpen;
-        popover.classList.toggle('is-open', popOpen);
-        mbBtn.classList.toggle('is-active', popOpen);
-        mbBtn.setAttribute('aria-expanded', String(popOpen));
+        setPopover(manualOpen || popAutoOpen);
 
         const showCursor = !manualOpen && p >= 0.03 && p <= 0.64;
         cursorEl.classList.toggle('is-visible', showCursor);
@@ -3164,6 +3185,8 @@
       const scatterReplay = () => {
         manualOpen = false;
         if (isPhone()) {
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
           clearTimeout(phoneScatterTimer);
           canvas.classList.add('is-scattered');
           phoneScatterTimer = setTimeout(() => canvas.classList.remove('is-scattered'), phoneScatterMs);
@@ -3187,7 +3210,18 @@
 
       popTarget.addEventListener('click', () => {
         manualOpen = false;
-        if (!isPhone()) scrollToMonitor();
+        if (isPhone()) {
+          render();
+          canvas.classList.remove('is-scattered');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        scrollToMonitor();
+      });
+
+      popover.querySelector('.pop-link').addEventListener('click', () => {
+        manualOpen = false;
+        render();
       });
 
       popMess.addEventListener('click', scatterReplay);
