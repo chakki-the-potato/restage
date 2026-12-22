@@ -1,20 +1,22 @@
 <!doctype html>
-<html lang="ko" data-theme="light" data-lang="ko">
+<html lang="en" data-theme="light" data-lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>restage — 어질러진 화면을 한 번에</title>
-  <meta name="description" content="미리 저장한 앱과 창 배치를 한 번에 되돌리는 macOS 도구." />
+  <title>restage — Every window back in one click</title>
+  <meta name="description" content="Restore your declared macOS apps, window layouts, and browser tabs in one step." />
   <link rel="canonical" href="https://restage.chanhee.dev/" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://restage.chanhee.dev/" />
-  <meta property="og:title" content="restage — 어질러진 화면을 한 번에" />
-  <meta property="og:description" content="미리 저장한 앱과 창 배치를 한 번에 되돌리는 macOS 도구." />
-  <meta property="og:image" content="https://restage.chanhee.dev/assets/512.png" />
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="restage — 어질러진 화면을 한 번에" />
-  <meta name="twitter:description" content="미리 저장한 앱과 창 배치를 한 번에 되돌리는 macOS 도구." />
-  <meta name="twitter:image" content="https://restage.chanhee.dev/assets/512.png" />
+  <meta property="og:title" content="restage — Every window back in one click" />
+  <meta property="og:description" content="Restore your declared macOS apps, window layouts, and browser tabs in one step." />
+  <meta property="og:image" content="https://restage.chanhee.dev/assets/og-social-dark.png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="restage — Every window back in one click" />
+  <meta name="twitter:description" content="Restore your declared macOS apps, window layouts, and browser tabs in one step." />
+  <meta name="twitter:image" content="https://restage.chanhee.dev/assets/og-social-dark.png" />
   <link rel="icon" type="image/png" href="assets/256.png" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1963,7 +1965,7 @@
         </svg>
         <span>restage</span>
       </button>
-      <button type="button" class="mb-util-btn" id="langToggle" aria-label="Switch language">EN</button>
+      <button type="button" class="mb-util-btn" id="langToggle" aria-label="Switch language">한국어</button>
       <button type="button" class="mb-util-btn" id="themeToggle" aria-label="Toggle theme">
         <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"/></svg>
@@ -3296,7 +3298,7 @@
       const langBtn = document.getElementById('langToggle');
       const langKey = 'restage-lang';
       const pageTitles = {
-        ko: document.title,
+        ko: 'restage — 어질러진 화면을 한 번에',
         en: 'restage — Every window back in one click',
       };
       const applyLang = (lang) => {
@@ -3310,9 +3312,9 @@
       };
       const readSavedLang = () => {
         try {
-          return localStorage.getItem(langKey) === 'en' ? 'en' : 'ko';
+          return localStorage.getItem(langKey) === 'ko' ? 'ko' : 'en';
         } catch {
-          return 'ko';
+          return 'en';
         }
       };
       langBtn.addEventListener('click', () => {
