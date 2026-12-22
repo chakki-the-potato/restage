@@ -284,6 +284,15 @@ new window never appeared" five seconds later.
 apps and a full Spotlight query 388 — the difference is helper apps living
 inside other apps, which nobody calls by name.
 
+**App names depend on how restage was started.** `FileManager.displayName` uses
+the languages of the running bundle. Started through a symlink such as
+`~/.local/bin/restage`, the process has no bundle, so it sees "TextEdit" while
+the menu bar app on a Korean Mac sees the Korean name. A layout saved in the app
+then failed to open from the terminal. The command now restarts itself from the
+real path inside the app, so both see the same names. Plain `restage` with no
+arguments is left alone, because from the real path it would start the menu bar
+app.
+
 ## Code signing
 
 **Adhoc signatures break the Accessibility approval on every rebuild.** macOS
