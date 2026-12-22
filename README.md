@@ -38,38 +38,28 @@
 ---
 
 Every time you sit down to work you open the same apps and drag the same windows
-into the same corners. Write it down once instead.
+into the same corners. Save it once instead.
 
-```yaml
-format: 2
-workspace: dev
-hotkey: "ctrl+alt+cmd+1"
-versions:
-  - configuration: L
-    editedAt: 2026-12-20T09:00:00Z
-    screens:
-      - kind: L
-        area: [1512, 982]
-        center: [756, 491]
-        items:
-          - {type: app, app: cursor, cell: left-half}
-          - {type: app, app: iterm,  cell: right-half}
-```
+1. **Arrange** your windows the way you like.
+2. **Save** them with **New from Current Layout** in the menu bar.
+3. **Restore** them any time with a click on the card, a global shortcut, or
+   `restage open dev` in the terminal.
 
-```console
-$ restage open dev
-```
+Apps launch, windows land where you saved them, and browser tabs open.
 
-Apps launch, windows land where you declared, and browser tabs open. Trigger it
-from the terminal, a global shortcut, or a click in the menu bar.
+Save once with your monitors and laptop screen all on, and a layout is ready for
+whichever screens remain when you unplug one. Free and open source.
+
+Prefer a file? Every layout is plain YAML you can edit by hand. See
+[Reference](#reference).
 
 ---
 
 ## Three promises
 
-- **No fragile coordinates.** Positions are named slots like `left-half`, resolved
-  against whatever display you have connected at run time. Swap monitors and the
-  file still holds.
+- **No window positions in pixels.** A window is saved as a named slot like
+  `left-half` or as a share of the screen, then resolved against whatever display
+  you have connected at run time. Swap monitors and the file still holds.
 - **Idempotent by default.** Run a workspace twice and nothing moves the second
   time.
 - **Hands off everything else.** Apps not listed in your file are never hidden or
