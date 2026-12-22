@@ -1,5 +1,5 @@
 cask "restage" do
-  version "0.1.7"
+  version "0.1.8"
   sha256 :no_check
 
   url "https://github.com/chakki-the-potato/restage/releases/download/v#{version}/restage-#{version}.dmg",
