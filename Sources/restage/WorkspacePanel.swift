@@ -184,6 +184,7 @@ struct WorkspacePanel: View {
                 }
             },
             onUpdate: {
+                store.runs.dismissMessage(for: item.name)
                 act {
                     NewWorkspaceDialog.update(name: item.name) { store.runs.isBusy(item.name) }
                     return nil
