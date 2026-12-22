@@ -245,7 +245,7 @@
 "new.contents_title" = "'%@'에 담을 내용";
 "new.save_failed" = "저장하지 못했습니다";
 "new.note.by_order_windows" = "창 %1$d개는 제목이 같아 순서대로 자리를 잡습니다 (%2$@).";
-"new.note.browser_no_urls" = "%@는 시작 페이지뿐입니다. 주소 수를 눌러 넣으세요.";
+"new.note.browser_no_urls" = "%@는 시작 페이지뿐입니다. 저장한 뒤 편집에서 주소를 추가하세요.";
 "new.note.tabs_unreadable" = "%@의 탭은 읽지 못해 창 위치만 담았습니다.";
 "new.read_layout" = "현재 창 배치를 읽었습니다.";
 "new.on_other_space" = "이 중 %d개는 다른 데스크탑에 있습니다. 앱이 꺼진 상태에서 실행하면 정상 배치되고, 이미 떠 있으면 실패합니다.";

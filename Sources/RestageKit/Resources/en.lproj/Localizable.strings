@@ -245,7 +245,7 @@
 "new.contents_title" = "What '%@' will hold";
 "new.save_failed" = "Couldn't save";
 "new.note.by_order_windows" = "%1$d windows share a title and take their positions in order (%2$@).";
-"new.note.browser_no_urls" = "%@ has only its start page open. Click the address count to add some.";
+"new.note.browser_no_urls" = "%@ has only its start page open. Save first, then add addresses in Edit.";
 "new.note.tabs_unreadable" = "%@'s tabs couldn't be read, so only the window position was saved.";
 "new.read_layout" = "Read the current window layout.";
 "new.on_other_space" = "%d of these are on another desktop. They are placed correctly if the app starts fresh, and fail if it's already running.";
