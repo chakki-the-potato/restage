@@ -92,6 +92,20 @@ on the current Space that is neither on screen nor listed by accessibility.
 Minimized windows and windows of a hidden app are off screen too, but
 accessibility still lists them, so they stay.
 
+**Stage Manager makes `CGWindowList` report the thumbnail.** A window put aside
+in the strip has the bounds of its thumbnail there, while accessibility still
+gives the real frame. Measured on the same windows:
+
+```
+Rex             CGWindowList  161x149   accessibility  1728x1025
+Docker Desktop  CGWindowList   93x163   accessibility   940x1024
+```
+
+Saving with Stage Manager on recorded Rex at thumbnail size and dropped Docker,
+which fell under the 100 pt minimum. A capture now uses the accessibility frame
+when there is one and falls back to `CGWindowList` for windows accessibility
+does not list, such as those on another Space.
+
 **Failing fast is most of the speed.** Before the Space read went in, the
 three cases were told apart with `CGWindowList` alone: on screen but invisible
 to AX meant the window was here and the app needed activating (Safari), nothing

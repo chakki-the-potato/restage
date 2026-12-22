@@ -51,10 +51,11 @@ public enum WindowSnapshot {
             guard let pid = window[kCGWindowOwnerPID as String] as? Int32,
                   let app = apps[pid],
                   window[kCGWindowLayer as String] as? Int == 0,
-                  let frame = rect(from: window),
-                  frame.width >= minimumSide, frame.height >= minimumSide else { return nil }
+                  let drawnFrame = rect(from: window) else { return nil }
 
             let id = window[kCGWindowNumber as String] as? Int ?? -1
+            let frame = ax.frames[id] ?? drawnFrame
+            guard frame.width >= minimumSide, frame.height >= minimumSide else { return nil }
             let isMinimized = ax.minimized.contains(id)
             let isHidden = app.isHidden
             let isTucked = isMinimized || (isHidden && ax.listed.contains(id))
