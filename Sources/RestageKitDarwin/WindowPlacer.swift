@@ -53,6 +53,7 @@ public enum WindowPlacer {
     }
 
     private static func apply(_ target: CGRect, to window: AXWindow) {
+        window.setSize(target.size)
         window.setPosition(target.origin)
         window.setSize(target.size)
         window.setPosition(target.origin)

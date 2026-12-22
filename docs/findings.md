@@ -5,11 +5,15 @@ recoverable by reading the code, so it is written down here.
 
 ## Window placement
 
-**Placement is applied position → size → position.** Applying size first clamps
-the window to the display it is still on. The first position moves it onto the
-target screen, size is applied, and the second position corrects the drift that
-applying size caused. On a single display this is equivalent to a two-step
-apply.
+**Placement is applied size → position → size → position.** One size is not
+enough, because it can be clamped to the display the window is still on. The
+first position moves the window onto the target screen, size is applied again,
+and the last position corrects the drift that applying size caused.
+
+The leading size is there for tall windows headed for a low cell. A 1350-high
+TextEdit window moved to the bottom half of a 1440-high display hung off the
+screen, and asking for 675 then gave 734, which looked like a minimum height.
+Shrinking it before the move gave 675.
 
 **Xcode enforces a minimum width without exposing it.** Reading `AXMinSize`
 returns -25205 (attribute unsupported), yet the width never goes below 940. The
