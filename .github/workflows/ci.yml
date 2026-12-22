@@ -29,6 +29,8 @@ jobs:
           test -d "$RUNNER_TEMP/unzip/restage.app/Contents/Resources/restage_RestageKit.bundle/ko.lproj"
           test -f "$RUNNER_TEMP/unzip/restage.app/Contents/Resources/ko.lproj/InfoPlist.strings"
           codesign --verify --strict "$RUNNER_TEMP/unzip/restage.app"
+          codesign -d --entitlements - --xml "$RUNNER_TEMP/unzip/restage.app" 2>/dev/null \
+            | grep -q com.apple.security.automation.apple-events
 
       - name: Run through a symlink
         run: |

@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP="${1:-$ROOT/build/restage.app}"
 BUNDLE_ID="com.chakki.restage"
+ENTITLEMENTS="$ROOT/scripts/restage.entitlements"
 VERSION="${RESTAGE_VERSION:-}"
 if [ -z "$VERSION" ]; then
   VERSION="$(git -C "$ROOT" describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || true)"
@@ -85,12 +86,13 @@ fi
 
 if [ -n "$IDENTITY" ]; then
   codesign --force --sign "$IDENTITY" --identifier "$BUNDLE_ID" \
-    ${RESTAGE_SIGN_OPTIONS:-} "$APP"
+    --entitlements "$ENTITLEMENTS" ${RESTAGE_SIGN_OPTIONS:-} "$APP"
 else
   echo "Warning: no code signing certificate found, signing adhoc."
   echo "         The Accessibility approval drops on every rebuild."
   echo "         Signing into Xcode with an Apple account gives you a free certificate."
-  codesign --force --sign - --identifier "$BUNDLE_ID" "$APP"
+  codesign --force --sign - --identifier "$BUNDLE_ID" \
+    --entitlements "$ENTITLEMENTS" "$APP"
 fi
 
 echo "Built: $APP"
