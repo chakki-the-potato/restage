@@ -2,6 +2,8 @@ import Foundation
 import RestageKit
 import RestageKitDarwin
 
+if CommandLine.arguments.count > 1 { BundledRelaunch.runIfLinked() }
+
 let usage = L10n.string("cli.usage")
 
 AppKitBootstrap.ensureGUIApplication()
