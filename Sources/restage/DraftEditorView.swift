@@ -39,6 +39,8 @@ final class DraftEditor: ObservableObject {
 
     var keptCount: Int { total - excluded.count + added.count }
 
+    var canSave: Bool { result.itemCount > 0 }
+
     func toggle(_ index: Int) {
         if excluded.contains(index) {
             excluded.remove(index)
@@ -105,6 +107,7 @@ final class DraftEditor: ObservableObject {
 struct DraftEditorView: View {
     let rows: [Row]
     @ObservedObject var editor: DraftEditor
+    var onCanSaveChange: (Bool) -> Void = { _ in }
 
     enum AddMode: Hashable {
         case app
@@ -165,9 +168,15 @@ struct DraftEditorView: View {
                 .padding(.vertical, 4)
             }
             Divider()
+            if !editor.canSave {
+                NothingSelectedNote()
+                    .padding(.horizontal, 10)
+                    .padding(.top, 6)
+            }
             addSection
         }
         .frame(width: 460, height: 340)
+        .onChange(of: editor.canSave) { onCanSaveChange($0) }
     }
 
     private var header: some View {

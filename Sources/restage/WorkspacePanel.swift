@@ -184,6 +184,7 @@ struct WorkspacePanel: View {
                 }
             },
             onUpdate: {
+                store.runs.dismissMessage(for: item.name)
                 act {
                     NewWorkspaceDialog.update(name: item.name) { store.runs.isBusy(item.name) }
                     return nil
@@ -340,10 +341,7 @@ struct WorkspacePanel: View {
 
     private func openAccessibilitySettings() {
         act {
-            _ = AccessibilityPermission.requestIfNeeded()
-            if let url = URL(string: AccessibilityPermission.settingsDeepLink) {
-                NSWorkspace.shared.open(url)
-            }
+            PermissionDialog.openSettings()
             return nil
         }
     }

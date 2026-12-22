@@ -7,8 +7,7 @@ import SwiftUI
 enum CloseWindowsDialog {
     static func run() async {
         guard AccessibilityPermission.isTrusted() else {
-            Prompt.message(
-                L10n.string("panel.permission.title"), AccessibilityPermission.onboardingMessage)
+            PermissionDialog.run()
             return
         }
 

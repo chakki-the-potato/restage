@@ -16,14 +16,16 @@ enum SaveChecklistDialog {
         _ captured: WorkspaceDraft, rows: [ChecklistRow], title: String, notes: [String]
     ) -> Outcome {
         let model = SaveChecklistModel(captured: captured, rows: rows)
-        let hosting = NSHostingView(rootView: SaveChecklistView(model: model))
+        let gate = SaveGate(isOpen: model.canSave)
+        let hosting = NSHostingView(
+            rootView: SaveChecklistView(model: model, onCanSaveChange: { gate.isOpen = $0 }))
         hosting.frame = NSRect(x: 0, y: 0, width: 460, height: 340)
 
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = ([L10n.string("checklist.pick_windows"), L10n.string("draft.stale_note")]
             + notes).joined(separator: "\n")
-        let saveButton: NSButton = alert.addButton(withTitle: L10n.string("common.save"))
+        gate.button = alert.addButton(withTitle: L10n.string("common.save"))
         alert.addButton(withTitle: L10n.string("draft.reload"))
         alert.addButton(withTitle: L10n.string("common.cancel"))
         alert.accessoryView = hosting
@@ -31,7 +33,7 @@ enum SaveChecklistDialog {
         let monitor = DisplayChangeMonitor(
             onChange: {
                 model.isWaitingForDisplays = true
-                saveButton.isEnabled = false
+                gate.isOpen = false
             },
             onSettle: {
                 guard DisplayCatalog.current()?.configuration == captured.configuration else {
@@ -40,7 +42,7 @@ enum SaveChecklistDialog {
                     return
                 }
                 model.isWaitingForDisplays = false
-                saveButton.isEnabled = true
+                gate.isOpen = model.canSave
             })
         monitor.start()
         let response: NSApplication.ModalResponse = alert.runModal()

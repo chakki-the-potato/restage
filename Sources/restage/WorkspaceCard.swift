@@ -6,7 +6,7 @@ struct WorkspaceCard: View {
     let isRunning: Bool
     let isBusy: Bool
     let progress: RunProgress?
-    let message: String?
+    let message: RunMessage?
     let list: RunList?
 
     let onRun: () -> Void
@@ -59,7 +59,12 @@ struct WorkspaceCard: View {
                 noteRow(warning)
             }
             if let message {
-                noteRow(message, onRetry: onRun, onDismiss: onDismissMessage)
+                noteRow(
+                    message.text,
+                    actionTitle: L10n.string(
+                        message.offersSave ? "run.no_version.save" : "panel.retry"),
+                    onAction: message.offersSave ? onUpdate : onRun,
+                    onDismiss: onDismissMessage)
             }
             if let list {
                 RunListView(list: list, isBusy: isBusy, onRetry: onRun, onAccept: onAccept)
@@ -235,7 +240,8 @@ struct WorkspaceCard: View {
     }
 
     private func noteRow(
-        _ text: String, onRetry: (() -> Void)? = nil, onDismiss: (() -> Void)? = nil
+        _ text: String, actionTitle: String = "", onAction: (() -> Void)? = nil,
+        onDismiss: (() -> Void)? = nil
     ) -> some View {
         HStack(alignment: .top, spacing: 6) {
             Image(systemName: "exclamationmark.circle.fill")
@@ -246,9 +252,9 @@ struct WorkspaceCard: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            if let onRetry {
-                Button(action: onRetry) {
-                    Text(L10n.string("panel.retry"))
+            if let onAction {
+                Button(action: onAction) {
+                    Text(actionTitle)
                         .font(.system(size: 11))
                         .foregroundStyle(Color.accentColor)
                         .contentShape(Rectangle())

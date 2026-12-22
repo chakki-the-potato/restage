@@ -245,7 +245,7 @@
 "new.contents_title" = "What '%@' will hold";
 "new.save_failed" = "Couldn't save";
 "new.note.by_order_windows" = "%1$d windows share a title and take their positions in order (%2$@).";
-"new.note.browser_no_urls" = "%@ has only its start page open. Click the address count to add some.";
+"new.note.browser_no_urls" = "%@ has only its start page open. Save first, then add addresses in Edit.";
 "new.note.tabs_unreadable" = "%@'s tabs couldn't be read, so only the window position was saved.";
 "new.read_layout" = "Read the current window layout.";
 "new.on_other_space" = "%d of these are on another desktop. They are placed correctly if the app starts fresh, and fail if it's already running.";
@@ -315,6 +315,8 @@
 "draft.reveal_help" = "Click to bring this window to the front";
 
 "permission.onboarding" = "restage needs Accessibility permission.\n\nOpen System Settings > Privacy & Security > Accessibility, add the app that runs this (Terminal, iTerm, or restage), and turn it on.\n\n%@";
+"permission.dialog.body" = "Open System Settings > Privacy & Security > Accessibility and turn on restage. Then try again.";
+"permission.dialog.open_settings" = "Open System Settings";
 "screen_lock.message" = "The screen is locked.\n\nWhile it is locked the accessibility API can't list windows, so every item is recorded as a failure. Unlock the screen and run it again.";
 "error.applescript.permission_denied" = "restage isn't allowed to automate %1$@. Open System Settings > Privacy & Security > Automation and let restage control %1$@";
 

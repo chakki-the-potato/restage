@@ -37,7 +37,7 @@ func renderPanelForReview() throws {
 
     func card(
         _ value: PanelStore.Item, running: Bool = false, progress: RunProgress? = nil,
-        message: String? = nil
+        message: RunMessage? = nil
     ) -> some View {
         WorkspaceCard(
             item: value, isRunning: running, isBusy: false, progress: progress, message: message,
@@ -56,7 +56,12 @@ func renderPanelForReview() throws {
             dev, running: true,
             progress: RunProgress(
                 phase: .launching, app: AppID("Notion"), completed: 1, total: 2))
-        card(research, message: L10n.string("error.engine.no_windows_open"))
+        card(research, message: RunMessage(text: L10n.string("error.engine.no_windows_open")))
+        card(
+            design,
+            message: RunMessage(
+                text: L10n.string("run.no_version.title") + "\n" + L10n.string("run.no_version.body"),
+                offersSave: true))
         HStack {
             Spacer()
             LanguagePill(setting: LanguageSetting())

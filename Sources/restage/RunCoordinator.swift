@@ -13,7 +13,7 @@ final class RunCoordinator: ObservableObject {
 
     @Published private(set) var board = RunBoard()
     @Published private(set) var progress: RunProgress?
-    @Published private(set) var messages: [String: String] = [:]
+    @Published private(set) var messages: [String: RunMessage] = [:]
     @Published private(set) var arrangingName: String?
 
     var onSettingsChanged: (() -> Void)?
@@ -111,7 +111,7 @@ final class RunCoordinator: ObservableObject {
         switch RunPreparation.prepare(name) {
         case .blocked(let reason), .unreadable(let reason):
             board.abandon(id: id)
-            messages[name] = reason
+            messages[name] = RunMessage(text: reason)
         case .locked:
             board.abandon(id: id)
             announce(RunPreparation.lockedMessage, body: "", for: name, offersSave: false)
@@ -156,7 +156,8 @@ final class RunCoordinator: ObservableObject {
 
     private func announce(_ title: String, body: String, for name: String, offersSave: Bool) {
         guard source == .hotkey, Notifier.isAvailable else {
-            messages[name] = body.isEmpty ? title : title + "\n" + body
+            messages[name] = RunMessage(
+                text: body.isEmpty ? title : title + "\n" + body, offersSave: offersSave)
             return
         }
         let action: Notifier.Action? = offersSave
