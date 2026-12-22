@@ -929,6 +929,27 @@
       100% { opacity: 0; transform: translate(-50%, -50%) scale(1.7); }
     }
 
+    .recording-section {
+      position: relative;
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--line);
+      padding: 84px 28px;
+    }
+
+    .recording-section .band-head { margin-bottom: 32px; }
+
+    .recording-section .cap-code { white-space: nowrap; }
+
+    .recording-video {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1728 / 1084;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #14161c;
+    }
+
     .story-section {
       position: relative;
       background: var(--bg-page);
@@ -1889,6 +1910,7 @@
     }
 
     @media (max-width: 960px) {
+      .recording-section { padding: 48px 18px; }
       .story-section { padding: 48px 18px 64px; }
       .band-head.story-head { margin-bottom: 0; }
       .story-layout {
@@ -2342,6 +2364,22 @@
             </div>
           </article>
         </div>
+      </div>
+    </section>
+
+    <section class="recording-section" id="recording">
+      <div class="band-inner">
+        <div class="band-head">
+          <h2>
+            <span data-l="ko">실제 화면으로 보세요</span>
+            <span data-l="en">See it on a real Mac</span>
+          </h2>
+          <p>
+            <span data-l="ko">애니메이션이 아니라 진짜 macOS 화면을 녹화했습니다. 흩어진 창 세 개가 <code class="cap-code">restage open dev</code> 한 번에 제자리로 돌아갑니다.</span>
+            <span data-l="en">This is a screen recording, not an animation. One <code class="cap-code">restage open dev</code> puts three scattered windows back in place.</span>
+          </p>
+        </div>
+        <video class="recording-video" id="recordingVideo" src="assets/restage-recording.mp4" poster="assets/restage-recording.jpg" width="1728" height="1084" autoplay muted loop playsinline controls preload="metadata" aria-label="Screen recording: restage moves three scattered windows into place"></video>
       </div>
     </section>
 
@@ -2904,6 +2942,11 @@
 
       const isPhone = () => window.matchMedia('(max-width: 720px)').matches;
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reducedMotion) {
+        const recordingVideo = document.getElementById('recordingVideo');
+        recordingVideo.autoplay = false;
+        recordingVideo.pause();
+      }
 
       const clamp01 = (v) => Math.max(0, Math.min(1, v));
       const lerp = (a, b, t) => a + (b - a) * t;
