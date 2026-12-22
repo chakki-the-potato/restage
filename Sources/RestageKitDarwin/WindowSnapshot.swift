@@ -75,6 +75,9 @@ public enum WindowSnapshot {
                 && bounds.contains(where: { $0.intersects(frame) })
                 && map.holdsAllOf(spaces, window: id)
             guard isPlaceable || isTucked else { return nil }
+            guard !isUndrawn(
+                isOnCurrentSpace: map.isCurrent(spaces), isOnScreen: visible.contains(id),
+                isListed: ax.listed.contains(id)) else { return nil }
 
             return (CapturedWindow(
                 appName: app.name,
@@ -104,6 +107,12 @@ public enum WindowSnapshot {
             return lhs.window.appName < rhs.window.appName
         }
         .map(\.window)
+    }
+
+    nonisolated static func isUndrawn(
+        isOnCurrentSpace: Bool, isOnScreen: Bool, isListed: Bool
+    ) -> Bool {
+        isOnCurrentSpace && !isOnScreen && !isListed
     }
 
     private struct AppInfo {

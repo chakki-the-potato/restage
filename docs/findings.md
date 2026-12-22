@@ -84,6 +84,14 @@ makes them appear. `CGSCopySpacesForWindows` answers the question directly, so
 that is what decides now: no Space or off every display means it is not a window
 to place, the current Space means here, anything else means another Space.
 
+**A window can belong to the current Space and still not be drawn.** Claude kept
+two untitled 900x700 windows on the Space in view. `CGWindowList` had them off
+screen and `kAXWindows` did not list them, so nobody could see them, yet saving a
+layout took both and opening it failed on both. A capture now leaves out a window
+on the current Space that is neither on screen nor listed by accessibility.
+Minimized windows and windows of a hidden app are off screen too, but
+accessibility still lists them, so they stay.
+
 **Failing fast is most of the speed.** Before the Space read went in, the
 three cases were told apart with `CGWindowList` alone: on screen but invisible
 to AX meant the window was here and the app needed activating (Safari), nothing
