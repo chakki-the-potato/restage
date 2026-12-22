@@ -6,6 +6,8 @@ class Restage < Formula
   license "MIT"
   head "https://github.com/chakki-the-potato/restage.git", branch: "main"
 
+  env :std
+
   depends_on macos: :ventura
   depends_on xcode: :build
 
