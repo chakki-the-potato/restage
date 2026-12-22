@@ -709,8 +709,8 @@
       font-weight: 700;
     }
     .preview-win-body img { width: auto; height: auto; max-width: 88%; max-height: calc(100% - 62px); object-fit: contain; border-radius: 10px; box-shadow: 0 14px 28px -14px rgba(15, 23, 42, 0.3); display: block; }
-    html[data-theme="dark"] .shot-panel-light { display: none !important; }
-    html[data-theme="light"] .shot-panel-dark { display: none !important; }
+    html[data-theme="dark"] .shot-light { display: none !important; }
+    html[data-theme="light"] .shot-dark { display: none !important; }
     .preview-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
     .preview-foot span { font-size: 10.5px; font-weight: 600; color: var(--ink-secondary); background: var(--bg-elevated); border: 1px solid var(--line); border-radius: 5px; padding: 2px 7px; }
 
@@ -2123,8 +2123,8 @@
                   </div>
                   <div class="pv-scene" aria-hidden="true">
                     <div class="pv-check-row">
-                      <span class="pv-pill-muted">2회 실행</span>
-                      <span class="pv-pill-ok">✓ 0개 이동</span>
+                      <span class="pv-pill-muted" data-l="ko">2회 실행</span><span class="pv-pill-muted" data-l="en">2 runs</span>
+                      <span class="pv-pill-ok" data-l="ko">✓ 0개 이동</span><span class="pv-pill-ok" data-l="en">✓ 0 moved</span>
                     </div>
                   </div>
                 </div>
@@ -2135,9 +2135,9 @@
                   </div>
                   <div class="pv-scene" aria-hidden="true">
                     <div class="pv-tabs">
-                      <span class="pv-tab on">문서</span>
-                      <span class="pv-tab on">메일</span>
-                      <span class="pv-tab keep">열린 탭</span>
+                      <span class="pv-tab on" data-l="ko">문서</span><span class="pv-tab on" data-l="en">Docs</span>
+                      <span class="pv-tab on" data-l="ko">메일</span><span class="pv-tab on" data-l="en">Mail</span>
+                      <span class="pv-tab keep" data-l="ko">열린 탭</span><span class="pv-tab keep" data-l="en">Open tab</span>
                     </div>
                   </div>
                 </div>
@@ -2251,10 +2251,10 @@
                 </span>
                 <span>16:59</span>
               </div>
-              <img data-l="ko" loading="lazy" class="shot-panel-light" src="assets/panel-light-ko.png" alt="라이트 모드의 restage 메뉴바 패널" />
-              <img data-l="en" loading="lazy" class="shot-panel-light" src="assets/panel-light.png" alt="restage menubar panel in light mode" />
-              <img data-l="ko" loading="lazy" class="shot-panel-dark" src="assets/panel-dark-ko.png" alt="다크 모드의 restage 메뉴바 패널" />
-              <img data-l="en" loading="lazy" class="shot-panel-dark" src="assets/panel-dark.png" alt="restage menubar panel in dark mode" />
+              <img data-l="ko" loading="lazy" class="shot-light" src="assets/panel-light-ko.png" alt="라이트 모드의 restage 메뉴바 패널" />
+              <img data-l="en" loading="lazy" class="shot-light" src="assets/panel-light.png" alt="restage menubar panel in light mode" />
+              <img data-l="ko" loading="lazy" class="shot-dark" src="assets/panel-dark-ko.png" alt="다크 모드의 restage 메뉴바 패널" />
+              <img data-l="en" loading="lazy" class="shot-dark" src="assets/panel-dark.png" alt="restage menubar panel in dark mode" />
               <div class="preview-foot">
                 <span><span data-l="ko">라이트·다크</span><span data-l="en">Light/Dark</span></span>
                 <span>한국어 / EN</span>
@@ -2433,8 +2433,8 @@
                 <div class="sm-scene" data-scene="2">
                   <div class="settled-demo">
                     <div class="settled-panes">
-                      <div class="settled-win">Cursor<span>✓ 제자리</span></div>
-                      <div class="settled-win">Safari<span>✓ 제자리</span></div>
+                      <div class="settled-win">Cursor<span data-l="ko">✓ 제자리</span><span data-l="en">✓ In place</span></div>
+                      <div class="settled-win">Safari<span data-l="ko">✓ 제자리</span><span data-l="en">✓ In place</span></div>
                     </div>
                     <div class="settled-banner">
                       <span data-l="ko">다시 실행함 · 움직인 창 0개</span>
@@ -2445,12 +2445,14 @@
 
                 <div class="sm-scene" data-scene="3">
                   <div class="real-shots-scene">
-                    <img data-l="ko" loading="lazy" class="shot-panel-light" src="assets/panel-light-ko.png" alt="라이트 모드의 restage 메뉴바 패널" />
-                    <img data-l="en" loading="lazy" class="shot-panel-light" src="assets/panel-light.png" alt="restage menubar panel light" />
-                    <img data-l="ko" loading="lazy" class="shot-panel-dark" src="assets/panel-dark-ko.png" alt="다크 모드의 restage 메뉴바 패널" />
-                    <img data-l="en" loading="lazy" class="shot-panel-dark" src="assets/panel-dark.png" alt="restage menubar panel dark" />
-                    <img data-l="ko" loading="lazy" src="assets/editor-light-ko.png" alt="restage 편집 창" />
-                    <img data-l="en" loading="lazy" src="assets/editor-light.png" alt="restage editor" />
+                    <img data-l="ko" loading="lazy" class="shot-light" src="assets/panel-light-ko.png" alt="라이트 모드의 restage 메뉴바 패널" />
+                    <img data-l="en" loading="lazy" class="shot-light" src="assets/panel-light.png" alt="restage menubar panel light" />
+                    <img data-l="ko" loading="lazy" class="shot-dark" src="assets/panel-dark-ko.png" alt="다크 모드의 restage 메뉴바 패널" />
+                    <img data-l="en" loading="lazy" class="shot-dark" src="assets/panel-dark.png" alt="restage menubar panel dark" />
+                    <img data-l="ko" loading="lazy" class="shot-light" src="assets/editor-light-ko.png" alt="restage 편집 창" />
+                    <img data-l="ko" loading="lazy" class="shot-dark" src="assets/editor-dark-ko.png" alt="restage 편집 창" />
+                    <img data-l="en" loading="lazy" class="shot-light" src="assets/editor-light.png" alt="restage editor" />
+                    <img data-l="en" loading="lazy" class="shot-dark" src="assets/editor-dark.png" alt="restage editor" />
                   </div>
                 </div>
               </div>
@@ -3258,14 +3260,33 @@
       };
 
       const langBtn = document.getElementById('langToggle');
-      langBtn.addEventListener('click', () => {
-        const next = root.dataset.lang === 'ko' ? 'en' : 'ko';
-        root.dataset.lang = next;
-        root.lang = next;
-        langBtn.textContent = next === 'ko' ? 'EN' : '한국어';
-        statusLabel.textContent = stepLabels[next][activeStep];
+      const langKey = 'restage-lang';
+      const pageTitles = {
+        ko: document.title,
+        en: 'restage — Every window back in one click',
+      };
+      const applyLang = (lang) => {
+        root.dataset.lang = lang;
+        root.lang = lang;
+        document.title = pageTitles[lang];
+        langBtn.textContent = lang === 'ko' ? 'EN' : '한국어';
+        statusLabel.textContent = stepLabels[lang][activeStep];
         updateThemeTitle(readSavedTheme());
         updateClock();
+      };
+      const readSavedLang = () => {
+        try {
+          return localStorage.getItem(langKey) === 'en' ? 'en' : 'ko';
+        } catch {
+          return 'ko';
+        }
+      };
+      langBtn.addEventListener('click', () => {
+        const next = root.dataset.lang === 'ko' ? 'en' : 'ko';
+        try {
+          localStorage.setItem(langKey, next);
+        } catch {}
+        applyLang(next);
       });
 
       applyTheme();
@@ -3292,7 +3313,7 @@
           hour: '2-digit', minute: '2-digit', hour12: false,
         });
       };
-      updateClock();
+      applyLang(readSavedLang());
 
       let ticking = false;
       const schedule = () => {
