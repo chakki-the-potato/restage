@@ -91,7 +91,7 @@ enum NewWorkspaceDialog {
         }
     }
 
-    private static func notes(for captured: WorkspaceCapture.Result) -> [String] {
+    static func notes(for captured: WorkspaceCapture.Result) -> [String] {
         var notes: [String] = []
 
         let byOrder = captured.byOrder
@@ -100,9 +100,8 @@ enum NewWorkspaceDialog {
             let apps = byOrder.keys.sorted().joined(separator: ", ")
             notes.append(L10n.string("new.note.by_order_windows", total, apps))
         }
-        if !captured.browsersWithoutTabs.isEmpty {
-            let apps = captured.browsersWithoutTabs.map(\.app).joined(separator: ", ")
-            notes.append(L10n.string("new.note.tabs_unreadable", apps))
+        for skipped in captured.browsersWithoutTabs {
+            notes.append(L10n.string("new.tabs_unreadable", skipped.app, skipped.reason))
         }
         if !captured.browsersWithoutURLs.isEmpty {
             let apps = captured.browsersWithoutURLs.joined(separator: ", ")
