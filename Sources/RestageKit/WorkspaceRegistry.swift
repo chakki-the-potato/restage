@@ -63,6 +63,7 @@ public struct WorkspaceRegistry {
         return names
             .filter { Self.extensions.contains(($0 as NSString).pathExtension.lowercased()) }
             .sorted()
+            .filter { !isShadowed($0, among: names) }
             .map { fileName in
                 let path = "\(directory)/\(fileName)"
                 let name = (fileName as NSString).deletingPathExtension
@@ -81,6 +82,12 @@ public struct WorkspaceRegistry {
                         error: String(describing: error))
                 }
             }
+    }
+
+    private func isShadowed(_ fileName: String, among names: [String]) -> Bool {
+        let name = (fileName as NSString).deletingPathExtension
+        let ext = (fileName as NSString).pathExtension.lowercased()
+        return Self.extensions.prefix { $0 != ext }.contains { names.contains("\(name).\($0)") }
     }
 
     private func looksLikePath(_ argument: String) -> Bool {

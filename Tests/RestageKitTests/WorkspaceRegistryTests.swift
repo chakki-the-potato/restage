@@ -219,3 +219,16 @@ versions:
         try WorkspaceRegistry(directory: "/nonexistent/restage-dir").list(current: laptopOnly)
     }
 }
+
+@Test func listShowsOneEntryWhenBothExtensionsShareAName() throws {
+    let directory = try makeTemporaryDirectory()
+    defer { try? FileManager.default.removeItem(atPath: directory) }
+    try write(validConfig, to: directory, as: "dev.yml")
+    try write(validConfig, to: directory, as: "dev.yaml")
+
+    let registry = WorkspaceRegistry(directory: directory)
+    let entries = try registry.list(current: nil)
+
+    #expect(entries.map(\.name) == ["dev"])
+    #expect(entries.first?.path == (try registry.resolve("dev")))
+}
