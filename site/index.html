@@ -1910,6 +1910,9 @@
         transform: none !important;
         box-shadow: var(--win-shadow-tidy) !important;
       }
+      .desktop-canvas .mac-win { transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+      .desktop-canvas.is-scattered .mac-win:nth-child(odd) { transform: translate(-10px, 8px) rotate(-2.4deg) !important; }
+      .desktop-canvas.is-scattered .mac-win:nth-child(even) { transform: translate(12px, -6px) rotate(2.8deg) !important; }
       .scroll-hint, .scroll-scrim, .demo-cursor, .cursor-ring { display: none !important; }
       .install-section { padding: 56px 18px 64px; }
     }
@@ -1919,6 +1922,7 @@
       .stage-sticky { position: relative; height: 100vh; }
       .demo-cursor, .cursor-ring, .scroll-hint, .scroll-scrim { display: none !important; }
       .story-card { opacity: 1 !important; transform: none !important; }
+      #replayHeroBtn, #popMessCard { display: none !important; }
     }
   </style>
 </head>
@@ -2247,8 +2251,10 @@
                 </span>
                 <span>16:59</span>
               </div>
-              <img class="shot-panel-light" src="assets/panel-light.png" alt="restage menubar panel in light mode" />
-              <img class="shot-panel-dark" src="assets/panel-dark.png" alt="restage menubar panel in dark mode" />
+              <img data-l="ko" loading="lazy" class="shot-panel-light" src="assets/panel-light-ko.png" alt="라이트 모드의 restage 메뉴바 패널" />
+              <img data-l="en" loading="lazy" class="shot-panel-light" src="assets/panel-light.png" alt="restage menubar panel in light mode" />
+              <img data-l="ko" loading="lazy" class="shot-panel-dark" src="assets/panel-dark-ko.png" alt="다크 모드의 restage 메뉴바 패널" />
+              <img data-l="en" loading="lazy" class="shot-panel-dark" src="assets/panel-dark.png" alt="restage menubar panel in dark mode" />
               <div class="preview-foot">
                 <span><span data-l="ko">라이트·다크</span><span data-l="en">Light/Dark</span></span>
                 <span>한국어 / EN</span>
@@ -2439,9 +2445,12 @@
 
                 <div class="sm-scene" data-scene="3">
                   <div class="real-shots-scene">
-                    <img class="shot-panel-light" src="assets/panel-light.png" alt="restage menubar panel light" />
-                    <img class="shot-panel-dark" src="assets/panel-dark.png" alt="restage menubar panel dark" />
-                    <img src="assets/editor-light.png" alt="restage editor" />
+                    <img data-l="ko" loading="lazy" class="shot-panel-light" src="assets/panel-light-ko.png" alt="라이트 모드의 restage 메뉴바 패널" />
+                    <img data-l="en" loading="lazy" class="shot-panel-light" src="assets/panel-light.png" alt="restage menubar panel light" />
+                    <img data-l="ko" loading="lazy" class="shot-panel-dark" src="assets/panel-dark-ko.png" alt="다크 모드의 restage 메뉴바 패널" />
+                    <img data-l="en" loading="lazy" class="shot-panel-dark" src="assets/panel-dark.png" alt="restage menubar panel dark" />
+                    <img data-l="ko" loading="lazy" src="assets/editor-light-ko.png" alt="restage 편집 창" />
+                    <img data-l="en" loading="lazy" src="assets/editor-light.png" alt="restage editor" />
                   </div>
                 </div>
               </div>
@@ -2492,10 +2501,10 @@
 
           <div class="cap-cell">
             <div class="cap-ico">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>
             </div>
-            <h3><span data-l="ko">화면 변경 후 5초 대기</span><span data-l="en">5-second settle timer</span></h3>
-            <p><span data-l="ko">모니터를 꽂거나 덮개를 닫으면 화면이 안정된 뒤에 조용히 창을 옮깁니다.</span><span data-l="en">Waits until displays settle before moving any window.</span></p>
+            <h3><span data-l="ko">전체 화면 순서까지 복원</span><span data-l="en">Full screen, in order</span></h3>
+            <p><span data-l="ko">전체 화면으로 쓰던 앱을 저장한 순서대로 다시 전체 화면으로 엽니다.</span><span data-l="en">Full screen apps reopen in full screen, in the order you saved them.</span></p>
           </div>
 
           <div class="cap-cell">
@@ -2503,7 +2512,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
             </div>
             <h3><span data-l="ko">10분 되돌리기 지원</span><span data-l="en">10-minute undo</span></h3>
-            <p><span data-l="ko">자동 배치 결과가 마음에 들지 않으면 10분 안에 한 번에 직전 자리로 되돌립니다.</span><span data-l="en">Revert any automatic rearrange back to where your windows were.</span></p>
+            <p><span data-l="ko">화면이 바뀌면 5초 기다렸다가 창을 옮깁니다. 마음에 들지 않으면 10분 안에 되돌릴 수 있습니다.</span><span data-l="en">Windows move 5 seconds after your displays settle. Undo it any time in the next 10 minutes.</span></p>
           </div>
 
           <div class="cap-cell">
@@ -2541,6 +2550,28 @@
             <div class="faq-body">
               <span data-l="ko">macOS에서 다른 앱의 창 위치와 크기를 옮기려면 공식 접근성 권한이 필요합니다. 모든 동작은 내 컴퓨터 안에서만 처리되며 외부로 데이터를 보내지 않습니다.</span>
               <span data-l="en">macOS requires Accessibility access for any app that moves or resizes other windows. Everything runs locally on your Mac with zero telemetry.</span>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span><span data-l="ko">권한을 켰는데도 계속 켜라고 나옵니다</span><span data-l="en">I turned Accessibility on, but restage still asks for it</span></span>
+              <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </summary>
+            <div class="faq-body">
+              <span data-l="ko">예전에 허용한 restage가 목록에 남아 있으면 그럴 수 있습니다. 시스템 설정 &gt; 개인정보 보호 및 보안 &gt; 손쉬운 사용에서 restage를 모두 선택해 <strong>−</strong>로 지우세요. 그다음 restage를 껐다 켜고, 새로 생긴 항목을 켜면 됩니다.</span>
+              <span data-l="en">An older copy of restage may still be in the list. Open System Settings &gt; Privacy &amp; Security &gt; Accessibility and remove every restage entry with <strong>−</strong>. Then quit and reopen restage, and turn on the new entry.</span>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span><span data-l="ko">브라우저를 제어해도 되는지 왜 묻나요?</span><span data-l="en">Why does restage ask to control my browser?</span></span>
+              <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </summary>
+            <div class="faq-body">
+              <span data-l="ko">브라우저 탭을 읽고 열려면 macOS의 자동화 권한이 필요합니다. 브라우저마다 처음 한 번 묻습니다. 허용하지 않으면 그 브라우저의 탭은 저장하거나 열 수 없습니다. 나중에 시스템 설정 &gt; 개인정보 보호 및 보안 &gt; 자동화에서 바꿀 수 있습니다.</span>
+              <span data-l="en">Reading and opening browser tabs needs the macOS Automation permission. macOS asks once per browser. If you decline, restage can’t save or open tabs in that browser. You can change this later in System Settings &gt; Privacy &amp; Security &gt; Automation.</span>
             </div>
           </details>
 
@@ -3126,8 +3157,16 @@
         window.scrollTo({ top: Math.round(Math.max(0, track.offsetHeight - window.innerHeight) * 0.90), behavior: 'smooth' });
       };
 
+      const phoneScatterMs = 1400;
+      let phoneScatterTimer = 0;
       const scatterReplay = () => {
         manualOpen = false;
+        if (isPhone()) {
+          clearTimeout(phoneScatterTimer);
+          canvas.classList.add('is-scattered');
+          phoneScatterTimer = setTimeout(() => canvas.classList.remove('is-scattered'), phoneScatterMs);
+          return;
+        }
         window.scrollTo({ top: 0, behavior: 'smooth' });
       };
 

@@ -6,6 +6,8 @@ import Testing
 @testable import restage
 
 private let snapshotDirectory = ProcessInfo.processInfo.environment["RESTAGE_SNAPSHOT_DIR"]
+private let snapshotLanguage: AppLanguage =
+    ProcessInfo.processInfo.environment["RESTAGE_SNAPSHOT_LANG"] == "ko" ? .korean : .english
 
 @MainActor
 @Test(.enabled(if: snapshotDirectory != nil))
@@ -13,7 +15,7 @@ func renderPanelForReview() throws {
     let out = try #require(snapshotDirectory)
     let original = L10n.language
     defer { L10n.language = original }
-    L10n.language = .english
+    L10n.language = snapshotLanguage
 
     func item(
         _ name: String, apps: [String], shape: LayoutShape, screens: Int = 1, hotkey: String? = nil
