@@ -341,10 +341,7 @@ struct WorkspacePanel: View {
 
     private func openAccessibilitySettings() {
         act {
-            _ = AccessibilityPermission.requestIfNeeded()
-            if let url = URL(string: AccessibilityPermission.settingsDeepLink) {
-                NSWorkspace.shared.open(url)
-            }
+            PermissionDialog.openSettings()
             return nil
         }
     }

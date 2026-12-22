@@ -21,9 +21,7 @@ enum NewWorkspaceDialog {
         name: String, title: String, asksToReplace: Bool, isBusy: () -> Bool
     ) {
         guard AccessibilityPermission.isTrusted() else {
-            Prompt.message(
-                L10n.string("panel.permission.title"),
-                AccessibilityPermission.onboardingMessage)
+            PermissionDialog.run()
             return
         }
         guard !ScreenLock.isLocked() else {
