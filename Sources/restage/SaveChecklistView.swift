@@ -22,6 +22,10 @@ final class SaveChecklistModel: ObservableObject {
         return draft
     }
 
+    var hasSelection: Bool { result.itemCount > 0 }
+
+    var canSave: Bool { hasSelection && !isWaitingForDisplays }
+
     func setChecked(_ checked: Bool, row: Int) {
         rows[row].setChecked(checked)
     }
@@ -37,6 +41,7 @@ final class SaveChecklistModel: ObservableObject {
 
 struct SaveChecklistView: View {
     @ObservedObject var model: SaveChecklistModel
+    var onCanSaveChange: (Bool) -> Void = { _ in }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -54,6 +59,7 @@ struct SaveChecklistView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            if !model.hasSelection { NothingSelectedNote() }
             HStack {
                 Button(L10n.string("draft.select_all")) { model.setAll(true) }
                 Button(L10n.string("draft.select_none")) { model.setAll(false) }
@@ -64,6 +70,7 @@ struct SaveChecklistView: View {
             .font(.system(size: 11))
         }
         .padding(4)
+        .onChange(of: model.canSave) { onCanSaveChange($0) }
     }
 
     private func startsScreen(_ index: Int) -> Bool {

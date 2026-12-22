@@ -11,7 +11,10 @@ enum DraftDialog {
 
     static func edit(_ draft: WorkspaceDraft, title: String) -> Outcome {
         let editor = DraftEditor(draft: draft)
-        let view = DraftEditorView(rows: DraftEditorView.rows(for: draft), editor: editor)
+        let gate = SaveGate(isOpen: editor.canSave)
+        let view = DraftEditorView(
+            rows: DraftEditorView.rows(for: draft), editor: editor,
+            onCanSaveChange: { gate.isOpen = $0 })
         let hosting = NSHostingView(rootView: view)
         hosting.frame = NSRect(x: 0, y: 0, width: 460, height: 340)
 
@@ -19,7 +22,8 @@ enum DraftDialog {
             title: title,
             body: L10n.string("draft.pick_windows"),
             accessory: hosting,
-            confirmTitle: L10n.string("common.save")
+            confirmTitle: L10n.string("common.save"),
+            gate: gate
         ) {
         case .alternate, .cancelled:
             return .cancelled

@@ -65,12 +65,13 @@ enum Prompt {
 
     static func confirm(
         title: String, body: String, accessory: NSView, confirmTitle: String,
-        alternateTitle: String? = nil, destructive: Bool = false
+        alternateTitle: String? = nil, destructive: Bool = false, gate: SaveGate? = nil
     ) -> Choice {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = body
         let confirm = alert.addButton(withTitle: confirmTitle)
+        gate?.button = confirm
         if let alternateTitle { alert.addButton(withTitle: alternateTitle) }
         alert.addButton(withTitle: L10n.string("common.cancel"))
         alert.accessoryView = accessory
