@@ -936,6 +936,13 @@
       padding: 84px 28px 96px;
     }
 
+    .band-head.story-head {
+      max-width: 1200px;
+      margin: 0 auto 32px;
+    }
+
+    .story-head p { max-width: 58ch; }
+
     .story-layout {
       max-width: 1200px;
       margin: 0 auto;
@@ -1883,6 +1890,7 @@
 
     @media (max-width: 960px) {
       .story-section { padding: 48px 18px 64px; }
+      .band-head.story-head { margin-bottom: 0; }
       .story-layout {
         grid-template-columns: 1fr;
         gap: 28px;
@@ -2338,6 +2346,16 @@
     </section>
 
     <section class="story-section" id="features">
+      <div class="band-head story-head">
+        <h2>
+          <span data-l="ko">한 번 저장하면<br />모니터를 빼도 준비됩니다</span>
+          <span data-l="en">Save once,<br />ready when you unplug</span>
+        </h2>
+        <p>
+          <span data-l="ko">노트북 화면까지 켜고 한 번 저장하면, 모니터를 빼도 남은 화면에 맞는 배치가 준비됩니다. 무료 오픈소스입니다.</span>
+          <span data-l="en">Save once with your monitors and laptop screen all on, and a layout is ready for whichever screens remain when you unplug one. Free and open source.</span>
+        </p>
+      </div>
       <div class="story-layout">
         
         <div class="story-steps">
