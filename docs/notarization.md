@@ -54,6 +54,13 @@ Notarization is processed on Apple's servers and takes a few minutes.
 The second one matters. The signature carries a timestamp, so released versions stay valid even if
 you do not renew the account later. If you do not renew, you just **cannot ship new versions**.
 
+## Why the app is signed with an entitlement
+
+Release builds use the hardened runtime, which notarization requires. Under it, macOS blocks Apple Events
+unless the app has the `com.apple.security.automation.apple-events` entitlement. Without it, restage can't
+read or open browser tabs, and macOS never shows the automation prompt. `scripts/make-app.sh` signs every
+build with `scripts/restage.entitlements`.
+
 ## What changes once you have an account
 
 Change the README install instructions to put the dmg first.
