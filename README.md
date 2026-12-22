@@ -466,7 +466,8 @@ before deciding which tabs are missing.
 
 **Backups** — before a workspace file is overwritten, given a new hotkey, or
 deleted, the previous version is copied to `~/.config/restage/.backups/`, and
-the newest ten copies per workspace are kept. Deleting from the panel also
+the newest ten copies per workspace are kept. If the copy can't be made, the
+file is left as it was and the panel says why. Deleting from the panel also
 moves the file to the Trash as before.
 
 **App names** — any installed app, written as Finder shows it. Case doesn't
