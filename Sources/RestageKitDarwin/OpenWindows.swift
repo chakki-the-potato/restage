@@ -95,20 +95,23 @@ public enum OpenWindows {
     struct AXWindowNumbers {
         let listed: Set<Int>
         let minimized: Set<Int>
+        let frames: [Int: CGRect]
     }
 
     static func axWindowNumbers(of pids: [Int32]) -> AXWindowNumbers {
         var listed: Set<Int> = []
         var minimized: Set<Int> = []
+        var frames: [Int: CGRect] = [:]
         for pid in pids {
             let windows = (try? AXWindow.windows(ofPID: pid, timeout: messagingTimeout)) ?? []
             for window in windows {
                 guard let number = window.windowNumber else { continue }
                 listed.insert(number)
+                frames[number] = window.currentFrame
                 if window.isMinimized { minimized.insert(number) }
             }
         }
-        return AXWindowNumbers(listed: listed, minimized: minimized)
+        return AXWindowNumbers(listed: listed, minimized: minimized, frames: frames)
     }
 
     private static func isCurrent(spaces: [Int], map: SpaceMap?) -> Bool {
