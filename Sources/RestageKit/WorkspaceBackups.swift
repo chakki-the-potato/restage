@@ -10,7 +10,7 @@ public enum WorkspaceBackups {
     @discardableResult
     public static func snapshot(
         path: String, keep: Int = keepCount, now: Date = Date()
-    ) -> String? {
+    ) throws -> String? {
         let manager = FileManager.default
         guard manager.fileExists(atPath: path) else { return nil }
 
@@ -19,15 +19,11 @@ public enum WorkspaceBackups {
         let stamp = Self.stampFormatter.string(from: now)
         let destination = "\(backups)/\(name).\(stamp).yaml"
 
-        do {
-            try manager.createDirectory(atPath: backups, withIntermediateDirectories: true)
-            if manager.fileExists(atPath: destination) {
-                try manager.removeItem(atPath: destination)
-            }
-            try manager.copyItem(atPath: path, toPath: destination)
-        } catch {
-            return nil
+        try manager.createDirectory(atPath: backups, withIntermediateDirectories: true)
+        if manager.fileExists(atPath: destination) {
+            try manager.removeItem(atPath: destination)
         }
+        try manager.copyItem(atPath: path, toPath: destination)
         prune(name: name, in: backups, keep: keep)
         return destination
     }

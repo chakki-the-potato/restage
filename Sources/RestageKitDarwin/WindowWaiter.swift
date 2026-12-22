@@ -12,7 +12,7 @@ public enum WindowWaiter {
 
     public static func wait(
         pid: Int32, timeout: Duration, selector: WindowSelector = .mostRecentlyActive,
-        mayFollowOtherSpaces: Bool = false, claims: WindowClaims? = nil,
+        claims: WindowClaims? = nil,
         preferring remembered: Int? = nil
     ) async throws -> AXWindow {
         var lastError: Error?
@@ -82,7 +82,7 @@ public enum WindowWaiter {
 
             if !activated, clock.now >= activationDeadline {
                 activated = true
-                try reach(pid: pid, mayFollowOtherSpaces: mayFollowOtherSpaces)
+                try reach(pid: pid)
             }
             return nil
         }
@@ -123,11 +123,11 @@ public enum WindowWaiter {
         throw EngineError.windowTimeout(pid: pid, seconds: seconds(of: timeout))
     }
 
-    private static func reach(pid: Int32, mayFollowOtherSpaces: Bool) throws {
+    private static func reach(pid: Int32) throws {
         guard let census = WindowInventory.census(pid: pid) else {
             let onScreen = WindowInventory.onScreenWindowCount(pid: pid)
             let anywhere = WindowInventory.windowCount(pid: pid)
-            if shouldActivate(onScreen: onScreen, anywhere: anywhere) || mayFollowOtherSpaces {
+            if shouldActivate(onScreen: onScreen, anywhere: anywhere) {
                 WindowInventory.unhide(pid: pid)
                 AXWindow.setApplicationFrontmost(pid: pid)
                 return
@@ -146,11 +146,7 @@ public enum WindowWaiter {
         guard !census.elsewhere.isEmpty else {
             throw EngineError.windowOffDisplay(pid: pid, windowCount: census.offDisplay.count)
         }
-        guard mayFollowOtherSpaces, follow(pid: pid) else {
-            throw EngineError.windowOnOtherSpace(pid: pid, windowCount: census.elsewhere.count)
-        }
-        WindowInventory.unhide(pid: pid)
-        AXWindow.setApplicationFrontmost(pid: pid)
+        throw EngineError.windowOnOtherSpace(pid: pid, windowCount: census.elsewhere.count)
     }
 
     private static func followBack(_ window: AXWindow) async {

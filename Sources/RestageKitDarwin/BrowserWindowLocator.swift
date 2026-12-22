@@ -58,7 +58,7 @@ enum BrowserWindowLocator {
         }
         return try? await engine.waitForWindow(
             handle, selector: .mostRecentlyActive, timeout: WorkspaceRunner.windowTimeout,
-            mayFollowOtherSpaces: false, claim: true)
+            claim: true)
     }
 
     private static func openWindows(

@@ -173,6 +173,7 @@
 "common.cancelled" = "Cancelled";
 
 "error.file.not_found" = "Couldn't find the file for '%@'";
+"error.file.backup_failed" = "Couldn't back up the previous version, so nothing was changed: %@";
 "error.file.trash_failed" = "Couldn't move it to the Trash: %@";
 "error.titles.unreadable" = "restage can't read window titles on other desktops without Screen Recording permission. Turn it on: System Settings > Privacy & Security > Screen Recording, then run again";
 "error.file.name_taken" = "A workspace named '%@' already exists";
